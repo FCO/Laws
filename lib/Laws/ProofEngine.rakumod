@@ -339,8 +339,15 @@ class Engine is export {
             ('exists-merge', $b, ($a, $j), (), eq(ex(op('merge', $H, $a, $b), $j), ir-prim('bool.or', $Bt, ex($a, $j), ex($b, $j)))),
             ('get-merge', $b, ($a, $j), (sorted($b),), eq(get(op('merge', $H, $a, $b), $j),
                 Laws::IR::If.new(:cond(ex($b, $j)), :then(get($b, $j)), :else(get($a, $j)), :type($e)))),
-            ('sorted-merge', $b, ($a,), (sorted($a),), sorted(op('merge', $H, $a, $b)));
-        for @lemmas -> ($name, $x, @others, @pre, $concl) {
+            ('sorted-merge', $b, ($a,), (sorted($a),), sorted(op('merge', $H, $a, $b))),
+            # the step needs the order of k and j against the head key: it
+            # is split into those cases (their coverage is a query too)
+            # when both keys come after the head key, each side keeps the
+            # head: those two unfoldings are separate obligations
+            ('set-swap', $h, ($k, $j, $v, $w), (ne($j, $k),),
+                eq(set(set($h, $k, $v), $j, $w), set(set($h, $j, $w), $k, $v)), ($k, $j),
+                (set(set($h, $k, $v), $j, $w), set(set($h, $j, $w), $k, $v)));
+        for @lemmas -> ($name, $x, @others, @pre, $concl, @split?, @peel?) {
             my $id = "foundation::hash-$name:{$e.name}";
             my $all = $x.defined ?? (|@others, $x).List !! @others.List;
             my $body = p-implies(p-and(|@pre), $concl);
@@ -366,10 +373,47 @@ class Engine is export {
             my $ob = self.discharge($base);
             note "[laws-trace] hash lemma $name:{$e.name} base {$ob.status}" if %*ENV<LAWS_TRACE>;
             next unless $ob.status eq 'PROVEN';
-            my $os = self.discharge($step);
-            note "[laws-trace] hash lemma $name:{$e.name} step {$os.status}" if %*ENV<LAWS_TRACE>;
-            next unless $os.status eq 'PROVEN';
-            %!foundation-outcomes{$id} = [$ob, $os];
+            my @steps;
+            if @split {
+                # one step goal per order of each split key against k0
+                my sub orders($s) {
+                    (p-holds(ir-prim('str.lt', $Bt, $s, $k0)), eq($s, $k0), p-holds(ir-prim('str.lt', $Bt, $k0, $s)))
+                }
+                my @cases = [X] @split.map({ orders($_).List });
+                @cases = @cases.map({ $_ ~~ Positional ?? .List !! ($_,) });
+                # if a case is not proved, it is tried again with the
+                # instance of the induction hypothesis at the same keys and
+                # values (a consequence of it), so that the solver need not
+                # find that instantiation
+                for @cases.kv -> $i, @c {
+                    my @haves;
+                    my @after = @split.map(-> $s { p-holds(ir-prim('str.lt', $Bt, $k0, $s)) });
+                    my $all-after = @peel && @c == @after;
+                    for ^@c -> $ci { $all-after = False unless @c[$ci] eqv @after[$ci] }
+                    if $all-after {
+                        for @peel.kv -> $pn, $side {
+                            my $g = eq(substitute($side, %($x.name => $cons)), op('cons', $H, $k0, $v0, substitute($side, %($x.name => $t))));
+                            @haves.push: $g;
+                            @steps.push: Goal.new(:id("$id#step-{$i}-head-{$pn}"), :kind<foundation>, :vars($step.vars), :hyps(@c),
+                                :goal($g), :description("$name: step case {$i + 1}, the head key is kept"));
+                        }
+                    }
+                    @steps.push: $step.clone(:id("$id#step-$i"), :hyps(|$step.hyps, |@c, |@haves), :strong-hyps($ih), :description("$name: step case {$i + 1}"));
+                }
+                # the cases cover every order (a total order on strings)
+                @steps.push: Goal.new(:id("$id#cover"), :kind<foundation>, :vars(|@split, $k0),
+                    :goal(p-and(|@split.map(-> $s { p-or(|orders($s)) }))), :description("$name: the cases are exhaustive"));
+            }
+            else { @steps.push: $step }
+            my @os;
+            for @steps -> $sg {
+                my $os = self.discharge($sg);
+                note "[laws-trace] hash lemma $name:{$e.name} {$sg.id.split('#').tail} {$os.status}" if %*ENV<LAWS_TRACE>;
+                last unless $os.status eq 'PROVEN';
+                @os.push: $os;
+            }
+            next unless @os == @steps;
+            %!foundation-outcomes{$id} = [$ob, |@os];
             my $prop = Laws::IR::ForAll.new(:vars(@$all), :body($body));
             @!hash-facts.push(Fact.new(:identity($id), :$prop, :symbols(symbols-of($prop))));
         }

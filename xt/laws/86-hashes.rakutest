@@ -1,6 +1,6 @@
 #| Hashes (Laws::Types::IntHash / StrHash / BoolHash, foundation 0.5.0):
 #| sorted-pairs model, hash lemmas proved by structural induction.
-use lib $?FILE.IO.parent.add('lib');
+use lib $?FILE.IO.parent.parent.parent.add('t/laws/lib');  # shared helpers
 use Test;
 use LawsTest;
 use Laws::CLI;
@@ -18,7 +18,8 @@ my $s = Session.open($root);
 LEAVE { $s.close if $s }
 my %r = $s.check.map({ .identity => $_ }).Hash;
 is %r{"Stock::$_"}.status, 'PROVEN', $_
-    for <add-count add-other add-exists add-zero elems-grow combine-right keys-sorted label-known literal>;
+    for <add-count add-other add-exists add-zero elems-grow combine-right keys-sorted label-known literal add-commutes>;
+ok %r<Stock::add-commutes>.theorems.grep(*.contains('hash-set-swap')), 'add-commutes uses the set-swap lemma (proved by cases on the key order)';
 is %r<Stock::combine-commutes>.status, 'REFUTED', 'merging is not commutative (the right side wins)';
 ok %r<Stock::combine-commutes>.counterexample<reproduction>.starts-with('confirmed'), '... reproduced with real hashes';
 is %r<Stock::lookup-any>.status, 'REFUTED', 'a missing key violates the lookup precondition';

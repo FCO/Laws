@@ -9,7 +9,7 @@ this code were wrong, could Laws report something false?*
 | Component | Lines | Why it is trusted | What reduces the trust |
 |---|---:|---|---|
 | Rakudo (RakuAST, `.AST`) | external | the program analysed is the AST Rakudo produces | Laws analyses the real AST; it never re-parses Raku |
-| `Laws::Frontend`, `…/Extract`, `…/Lexer`, `…/Source` | 2800 | translating Raku into the IR: a mistranslation proves a different program | fail-closed subset (anything unrecognised is UNSUPPORTED); pre-screen before any compilation; differential tests against real Raku (t/laws/01, 05) |
+| `Laws::Frontend`, `…/Extract`, `…/Lexer`, `…/Source` | 2800 | translating Raku into the IR: a mistranslation proves a different program | fail-closed subset (anything unrecognised is UNSUPPORTED); pre-screen before any compilation; differential tests against real Raku (xt/laws/01, t/laws/05) |
 | `Laws::Types` | 26 | the trusted list subsets are recognised by identity | tiny; loaded for real |
 | `Laws::Semantics` (foundation 0.4.0) | 528 | the meaning of every Raku operation in SMT | versioned; every primitive is differentially tested against Rakudo; CORE methods are checked to be intact |
 | `Laws::IR`, `Laws::Lower` | 744 | the logical form and its SMT-LIB lowering | canonical S-expressions, digests bound into certificates |

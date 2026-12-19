@@ -5,7 +5,7 @@
 ```
 zef install --deps-only .
 brew install z3        # or your platform's package; or set LAWS_Z3
-prove6 -Ilib -j1 t
+prove6 -Ilib -j1 t xt   # t/ runs at installation, xt/ only here and in CI
 ```
 
 End-to-end tests run the real solver. Mocked solver output
@@ -27,7 +27,7 @@ that verification works.
   a differential test when it adds a primitive to the foundation. Do not
   weaken or disable existing tests to make a change pass.
 * **Foundation changes** (`Laws::Semantics`) bump `VERSION` and pass
-  `t/laws/01-semantics-differential.rakutest`.
+  `xt/laws/01-semantics-differential.rakutest`.
 * **Layering:** SExpression ← SMT::LIB ← SMT ← Laws. Lower layers never
   use higher ones (`t/00-layering.rakutest`).
 * **Diagnostics** carry a source location, the construct, and the missing

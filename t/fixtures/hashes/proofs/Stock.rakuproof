@@ -1,0 +1,11 @@
+unit proofs Stock;
+use Laws::Types;
+use Stock;
+
+proof add-commutes {
+    cases $i eq $j,
+          $i ne $j && ($inv{$i}:exists) && ($inv{$j}:exists),
+          $i ne $j && ($inv{$i}:exists) && !($inv{$j}:exists),
+          $i ne $j && !($inv{$i}:exists) && ($inv{$j}:exists),
+          $i ne $j && !($inv{$i}:exists) && !($inv{$j}:exists);
+}

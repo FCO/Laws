@@ -2,7 +2,7 @@
 #| accumulating `for` loops (folds) with automatic accumulator
 #| generalization, and statement modifiers (which change meaning and were
 #| previously ignored).  Real Z3, real reproduction.
-use lib $?FILE.IO.parent.add('lib');
+use lib $?FILE.IO.parent.parent.parent.add('t/laws/lib');  # shared helpers
 use Test;
 use LawsTest;
 use Laws::CLI;

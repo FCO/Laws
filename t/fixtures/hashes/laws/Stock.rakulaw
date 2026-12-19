@@ -10,6 +10,8 @@ law elems-grow(IntHash $inv, AsciiStr $item, Int:D $n) { add($inv, $item, $n).el
 law combine-right(IntHash $a, IntHash $b, AsciiStr $k) { !($b{$k}:exists) || combine($a, $b){$k} == $b{$k} }
 law keys-sorted(IntHash $h) { $h.keys.sort.List.elems == $h.elems }
 law label-known(StrHash $names, AsciiStr $id) { !($names{$id}:exists) || label($names, $id) eq $names{$id} }
+# needs guidance (proofs/Stock.rakuproof): cases on the keys and on their presence
+law add-commutes(IntHash $inv, AsciiStr $i, AsciiStr $j, Int:D $m, Int:D $n) { add(add($inv, $i, $m), $j, $n) eqv add(add($inv, $j, $n), $i, $m) }
 law literal(Int:D $n) { %(b => 2, a => $n){"a"} == $n }
 # wrong: combine is not commutative (the right side wins)
 law combine-commutes(IntHash $a, IntHash $b) { combine($a, $b) eqv combine($b, $a) }

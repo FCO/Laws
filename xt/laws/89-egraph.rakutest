@@ -1,7 +1,7 @@
 #| Milestone 9: equality saturation (e-graphs).  The e-graph only chooses
 #| ground instances of proved equations; the solver still proves the goal
 #| from them, so the e-graph is outside the trusted computing base.
-use lib $?FILE.IO.parent.add('lib');
+use lib $?FILE.IO.parent.parent.parent.add('t/laws/lib');  # shared helpers
 use Test;
 use LawsTest;
 use Laws::IR;

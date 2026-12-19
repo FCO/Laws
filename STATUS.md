@@ -3,7 +3,7 @@
 Last updated 2026-12-18. Environment: Rakudo v2026.09-198 (MoarVM 2026.09),
 Z3 5.1.0, cvc5 1.5.0, macOS (`sandbox-exec` available; no `bwrap`).
 
-Test suite: `prove6 -Ilib -j1 t`. 36 files, 907 tests, all passing, all
+Test suite: `prove6 -Ilib -j1 t xt` (zef runs only `t/`; the six slowest files are in `xt/`). 36 files, 909 tests, all passing, all
 end-to-end tests run against real Z3. Run serially (`-j1`): parallel runs
 can race on precompilation.
 
@@ -57,7 +57,7 @@ reported with locations and capabilities (`t/laws/10-*`, `20-*`, `40-*`).
 | Dependency graph | ✅ | definitions and theorems per result; `laws graph` |
 | Automatic theorem selection | ✅ | deterministic: imported exported theorems, plus earlier theorems of the same unit (`t/laws/60-reuse.rakutest`) |
 | Justified rewriting | ✅ | `rewrite &law`; premises of the rule become obligations |
-| Laws::Core | ✅ | `resources/laws/Laws/Core/`: Int (24), Bool (13), FatRat (13), Num (15), Str (27), List (14), Hash (15), all PROVEN (`t/laws/70-core.rakutest`) |
+| Laws::Core | ✅ | `resources/laws/Laws/Core/`: Int (24), Bool (13), FatRat (13), Num (15), Str (27), List (14), Hash (15), all PROVEN (`xt/laws/70-core.rakutest`) |
 | Dependency-aware cache | ✅ | transitive; HMAC-authenticated |
 
 ## Milestone 4 — Assisted proofs ✅
@@ -97,7 +97,7 @@ foundation (`elems ≥ 0`, used as ground instances), and `Laws::Core::List`
 
 * Acceptance: `t/laws/05-collections-differential.rakutest` compares Raku,
   the evaluator and Z3 on every primitive.
-* `t/laws/80-collections.rakutest` checks:
+* `xt/laws/80-collections.rakutest` checks:
   * a custom transformation (`palindrome`) is established with automatically
     selected Core theorems;
   * lazy and effectful operations (ranges, `lazy`, mutation, `Int:D @xs`,
@@ -191,7 +191,7 @@ reported accurately. See [docs/objects.md](docs/objects.md) and
 * **Investigated, decisions recorded** (`experiments/m9/NOTES.md`):
   NativeCall Z3, e-graphs, Lean export.
 * **Not claimed:** concurrency, general loop invariants, Rat/Num, Arrays.
-* Tests: `t/laws/97-state-and-loops.rakutest`, `t/laws/98-api.rakutest`,
+* Tests: `xt/laws/97-state-and-loops.rakutest`, `t/laws/98-api.rakutest`,
   and fold cases in `t/laws/05`.
 * Examples: `examples/01`–`11`, with verified results in
   `examples/README.md`.

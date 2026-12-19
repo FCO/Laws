@@ -89,7 +89,7 @@ CANCELLED. Only PROVEN counts as success.
 ```
 zef install --deps-only .
 raku -Ilib bin/laws check --root=examples/reference
-prove6 -Ilib -j1 t       # the test suite needs Z3
+prove6 -Ilib -j1 t xt    # the test suite needs Z3; xt/ holds the slow tests
 ```
 
 ## Commands

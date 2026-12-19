@@ -36,6 +36,7 @@ jobs:
           echo "LAWS_ETHOS=$T/ethos" >> $GITHUB_ENV
       - run: zef install --deps-only --/test .
       - run: zef install --/test App::Prove6
-      - run: prove6 -Ilib -j1 t
+      # t/ runs at installation; xt/ holds the slow tests (author tests)
+      - run: prove6 -Ilib -j1 t xt
       - name: Packaged certificates are up to date
         run: raku tools/package-certs.raku --check

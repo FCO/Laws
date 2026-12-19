@@ -329,7 +329,10 @@ in the model, and only order-independent operations are interpreted. The
 SMT premise of a hash parameter is sortedness only, and the evaluator
 checks full membership before a model is reported. The hash lemmas are
 proved by structural induction (base and step queries) and certified like
-the other foundation lemmas.
+the other foundation lemmas. The step of `set-swap` (setting two
+different keys commutes) depends on the order of both keys against the
+head key; one query for it timed out, so it is split into the nine order
+cases, plus a query proving that the cases are exhaustive.
 
 ## D-037 — Certificates of the standard library are generated in CI
 

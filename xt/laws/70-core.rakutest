@@ -1,6 +1,6 @@
 #| The shipped standard library: every law of every Laws::Core unit is
 #| PROVEN (real Z3).
-use lib $?FILE.IO.parent.add('lib');
+use lib $?FILE.IO.parent.parent.parent.add('t/laws/lib');  # shared helpers
 use Test;
 use LawsTest;
 

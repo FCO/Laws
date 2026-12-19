@@ -59,7 +59,7 @@ RedSourcing.
    Gives each supported CORE operation a primitive, with its Raku
    signature, precondition, SMT lowering and exact evaluator. It is
    versioned (`laws-foundation-0.1.0`) and differentially tested against
-   Rakudo and Z3 (`t/laws/01-semantics-differential.rakutest`).
+   Rakudo and Z3 (`xt/laws/01-semantics-differential.rakutest`).
 7. **Verification conditions** (`Laws::Verifier`). For each theorem: premise
    satisfiability, failure-freedom (safety) along path conditions,
    admissibility of recursive definitions (termination by a decreasing

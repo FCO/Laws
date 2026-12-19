@@ -7,7 +7,7 @@ verifier understands, and the formal meaning it gives them. It describes
 
 The foundation is part of the trusted computing base. Every entry is
 differentially tested against the running Rakudo and against Z3
-(`t/laws/01-semantics-differential.rakutest`). Each primitive is checked on
+(`xt/laws/01-semantics-differential.rakutest`). Each primitive is checked on
 576 argument pairs, including zero, signs, native-width boundaries and big
 integers. For each pair the test checks that the Raku result, the
 foundation's evaluator and Z3's evaluation of the SMT lowering agree, and
@@ -207,4 +207,4 @@ would be needed.
 The foundation version takes part in every cache key. Changing the meaning,
 precondition or lowering of any primitive requires a new version and
 passing differential tests. Supporting a new Rakudo release requires
-re-running `t/laws/01-semantics-differential.rakutest` on it.
+re-running `xt/laws/01-semantics-differential.rakutest` on it.
