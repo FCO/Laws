@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "4fb37700d2f0bfe709ae885d1569ed8fb3cc53675c70e93d5cb5cafb13c4e92f",
+  "digest": "9126902dd85c6b7078413c3a45fcc70831507a638b6ee201e7e2cb63da30e077",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.5.0",
   "identity": "Laws::Core::Num::reflexive-unless-nan",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4478-C045E9A8/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-11775-7268EA0F/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (not (fp.isNaN $x)))\n(assert (not (fp.eq $x $x)))\n(check-sat)",

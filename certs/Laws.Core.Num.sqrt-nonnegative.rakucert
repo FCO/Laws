@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "1990ac9ccc63a456b447d4ae2c2e40d3df2e1074d49e4590c27919905759a38a",
+  "digest": "2b3dd1a2f03b8a51e2d4a232d3d28208dde44bcc9aed2843cac0e7ffb2f18639",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.5.0",
   "identity": "Laws::Core::Num::sqrt-nonnegative",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4478-3BE31F91/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-11775-5B781757/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (fp.geq $x (fp #b0 #b00000000000 #b0000000000000000000000000000000000000000000000000000)))\n(assert (not (fp.geq (fp.sqrt RNE $x) (fp #b0 #b00000000000 #b0000000000000000000000000000000000000000000000000000))))\n(check-sat)",

@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "5b70e3880f66b2049897a465981287df4e21dd1a566a365afa60bc810ea49236",
+  "digest": "6b977719afeb91eed1b460cdd79b97cebb015773bb0163cda723948d22177794",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.5.0",
   "identity": "Laws::Core::Num::mul-one",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4478-563A5ABA/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-11775-9E1340B5/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (not (or (fp.eq (fp.mul RNE $x (fp #b0 #b01111111111 #b0000000000000000000000000000000000000000000000000000)) $x) (fp.isNaN $x))))\n(check-sat)",
