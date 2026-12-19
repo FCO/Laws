@@ -52,7 +52,9 @@ ok %r<Rec::forever>.diagnostics.first(*.message.contains('measure')), 'terminati
 
 # --- unsupported semantics fail closed
 status-is 'Edge::user-plus', 'UNSUPPORTED', 'user-defined operator shadowing CORE +';
-status-is 'Edge::typeobj', 'UNSUPPORTED', 'Int without :D admits a type object';
+# Int without :D admits a type object (D-042): using it as a value is outside the model
+status-is 'Edge::typeobj', 'UNKNOWN', 'Int without :D: $x == $x on a possible type object is never PROVEN';
+ok %r<Edge::typeobj>.diagnostics.first(*.message.contains('must be defined')), '... the obligation asks for a defined value';
 status-is 'Rec::method-call', 'UNSUPPORTED', 'a method without semantics in the implementation (Int.is-prime)';
 status-is 'Rec::short-circuit', 'PROVEN', 'the division is guarded by || (short-circuit); Int.abs is the CORE method';
 
