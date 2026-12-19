@@ -108,7 +108,11 @@ our sub isolated-command(@argv, IO::Path $root, @read-dirs = () --> List) is exp
     my $real = $dir.resolve;
     my $raku = $*EXECUTABLE.resolve;
     my $prefix = $raku.parent.parent;
-    my @exec = ($prefix, |<z3 cvc5>.map(-> $b { %*ENV<PATH>.split(':').map(*.IO.add($b)).first(*.x) }).grep(*.defined).map(*.resolve.parent.parent));
+    # each solver's own directory goes on PATH; exec and read are allowed in
+    # its installation prefix when it has the prefix/bin layout (libraries
+    # in prefix/lib), else only in its own directory
+    my @bins = <z3 cvc5>.map(-> $b { %*ENV<PATH>.split(':').map(*.IO.add($b)).first(*.x) }).grep(*.defined).map(*.resolve.parent).unique(:as(*.Str));
+    my @exec = ($prefix, |@bins.map({ .basename eq 'bin' ?? .parent !! $_ })).unique(:as(*.Str));
     my @reads = ($prefix, $root.resolve, $real, |@exec, |@read-dirs.map(*.IO.resolve));
     my $q = -> $p { '"' ~ $p.Str.subst('\\', '\\\\', :g).subst('"', '\\"', :g) ~ '"' };
     my $profile = qq:to/SB/;
@@ -124,7 +128,7 @@ our sub isolated-command(@argv, IO::Path $root, @read-dirs = () --> List) is exp
         (allow file-read-metadata)
         SB
     $real.add('profile.sb').spurt($profile);
-    my %env = PATH => (|@exec.map(*.add('bin').Str), '/usr/bin', '/bin').join(':'), HOME => $real.Str, TMPDIR => $real.Str ~ '/',
+    my %env = PATH => ($prefix.add('bin').Str, |@bins.map(*.Str), '/usr/bin', '/bin').unique.join(':'), HOME => $real.Str, TMPDIR => $real.Str ~ '/',
               LAWS_IN_SANDBOX => '1', RAKUDO_NO_PRECOMPILATION_WRITE => '1',
               |(%*ENV<RAKULIB>:exists ?? (RAKULIB => %*ENV<RAKULIB>) !! ()), |(%*ENV<LAWS_Z3>:exists ?? (LAWS_Z3 => %*ENV<LAWS_Z3>) !! ()),
               |(%*ENV<LAWS_CVC5>:exists ?? (LAWS_CVC5 => %*ENV<LAWS_CVC5>) !! ());
