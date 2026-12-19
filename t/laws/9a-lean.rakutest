@@ -112,10 +112,13 @@ for ^25 {
         @cases.push: ["reduce", ir-prim(list-op('reduce', IntT), IntT, $f, $X), @xs.reduce(-> $a, $b { $a * 2 - $b })];
     }
 }
-my $src = $Laws::Lean::PRELUDE ~ @cases.map({ "#eval {$x.term(.[1])}" }).join("\n") ~ "\n";
+# one line per result, marked: Lean's #eval wraps long values over several lines
+sub one-line(Str $t) { "#eval IO.println (\"@@ \" ++ Std.Format.pretty (repr ($t)) 1000000)" }
+sub results(Str $out) { $out.lines.grep(*.starts-with('@@ ')).map(*.substr(3)).List }
+my $src = $Laws::Lean::PRELUDE ~ @cases.map({ one-line($x.term(.[1])) }).join("\n") ~ "\n";
 my ($code, $out) = run-lean($src, :timeout(300));
 is $code, 0, "Lean evaluates the {+@cases} translated primitive applications" or diag $out.lines.head(20).join("\n");
-my @got = $out.lines;
+my @got = results($out);
 is @got.elems, @cases.elems, 'one result per application';
 my @bad = (@cases Z @got).grep(-> ($c, $g) { show($c[2]) ne $g });
 is @bad.elems, 0, 'every result equals Raku\'s (div/mod with negative divisors included)'
@@ -158,10 +161,10 @@ sub export-session($dir) {
     ok @calls >= 10, "{+@calls} calls of {+@ids} recursive-example definitions";
     my %seen; my @defs-src;
     for @calls -> $c { for $c[4].list -> $d { @defs-src.push: $ex.definition($d) unless %seen{$d.identity}++ } }
-    my $lean = $Laws::Lean::PRELUDE ~ @defs-src.join("\n") ~ "\n" ~ @calls.map({ "#eval {$ex.term(.[2])}" }).join("\n") ~ "\n";
+    my $lean = $Laws::Lean::PRELUDE ~ @defs-src.join("\n") ~ "\n" ~ @calls.map({ one-line($ex.term(.[2])) }).join("\n") ~ "\n";
     my ($c2, $o2) = run-lean($lean, :timeout(300));
     is $c2, 0, 'Lean accepts the exported definitions (termination checked by Lean)' or diag $o2.lines.head(20).join("\n");
-    my @g = $o2.lines;
+    my @g = results($o2);
     my @wrong = (@calls Z @g).grep(-> ($c, $g) { show($c[3]) ne $g });
     is @wrong.elems, 0, 'exported definitions compute what the evaluator computes'
         or diag @wrong.head(5).map(-> ($c, $g) { "{$c[0]}({$c[1].join(', ')}): {show $c[3]} vs $g" }).join("\n");

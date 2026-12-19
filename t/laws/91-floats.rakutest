@@ -10,7 +10,8 @@ use Laws::Report;
 
 my $root = temp-project('fixtures/floats');
 END remove-tree($root) if $root;
-my $s = Session.open($root);
+# a 60 s solver limit: hypot-nonneg takes ~6 s here, more on CI runners
+my $s = Session.open($root, :timeout(60));
 LEAVE { $s.close if $s }
 my @res = $s.check;
 my %r = @res.map({ .identity => $_ }).Hash;
