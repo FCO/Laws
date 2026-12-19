@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "74d9cbdc5791bb1cde12ac3aed69165ea792489af653ad2138f8bb71b2ef8257",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::cat-associative",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::cat-associative#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))\n(define @t2 () (str.++ $a (str.++ $b $c)))\n(define @t3 () (str.++ (str.++ $a $b) $c))\n(define @t4 () (= @t3 @t2))\n(define @t5 () (not @t4))\n(define @t6 () (str.++ $a $b $c))\n(assume @p1 (str.in_re $a @t1))\n(assume @p2 (str.in_re $b @t1))\n(assume @p3 (str.in_re $c @t1))\n(assume @p4 @t5)\n(step @p5 :rule evaluate :args ((not true)))\n(step @p6 :rule eq-refl :args ($a))\n(step @p7 :rule str-concat-unify-rev :args ($b $a \"\" $a \"\"))\n(step @p8 :rule str-concat-unify-rev :args ($c $a (str.++ $b) $a (str.++ $b)))\n(step @p9 :rule trans :premises (@p8 @p7))\n(step @p10 :rule trans :premises (@p9 @p6))\n(step @p11 :rule aci_norm :args ((= @t2 @t6)))\n(step @p12 :rule aci_norm :args ((= @t3 @t6)))\n(step @p13 :rule cong :premises (@p12 @p11) :args (@t4))\n(step @p14 :rule trans :premises (@p13 @p10))\n(step @p15 :rule cong :premises (@p14) :args (@t5))\n(step @p16 :rule trans :premises (@p15 @p5))\n(step @p17 false :rule eq_resolve :premises (@p4 @p16))\n"
+      },
+      "query": "(declare-const $a String)\n(declare-const $b String)\n(declare-const $c String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $b (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $c (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= (str.++ (str.++ $a $b) $c) (str.++ $a (str.++ $b $c)))))\n(check-sat)",
+      "query-digest": "5b4e0a50cfe00605a5c39b9250114f30e1c275741a488c383ae782489eaeaa81",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str) (var b Str) (var c Str)) (implies (and (holds (str.wf (var a Str))) (holds (str.wf (var b Str))) (holds (str.wf (var c Str)))) (holds (str.eq (str.cat (str.cat (var a Str) (var b Str)) (var c Str)) (str.cat (var a Str) (str.cat (var b Str) (var c Str)))))))",
+  "proposition-digest": "216ce3c6513c23d5fda67b571cb2e6c40296b0268a2c503f7edcad476d367f97",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

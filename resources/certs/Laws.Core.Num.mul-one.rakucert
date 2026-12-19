@@ -1,0 +1,40 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "5b70e3880f66b2049897a465981287df4e21dd1a566a365afa60bc810ea49236",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Num::mul-one",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Num::mul-one#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4478-563A5ABA/query.smt2:2.19: Could not find symbol Float64",
+        "status": "rejected"
+      },
+      "query": "(declare-const $x Float64)\n(assert (not (or (fp.eq (fp.mul RNE $x (fp #b0 #b01111111111 #b0000000000000000000000000000000000000000000000000000)) $x) (fp.isNaN $x))))\n(check-sat)",
+      "query-digest": "94911debb34f8b6c40e115efebc8bee3c8fa126c657b353711698283f9242e7d",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var x Num)) (or (holds (num.eq (num.mul (var x Num) (num 4607182418800017408)) (var x Num))) (holds (num.is-nan (var x Num)))))",
+  "proposition-digest": "c6b2471ec3cd4fa0056fa43f5da073ad5f1734de3bfdbf84e6c6f631fd28faf3",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

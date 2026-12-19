@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "71102ee30504ec68c76518995cc4119eba22b4477b8aa3c70a1fafc50c3a9172",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::FatRat::neg-involutive",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::FatRat::neg-involutive#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (- $a))\n(define @t2 () (- @t1))\n(define @t3 () (= @t2 $a))\n(define @t4 () (not @t3))\n(define @t5 () (* -1/1 $a))\n(define @t6 () (* -1/1 @t1))\n(assume @p1 @t4)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($a))\n(step @p4 :rule refl :args ($a))\n(step @p5 :rule arith_poly_norm :args ((= (* -1/1 @t5) $a)))\n(step @p6 :rule arith_poly_norm :args ((= @t1 @t5)))\n(step @p7 :rule refl :args (-1/1))\n(step @p8 :rule nary_cong :premises (@p7 @p6) :args (@t6))\n(step @p9 :rule trans :premises (@p8 @p5))\n(step @p10 :rule arith_poly_norm :args ((= @t2 @t6)))\n(step @p11 :rule trans :premises (@p10 @p9))\n(step @p12 :rule cong :premises (@p11 @p4) :args (@t3))\n(step @p13 :rule trans :premises (@p12 @p3))\n(step @p14 :rule cong :premises (@p13) :args (@t4))\n(step @p15 :rule trans :premises (@p14 @p2))\n(step @p16 false :rule eq_resolve :premises (@p1 @p15))\n"
+      },
+      "query": "(declare-const $a Real)\n(assert (not (= (- (- $a)) $a)))\n(check-sat)",
+      "query-digest": "b025dd1128388fb2a841a101f3b3d183e0d390e58661a08b465a037f9a13f625",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a FatRat)) (holds (rat.eq (rat.neg (rat.neg (var a FatRat))) (var a FatRat))))",
+  "proposition-digest": "0cffb47991ca0545c4e635abecddb3f82c77f7ad55392b4b125f9ec53e284ee3",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

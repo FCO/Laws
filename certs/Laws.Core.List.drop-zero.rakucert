@@ -1,0 +1,49 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "797190cf338583c993879582ad821c3cf23ea146d36f2ed6218bd4ce77cec7d1",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::List::drop-zero",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::List::drop-zero#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (not (= $xs $xs)))\n(assume @p1 @t1)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($xs))\n(step @p4 :rule cong :premises (@p3) :args (@t1))\n(step @p5 :rule trans :premises (@p4 @p2))\n(step @p6 false :rule eq_resolve :premises (@p1 @p5))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(declare-const $xs List.Int)\n(assert (not (= $xs $xs)))\n(check-sat)",
+      "query-digest": "b3a5741ddc1368e3ba0bd6360e85d39d957ef8f015f5f6458b88308709fe7705",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "description": "list.drop:Int at resources/laws/Laws/Core/List.rakulaw:54:5: the slice start must not be negative (X::OutOfRange)",
+      "id": "Laws::Core::List::drop-zero#safety-1",
+      "kind": "safety",
+      "method": "normalization"
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|)) (holds (|list.eq:Int| (|list.drop:Int| (var xs |List[Int]|) 0) (var xs |List[Int]|))))",
+  "proposition-digest": "bf947e13a265926737b38adf58b06eddce3b0be152a59a1720d5674599536d85",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

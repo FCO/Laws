@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "d344b3c3ea6aeaf083faa987a71cd2249e144af14538dd290f60926453a5487b",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Int::max-selects",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::max-selects#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (>= $a $b))\n(define @t2 () (ite @t1 $a $b))\n(define @t3 () (= @t2 $b))\n(define @t4 () (= @t2 $a))\n(define @t5 () (or @t4 @t3))\n(define @t6 () (not @t5))\n(define @t7 () (+ $a (* -1 $b)))\n(define @t8 () (>= @t7 0))\n(define @t9 () (ite @t8 $a $b))\n(define @t10 () (@purify @t9))\n(define @t11 () (= @t10 @t9))\n(define @t12 () (= $b @t9))\n(define @t13 () (= $a @t9))\n(define @t14 () (or @t13 @t12))\n(define @t15 () (= @t9 $b))\n(define @t16 () (= @t9 $a))\n(define @t17 () (= $b @t10))\n(define @t18 () (= @t10 $b))\n(define @t19 () (= $a @t10))\n(define @t20 () (= @t10 $a))\n(define @t21 () (not @t8))\n(assume @p1 @t6)\n(step @p2 :rule eq-refl :args (@t9))\n(step @p3 :rule refl :args (@t9))\n(step @p4 :rule skolem_intro :args (@t10))\n(step @p5 :rule cong :premises (@p4 @p3) :args (@t11))\n(step @p6 :rule arith_poly_norm :args ((= (* -1 (- @t9 @t10)) (* 1 (- @t10 @t9)))))\n(step @p7 :rule arith_poly_norm_rel :premises (@p6) :args ((= (= @t9 @t10) @t11)))\n(step @p8 :rule trans :premises (@p7 @p5 @p2))\n(step @p9 :rule true_elim :premises (@p8))\n(step @p10 :rule cong :premises (@p9) :args (@t12))\n(step @p11 :rule cong :premises (@p9) :args (@t13))\n(step @p12 :rule nary_cong :premises (@p11 @p10) :args (@t14))\n(step @p13 :rule cong :premises (@p12) :args ((not @t14)))\n(step @p14 :rule arith_poly_norm :args ((= (* 1 (- @t9 $b)) (* -1 (- $b @t9)))))\n(step @p15 :rule arith_poly_norm_rel :premises (@p14) :args ((= @t15 @t12)))\n(step @p16 :rule refl :args ($b))\n(step @p17 :rule refl :args ($a))\n(step @p18 :rule arith_poly_norm :args ((= (* 1 (- $a $b)) (* 1 (- @t7 0)))))\n(step @p19 :rule arith_poly_norm_rel :premises (@p18) :args ((= @t1 @t8)))\n(step @p20 :rule cong :premises (@p19 @p17 @p16) :args (@t2))\n(step @p21 :rule cong :premises (@p20 @p16) :args (@t3))\n(step @p22 :rule trans :premises (@p21 @p15))\n(step @p23 :rule arith_poly_norm :args ((= (* 1 (- @t9 $a)) (* -1 (- $a @t9)))))\n(step @p24 :rule arith_poly_norm_rel :premises (@p23) :args ((= @t16 @t13)))\n(step @p25 :rule cong :premises (@p20 @p17) :args (@t4))\n(step @p26 :rule trans :premises (@p25 @p24))\n(step @p27 :rule nary_cong :premises (@p26 @p22) :args (@t5))\n(step @p28 :rule cong :premises (@p27) :args (@t6))\n(step @p29 :rule trans :premises (@p28 @p13))\n(step @p30 :rule eq_resolve :premises (@p1 @p29))\n(step @p31 :rule not_or_elim :premises (@p30) :args (0))\n(step @p32 :rule arith_poly_norm :args ((= (* 1 (- @t10 $b)) (* -1 (- $b @t10)))))\n(step @p33 :rule arith_poly_norm_rel :premises (@p32) :args ((= @t18 @t17)))\n(step @p34 :rule arith_poly_norm :args ((= (* 1 (- @t10 $a)) (* -1 (- $a @t10)))))\n(step @p35 :rule arith_poly_norm_rel :premises (@p34) :args ((= @t20 @t19)))\n(step @p36 :rule cong :premises (@p35 @p33) :args ((ite @t8 @t20 @t18)))\n(step @p37 :rule cong :premises (@p9 @p16) :args (@t15))\n(step @p38 :rule cong :premises (@p9 @p17) :args (@t16))\n(step @p39 :rule cong :premises (@p38 @p37) :args ((ite @t8 @t16 @t15)))\n(step @p40 :rule ite_eq :args (@t9))\n(step @p41 :rule eq_resolve :premises (@p40 @p39))\n(step @p42 :rule eq_resolve :premises (@p41 @p36))\n(step @p43 :rule ite_elim1 :premises (@p42))\n(step @p44 :rule reordering :premises (@p43) :args ((or @t19 @t21)))\n(step @p45 :rule chain_m_resolution :premises (@p44 @p31) :args (@t21 (@list true) (@list @t19)))\n(step @p46 :rule not_or_elim :premises (@p30) :args (1))\n(step @p47 :rule ite_elim2 :premises (@p42))\n(step @p48 false :rule chain_m_resolution :premises (@p47 @p46 @p45) :args (false (@list true true) (@list @t17 @t8)))\n"
+      },
+      "query": "(declare-const $a Int)\n(declare-const $b Int)\n(assert (not (or (= (ite (>= $a $b) $a $b) $a) (= (ite (>= $a $b) $a $b) $b))))\n(check-sat)",
+      "query-digest": "b6b067a717376eb7e298a497fcf566237d07de9ddca23c59ca9c30caad5569f8",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int) (var b Int)) (or (holds (int.eq (int.max (var a Int) (var b Int)) (var a Int))) (holds (int.eq (int.max (var a Int) (var b Int)) (var b Int)))))",
+  "proposition-digest": "5873e3d150f0590c9f399a8ccc1831685cd9142340e57b6e751ea948f5ad947d",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

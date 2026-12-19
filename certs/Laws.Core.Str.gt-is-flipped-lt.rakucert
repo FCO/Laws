@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "43110678841b6a5f825c246189b93aaf00d9f56c704a1e116cbd35620f76de5c",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::gt-is-flipped-lt",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::gt-is-flipped-lt#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))\n(define @t2 () (str.< $b $a))\n(define @t3 () (not (= @t2 @t2)))\n(assume @p1 (str.in_re $a @t1))\n(assume @p2 (str.in_re $b @t1))\n(assume @p3 @t3)\n(step @p4 :rule evaluate :args ((not true)))\n(step @p5 :rule eq-refl :args (@t2))\n(step @p6 :rule cong :premises (@p5) :args (@t3))\n(step @p7 :rule trans :premises (@p6 @p4))\n(step @p8 false :rule eq_resolve :premises (@p3 @p7))\n"
+      },
+      "query": "(declare-const $a String)\n(declare-const $b String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $b (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= (str.< $b $a) (str.< $b $a))))\n(check-sat)",
+      "query-digest": "5470c4779c9103abaa882feec746aab0ccff9efb14f277f88b5ccb4499978e11",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str) (var b Str)) (implies (and (holds (str.wf (var a Str))) (holds (str.wf (var b Str)))) (holds (bool.eq (str.gt (var a Str) (var b Str)) (str.lt (var b Str) (var a Str))))))",
+  "proposition-digest": "54333744706493374532c4c2452b341147f7d58c0a5b6b5753290e9e18965c36",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "5654964609777413523cd1134faf9df3e68eb1fe439d7bae84f78b56b0e5b00d",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::le-is-lt-or-eq",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::le-is-lt-or-eq#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))\n(define @t2 () (= $a $b))\n(define @t3 () (or (str.< $a $b) @t2))\n(define @t4 () (str.<= $a $b))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (not @t5))\n(define @t7 () (not @t2))\n(define @t8 () (and @t7 @t4))\n(define @t9 () (or @t8 @t2))\n(define @t10 () (not @t4))\n(define @t11 () (not @t8))\n(define @t12 () (@list true))\n(define @t13 () (@list @t4))\n(assume @p1 (str.in_re $a @t1))\n(assume @p2 (str.in_re $b @t1))\n(assume @p3 @t6)\n(step @p4 :rule refl :args (@t2))\n(step @p5 :rule str-lt-elim :args ($a $b))\n(step @p6 :rule nary_cong :premises (@p5 @p4) :args (@t3))\n(step @p7 :rule cong :premises (@p6) :args (@t5))\n(step @p8 :rule cong :premises (@p7) :args (@t6))\n(step @p9 :rule eq_resolve :premises (@p3 @p8))\n(step @p10 :rule not_equiv_elim2 :premises (@p9))\n(step @p11 :rule cnf_or_neg :args (@t9 0))\n(step @p12 :rule cnf_or_neg :args (@t9 1))\n(step @p13 :rule reordering :premises (@p12) :args ((or @t7 @t9)))\n(step @p14 :rule refl :args (@t10))\n(step @p15 :rule bool-double-not-elim :args (@t2))\n(step @p16 :rule refl :args (@t8))\n(step @p17 :rule nary_cong :premises (@p16 @p15 @p14) :args ((or @t8 (not @t7) @t10)))\n(step @p18 :rule cnf_and_neg :args (@t8))\n(step @p19 :rule eq_resolve :premises (@p18 @p17))\n(step @p20 :rule reordering :premises (@p19) :args ((or @t2 @t8 @t10)))\n(step @p21 :rule chain_m_resolution :premises (@p20 @p13 @p11 @p10) :args (@t10 (@list true true true) (@list @t2 @t8 @t9)))\n(step @p22 :rule cnf_and_pos :args (@t8 1))\n(step @p23 :rule reordering :premises (@p22) :args ((or @t4 @t11)))\n(step @p24 :rule chain_m_resolution :premises (@p23 @p21) :args (@t11 @t12 @t13))\n(step @p25 :rule not_equiv_elim1 :premises (@p9))\n(step @p26 :rule chain_m_resolution :premises (@p25 @p21) :args (@t9 @t12 @t13))\n(step @p27 :rule cnf_or_pos :args (@t9))\n(step @p28 :rule reordering :premises (@p27) :args ((or @t2 @t8 (not @t9))))\n(step @p29 :rule chain_m_resolution :premises (@p28 @p26 @p24) :args (@t2 (@list false true) (@list @t9 @t8)))\n(step @p30 :rule symm :premises (@p29))\n(step @p31 :rule cong :premises (@p30) :args (@t4))\n(step @p32 :rule symm :premises (@p31))\n(step @p33 :rule str-leq-id :args ($a))\n(step @p34 :rule true_elim :premises (@p33))\n(step @p35 :rule eq_resolve :premises (@p34 @p32))\n(assume-push @p42 @t2)\n(step-pop @p43 :rule scope :premises (@p35))\n(step @p37 :rule process_scope :premises (@p43) :args (@t4))\n(step @p39 :rule implies_elim :premises (@p37))\n(step @p40 :rule reordering :premises (@p39) :args ((or @t4 @t7)))\n(step @p41 false :rule chain_m_resolution :premises (@p40 @p21 @p29) :args (false (@list true false) (@list @t4 @t2)))\n"
+      },
+      "query": "(declare-const $a String)\n(declare-const $b String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $b (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= (str.<= $a $b) (or (str.< $a $b) (= $a $b)))))\n(check-sat)",
+      "query-digest": "1aee91ece6610f49479579d69485d79903aea14dbffe22238c9101d85eae4802",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str) (var b Str)) (implies (and (holds (str.wf (var a Str))) (holds (str.wf (var b Str)))) (holds (bool.eq (str.le (var a Str) (var b Str)) (bool.or (str.lt (var a Str) (var b Str)) (str.eq (var a Str) (var b Str)))))))",
+  "proposition-digest": "009e9e697198b33ce1773c0b5d4df3ad6b69115366faa13da3ffa64290d56a35",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

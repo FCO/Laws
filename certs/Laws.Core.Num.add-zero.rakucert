@@ -1,0 +1,40 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "b1cc6ff4a784e69c3524045651c10afcac0e16de30655028bd83897627674201",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Num::add-zero",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Num::add-zero#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4478-4452009E/query.smt2:2.19: Could not find symbol Float64",
+        "status": "rejected"
+      },
+      "query": "(declare-const $x Float64)\n(assert (not (fp.isNaN $x)))\n(assert (not (fp.eq (fp.add RNE $x (fp #b0 #b00000000000 #b0000000000000000000000000000000000000000000000000000)) $x)))\n(check-sat)",
+      "query-digest": "15bcd0c465d06195b4658ed14403e5a3deb3f2902b790c67cbc5b63022972a38",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var x Num)) (implies (holds (bool.not (num.is-nan (var x Num)))) (holds (num.eq (num.add (var x Num) (num 0)) (var x Num)))))",
+  "proposition-digest": "d906801597eed8d918adfb51ce834a56aa76230bd756bdc5377e23ba3b59b350",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

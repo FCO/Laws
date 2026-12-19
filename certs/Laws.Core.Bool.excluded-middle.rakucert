@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "ea183b1ad0e80aa4a714475bb62be88e974968925b5742f7ccbe4382898ce54c",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Bool::excluded-middle",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Bool::excluded-middle#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(assume @p1 (not (or $a (not $a))))\n(step @p2 :rule not_or_elim :premises (@p1) :args (0))\n(step @p3 :rule not_or_elim :premises (@p1) :args (1))\n(step @p4 :rule not_not_elim :premises (@p3))\n(step @p5 false :rule contra :premises (@p4 @p2))\n"
+      },
+      "query": "(declare-const $a Bool)\n(assert (not (or $a (not $a))))\n(check-sat)",
+      "query-digest": "8d4cc44ff2881f7b9d16d355e10ac42ad0dde73044d49ba1f74c3e204a675839",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Bool)) (or (holds (var a Bool)) (not (holds (var a Bool)))))",
+  "proposition-digest": "4d226e438fbfde4f96f0fc95d0859e1cd72499382bc391f5b1220ab259d52eec",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

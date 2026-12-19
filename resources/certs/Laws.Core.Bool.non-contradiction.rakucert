@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "7270f29b4251d29bcb3b9f97ffa48fb9597d6fc719cd9cce4f1bdcec54e22e4a",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Bool::non-contradiction",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Bool::non-contradiction#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (and $a (not $a)))\n(assume @p1 (not (not @t1)))\n(step @p2 :rule bool-double-not-elim :args (@t1))\n(step @p3 :rule eq_resolve :premises (@p1 @p2))\n(step @p4 :rule and_elim :premises (@p3) :args (1))\n(step @p5 :rule and_elim :premises (@p3) :args (0))\n(step @p6 false :rule contra :premises (@p5 @p4))\n"
+      },
+      "query": "(declare-const $a Bool)\n(assert (not (not (and $a (not $a)))))\n(check-sat)",
+      "query-digest": "015b51d164b2c3f317ecc1f1ceb0c5dfe19039baa1f55ec2223202c0f9f53995",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Bool)) (not (and (holds (var a Bool)) (not (holds (var a Bool))))))",
+  "proposition-digest": "436d19f1d73e7e28597295150ffdf95d692e3bd43f755dd5162fc8618da34647",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

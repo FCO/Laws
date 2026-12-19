@@ -1,0 +1,49 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "dd905fe920b5ae11ca8c420862559fd1b4f46e69fa0b9bd73e215c4491f2095a",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Int::divisible-by-one",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::divisible-by-one#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= (mod $a 1) 0))\n(define @t2 () (not @t1))\n(assume @p1 @t2)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule evaluate :args ((= 0 0)))\n(step @p4 :rule refl :args (0))\n(step @p5 :rule arith-int-mod-total-one :args ($a))\n(step @p6 :rule evaluate :args ((= 1 0)))\n(step @p7 :rule arith-int-mod-total :premises (@p6) :args ($a 1))\n(step @p8 :rule trans :premises (@p7 @p5))\n(step @p9 :rule cong :premises (@p8 @p4) :args (@t1))\n(step @p10 :rule trans :premises (@p9 @p3))\n(step @p11 :rule cong :premises (@p10) :args (@t2))\n(step @p12 :rule trans :premises (@p11 @p2))\n(step @p13 false :rule eq_resolve :premises (@p1 @p12))\n"
+      },
+      "query": "(declare-const $a Int)\n(assert (not (= (mod $a 1) 0)))\n(check-sat)",
+      "query-digest": "c543ef7db4b6ca8ca87821bbd26639770e6f71de057ade9e48895da4635b0853",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "description": "int.divisible at resources/laws/Laws/Core/Int.rakulaw:31:44: divisor must not be zero",
+      "id": "Laws::Core::Int::divisible-by-one#safety-1",
+      "kind": "safety",
+      "method": "normalization"
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (holds (int.divisible (var a Int) 1)))",
+  "proposition-digest": "04982d071daf3cba5b14b22a6b7d66e273ff1cd3624999cbde8ba2ec7eccaf88",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

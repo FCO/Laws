@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "18c7a3095cdd43690faaae1612337bc44278a39520178b25e35b49a5c749445e",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Bool::or-commutative",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Bool::or-commutative#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (or $b $a))\n(define @t2 () (or $a $b))\n(define @t3 () (@list false false))\n(define @t4 () (@list @t1 @t2))\n(define @t5 () (not @t2))\n(define @t6 () (@list true true))\n(define @t7 () (@list $a $b))\n(define @t8 () (not @t1))\n(assume @p1 (not (= @t2 @t1)))\n(step @p2 :rule cnf_or_neg :args (@t2 1))\n(step @p3 :rule cnf_or_neg :args (@t1 0))\n(step @p4 :rule not_equiv_elim2 :premises (@p1))\n(step @p5 :rule chain_m_resolution :premises (@p4 @p3 @p2) :args ((not $b) @t3 @t4))\n(step @p6 :rule cnf_or_neg :args (@t2 0))\n(step @p7 :rule cnf_or_neg :args (@t1 1))\n(step @p8 :rule chain_m_resolution :premises (@p4 @p7 @p6) :args ((not $a) @t3 @t4))\n(step @p9 :rule cnf_or_pos :args (@t2))\n(step @p10 :rule reordering :premises (@p9) :args ((or $a $b @t5)))\n(step @p11 :rule chain_m_resolution :premises (@p10 @p8 @p5) :args (@t5 @t6 @t7))\n(step @p12 :rule cnf_or_pos :args (@t1))\n(step @p13 :rule reordering :premises (@p12) :args ((or $a $b @t8)))\n(step @p14 :rule chain_m_resolution :premises (@p13 @p8 @p5) :args (@t8 @t6 @t7))\n(step @p15 :rule not_equiv_elim1 :premises (@p1))\n(step @p16 false :rule chain_m_resolution :premises (@p15 @p14 @p11) :args (false @t6 @t4))\n"
+      },
+      "query": "(declare-const $a Bool)\n(declare-const $b Bool)\n(assert (not (= (or $a $b) (or $b $a))))\n(check-sat)",
+      "query-digest": "18aab4312ef1614c0625a29400f5a3b2bc122f191364a89b93bc41b068035839",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Bool) (var b Bool)) (holds (bool.eq (bool.or (var a Bool) (var b Bool)) (bool.or (var b Bool) (var a Bool)))))",
+  "proposition-digest": "df4d033c27bf244530b5a5688e2cfeb0f1cff6cc06f1b914d0ffdfa11987e7a6",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

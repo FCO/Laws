@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "2769f00e927c2746d578550de3cdeba7f2f6a26584714d0c165170f5730d571b",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::cat-empty-right",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::cat-empty-right#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= (str.++ $a \"\") $a))\n(define @t2 () (not @t1))\n(assume @p1 (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assume @p2 @t2)\n(step @p3 :rule evaluate :args ((not true)))\n(step @p4 :rule eq-refl :args ($a))\n(step @p5 :rule refl :args ($a))\n(step @p6 :rule aci_norm :args (@t1))\n(step @p7 :rule cong :premises (@p6 @p5) :args (@t1))\n(step @p8 :rule trans :premises (@p7 @p4))\n(step @p9 :rule cong :premises (@p8) :args (@t2))\n(step @p10 :rule trans :premises (@p9 @p3))\n(step @p11 false :rule eq_resolve :premises (@p2 @p10))\n"
+      },
+      "query": "(declare-const $a String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= (str.++ $a \"\") $a)))\n(check-sat)",
+      "query-digest": "9a90d1789e7f5fa82b1de8e0d3181fdf277b42d72aff9119be5aa4593761702d",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str)) (implies (holds (str.wf (var a Str))) (holds (str.eq (str.cat (var a Str) (str \"\")) (var a Str)))))",
+  "proposition-digest": "cde58936a7bdd9b32811bda8d4bd9286b9e79cd92c6b932f5e12b888744effec",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

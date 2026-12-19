@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "2c985c1c73e6451fd3feab601669e7be51a88c8a7a302a149202c6802cec7a81",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Int::neg-involutive",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::neg-involutive#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (- $a))\n(define @t2 () (- @t1))\n(define @t3 () (= @t2 $a))\n(define @t4 () (not @t3))\n(define @t5 () (* -1 $a))\n(define @t6 () (* -1 @t1))\n(assume @p1 @t4)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($a))\n(step @p4 :rule refl :args ($a))\n(step @p5 :rule arith_poly_norm :args ((= (* -1 @t5) $a)))\n(step @p6 :rule arith_poly_norm :args ((= @t1 @t5)))\n(step @p7 :rule refl :args (-1))\n(step @p8 :rule nary_cong :premises (@p7 @p6) :args (@t6))\n(step @p9 :rule trans :premises (@p8 @p5))\n(step @p10 :rule arith_poly_norm :args ((= @t2 @t6)))\n(step @p11 :rule trans :premises (@p10 @p9))\n(step @p12 :rule cong :premises (@p11 @p4) :args (@t3))\n(step @p13 :rule trans :premises (@p12 @p3))\n(step @p14 :rule cong :premises (@p13) :args (@t4))\n(step @p15 :rule trans :premises (@p14 @p2))\n(step @p16 false :rule eq_resolve :premises (@p1 @p15))\n"
+      },
+      "query": "(declare-const $a Int)\n(assert (not (= (- (- $a)) $a)))\n(check-sat)",
+      "query-digest": "7c7456d044ec356c62d751f4a8da467fd7ca72cfe4be249dea8c0c2da80fc05c",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (holds (int.eq (int.neg (int.neg (var a Int))) (var a Int))))",
+  "proposition-digest": "10e58e286bbd737d38ac70e89e101af8491a966271f2b6c3645398d02fe7ab9e",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

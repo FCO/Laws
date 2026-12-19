@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "6db37b341c34779d2ea3a08a366e4e0006883ae8765396bcce73034c0c23828b",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::empty-is-least",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::empty-is-least#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (not (str.<= \"\" $a)))\n(assume @p1 (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assume @p2 @t1)\n(step @p3 :rule evaluate :args ((not true)))\n(step @p4 :rule str-leq-empty :args ($a))\n(step @p5 :rule cong :premises (@p4) :args (@t1))\n(step @p6 :rule trans :premises (@p5 @p3))\n(step @p7 false :rule eq_resolve :premises (@p2 @p6))\n"
+      },
+      "query": "(declare-const $a String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (str.<= \"\" $a)))\n(check-sat)",
+      "query-digest": "bd2a5ba217b74903ead11dd4448ed038d2ac0d241e869ef1a22368d5a3a73cde",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str)) (implies (holds (str.wf (var a Str))) (holds (str.le (str \"\") (var a Str)))))",
+  "proposition-digest": "856b69307935fdbabd95b0c6668f919221256b3cf14bae9218e0b2078cc33309",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

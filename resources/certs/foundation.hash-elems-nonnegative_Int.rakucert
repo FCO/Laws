@@ -1,0 +1,53 @@
+{
+  "assumes": [
+  ],
+  "digest": "e983d4fd020b23e19119fa5f8eba83d58360136f5af8787390436c0e5b5744cf",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "foundation::hash-elems-nonnegative:Int",
+  "kind": "foundation",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-elems-nonnegative:Int#base",
+      "id": "foundation::hash-elems-nonnegative:Int#base",
+      "kind": "foundation",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"h\" Hash.Int))\n(define @t2 () (+ 1 (Hash.Int.elems (Hash.Int.t @t1))))\n(define @t3 () (ite (= @t1 Hash.Int.nil) 0 @t2))\n(define @t4 () (Hash.Int.elems @t1))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (@list @t1))\n(define @t7 () (forall @t6 @t5))\n(define @t8 () (Hash.Int.elems Hash.Int.nil))\n(define @t9 () (* -1 0))\n(define @t10 () (+ @t9 -1))\n(define @t11 () (+ (* -1 @t8) @t8))\n(define @t12 () (= @t8 0))\n(define @t13 () (+ 1 (Hash.Int.elems (Hash.Int.t Hash.Int.nil))))\n(define @t14 () (ite (= Hash.Int.nil Hash.Int.nil) 0 @t13))\n(define @t15 () (= @t8 @t14))\n(define @t16 () (forall @t6 (= @t4 (ite (= Hash.Int.nil @t1) 0 @t2))))\n(assume @p1 @t7)\n(assume @p2 (not (>= @t8 0)))\n(step @p3 :rule evaluate :args ((<= 0 -1)))\n(step @p4 :rule evaluate :args ((+ 0 -1)))\n(step @p5 :rule refl :args (-1))\n(step @p6 :rule evaluate :args (@t9))\n(step @p7 :rule nary_cong :premises (@p6 @p5) :args (@t10))\n(step @p8 :rule trans :premises (@p7 @p4))\n(step @p9 :rule arith_poly_norm :args ((= @t11 0)))\n(step @p10 :rule cong :premises (@p9 @p8) :args ((<= @t11 @t10)))\n(step @p11 :rule trans :premises (@p10 @p3))\n(step @p12 :rule arith-elim-lt :args (@t8 0))\n(step @p13 :rule symm :premises (@p12))\n(step @p14 :rule eq_resolve :premises (@p2 @p13))\n(step @p15 :rule int_tight_ub :premises (@p14))\n(step @p16 :rule arith_mult_neg :args (-1 @t12))\n(step @p17 :rule refl :args (@t2))\n(step @p18 :rule refl :args (0))\n(step @p19 :rule eq-symm :args (@t1 Hash.Int.nil))\n(step @p20 :rule cong :premises (@p19 @p18 @p17) :args (@t3))\n(step @p21 :rule cong :premises (@p20) :args (@t5))\n(step @p22 :rule cong :premises (@p21) :args (@t7))\n(step @p23 :rule eq_resolve :premises (@p1 @p22))\n(step @p24 :rule ite-true-cond :args (0 @t13))\n(step @p25 :rule refl :args (@t13))\n(step @p26 :rule refl :args (Hash.Int.nil))\n(step @p27 :rule true_intro :premises (@p26))\n(step @p28 :rule cong :premises (@p27 @p18 @p25) :args (@t14))\n(step @p29 :rule trans :premises (@p28 @p24))\n(step @p30 :rule cong :premises (@p29) :args (@t15))\n(step @p31 :rule cong :premises (@p30) :args ((=> @t16 @t15)))\n(step @p32 :rule instantiate :premises (@p23) :args ((@list Hash.Int.nil)))\n(assume-push @p45 @t16)\n(step-pop @p46 :rule scope :premises (@p32))\n(step @p34 :rule process_scope :premises (@p46) :args (@t15))\n(step @p36 :rule eq_resolve :premises (@p34 @p31))\n(step @p37 :rule implies_elim :premises (@p36))\n(step @p38 :rule chain_m_resolution :premises (@p37 @p23) :args (@t12 (@list false) (@list @t16)))\n(step @p39 :rule evaluate :args ((< -1 0)))\n(step @p40 :rule true_elim :premises (@p39))\n(step @p41 :rule and_intro :premises (@p40 @p38))\n(step @p42 :rule modus_ponens :premises (@p41 @p16))\n(step @p43 :rule arith_sum_ub :premises (@p42 @p15))\n(step @p44 false :rule eq_resolve :premises (@p43 @p11))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.elems ((h Hash.Int)) Int (ite (= h Hash.Int.nil) 0 (+ 1 (Hash.Int.elems (Hash.Int.t h)))))\n(assert (not (>= (Hash.Int.elems Hash.Int.nil) 0)))\n(check-sat)",
+      "query-digest": "c36e9ad76158b4770c530812385b2d2c30135129ee37118fddc13ad93cdcaa3b",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-elems-nonnegative:Int#step",
+      "id": "foundation::hash-elems-nonnegative:Int#step",
+      "kind": "foundation",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"h\" Hash.Int))\n(define @t2 () (+ 1 (Hash.Int.elems (Hash.Int.t @t1))))\n(define @t3 () (ite (= @t1 Hash.Int.nil) 0 @t2))\n(define @t4 () (Hash.Int.elems @t1))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (@list @t1))\n(define @t7 () (forall @t6 @t5))\n(define @t8 () (Hash.Int.elems $t))\n(define @t9 () (>= @t8 0))\n(define @t10 () (Hash.Int.cons $k0 $v0 $t))\n(define @t11 () (Hash.Int.elems @t10))\n(define @t12 () (>= @t11 0))\n(define @t13 () (not @t12))\n(define @t14 () (+ 1 @t8))\n(define @t15 () (- @t14 @t11))\n(define @t16 () (= @t14 @t11))\n(define @t17 () (Hash.Int.t @t10))\n(define @t18 () (Hash.Int.elems @t17))\n(define @t19 () (+ 1 @t18))\n(define @t20 () (= Hash.Int.nil @t10))\n(define @t21 () (ite @t20 0 @t19))\n(define @t22 () (= @t11 @t21))\n(define @t23 () (forall @t6 (= @t4 (ite (= Hash.Int.nil @t1) 0 @t2))))\n(define @t24 () (@list false))\n(define @t25 () (@list @t23))\n(define @t26 () (not @t16))\n(define @t27 () (not @t9))\n(define @t28 () (* -1 0))\n(define @t29 () (+ -1 0 @t28))\n(define @t30 () (* -1 @t8))\n(define @t31 () (* -1 @t11))\n(define @t32 () (+ @t31 @t30 @t11 @t8))\n(define @t33 () (+ @t8 @t31))\n(define @t34 () (+ @t33 @t11 @t30))\n(define @t35 () (>= @t34 @t29))\n(define @t36 () (= @t33 -1))\n(assume @p1 @t7)\n(assume @p2 @t9)\n(assume @p3 @t13)\n(step @p4 :rule refl :args (@t2))\n(step @p5 :rule refl :args (0))\n(step @p6 :rule eq-symm :args (@t1 Hash.Int.nil))\n(step @p7 :rule cong :premises (@p6 @p5 @p4) :args (@t3))\n(step @p8 :rule cong :premises (@p7) :args (@t5))\n(step @p9 :rule cong :premises (@p8) :args (@t7))\n(step @p10 :rule eq_resolve :premises (@p1 @p9))\n(step @p11 :rule arith_poly_norm :args ((= (* 1 (- @t11 @t14)) (* -1 @t15))))\n(step @p12 :rule arith_poly_norm_rel :premises (@p11) :args ((= (= @t11 @t14) @t16)))\n(step @p13 :rule ite-false-cond :args (0 @t14))\n(step @p14 :rule dt-collapse-selector :args ((= @t17 $t)))\n(step @p15 :rule cong :premises (@p14) :args (@t18))\n(step @p16 :rule refl :args (1))\n(step @p17 :rule nary_cong :premises (@p16 @p15) :args (@t19))\n(step @p18 :rule dt-cons-eq-clash :args ((= @t20 false)))\n(step @p19 :rule cong :premises (@p18 @p5 @p17) :args (@t21))\n(step @p20 :rule trans :premises (@p19 @p13))\n(step @p21 :rule cong :premises (@p20) :args (@t22))\n(step @p22 :rule trans :premises (@p21 @p12))\n(step @p23 :rule cong :premises (@p22) :args ((=> @t23 @t22)))\n(step @p24 :rule instantiate :premises (@p10) :args ((@list @t10)))\n(assume-push @p81 @t23)\n(step-pop @p82 :rule scope :premises (@p24))\n(step @p26 :rule process_scope :premises (@p82) :args (@t22))\n(step @p28 :rule eq_resolve :premises (@p26 @p23))\n(step @p29 :rule implies_elim :premises (@p28))\n(step @p30 :rule chain_m_resolution :premises (@p29 @p10) :args (@t16 @t24 @t25))\n(step @p31 :rule refl :args (@t26))\n(step @p32 :rule bool-double-not-elim :args (@t12))\n(step @p33 :rule refl :args (@t27))\n(step @p34 :rule nary_cong :premises (@p33 @p32 @p31) :args ((or @t27 (not @t13) @t26)))\n(step @p35 :rule evaluate :args ((not true)))\n(step @p36 :rule evaluate :args ((>= 0 -1)))\n(step @p37 :rule evaluate :args ((+ -1 0 0)))\n(step @p38 :rule evaluate :args (@t28))\n(step @p39 :rule refl :args (-1))\n(step @p40 :rule nary_cong :premises (@p39 @p5 @p38) :args (@t29))\n(step @p41 :rule trans :premises (@p40 @p37))\n(step @p42 :rule arith_poly_norm :args ((= @t32 0)))\n(step @p43 :rule arith_poly_norm :args ((= @t34 @t32)))\n(step @p44 :rule trans :premises (@p43 @p42))\n(step @p45 :rule cong :premises (@p44 @p41) :args (@t35))\n(step @p46 :rule trans :premises (@p45 @p36))\n(step @p47 :rule cong :premises (@p46) :args ((not @t35)))\n(step @p48 :rule trans :premises (@p47 @p35))\n(step @p49 :rule arith-elim-lt :args (@t34 @t29))\n(step @p50 :rule trans :premises (@p49 @p48))\n(step @p51 :rule arith_mult_neg :args (-1 @t9))\n(step @p52 :rule evaluate :args ((< -1 0)))\n(step @p53 :rule true_elim :premises (@p52))\n(step @p54 :rule and_intro :premises (@p53 @p2))\n(step @p55 :rule modus_ponens :premises (@p54 @p51))\n(step @p56 :rule arith-elim-lt :args (@t11 0))\n(step @p57 :rule symm :premises (@p56))\n(step @p58 :rule eq_resolve :premises (@p3 @p57))\n(step @p59 :rule arith_poly_norm :args ((= (* 1 @t15) (* 1 (- @t33 -1)))))\n(step @p60 :rule arith_poly_norm_rel :premises (@p59) :args ((= @t16 @t36)))\n(step @p61 :rule chain_m_resolution :premises (@p29 @p10) :args (@t16 @t24 @t25))\n(step @p62 :rule eq_resolve :premises (@p61 @p60))\n(step @p63 :rule arith_sum_ub :premises (@p62 @p58 @p55))\n(step @p64 false :rule eq_resolve :premises (@p63 @p50))\n(assume-push @p83 @t36)\n(step-pop @p84 :rule scope :premises (@p64))\n(step @p66 :rule process_scope :premises (@p84) :args (false))\n(step @p68 :rule eq_resolve :premises (@p30 @p60))\n(step @p69 false :rule contra :premises (@p68 @p66))\n(assume-push @p85 @t9)\n(assume-push @p86 @t13)\n(assume-push @p87 @t16)\n(step-pop @p88 :rule scope :premises (@p69))\n(step-pop @p89 :rule scope :premises (@p88))\n(step-pop @p90 :rule scope :premises (@p89))\n(step @p73 :rule process_scope :premises (@p90) :args (false))\n(step @p77 :rule not_and :premises (@p73))\n(step @p78 :rule eq_resolve :premises (@p77 @p34))\n(step @p79 :rule reordering :premises (@p78) :args ((or @t12 @t27 @t26)))\n(step @p80 false :rule chain_m_resolution :premises (@p79 @p30 @p3 @p2) :args (false (@list false true false) (@list @t16 @t12 @t9)))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.elems ((h Hash.Int)) Int (ite (= h Hash.Int.nil) 0 (+ 1 (Hash.Int.elems (Hash.Int.t h)))))\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (>= (Hash.Int.elems $t) 0))\n(assert (not (>= (Hash.Int.elems (Hash.Int.cons $k0 $v0 $t)) 0)))\n(check-sat)",
+      "query-digest": "35a117b9ea0464ee6c645f42bef25e71f3439e44f8ada84f264e51d7f85477a7",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ]
+}

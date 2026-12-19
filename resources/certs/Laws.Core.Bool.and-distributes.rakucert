@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "b35ac64e0d44398447b39e18e77299d52b280ec05ff6e89458faa4075bbf4d84",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Bool::and-distributes",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Bool::and-distributes#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (and $a $c))\n(define @t2 () (and $a $b))\n(define @t3 () (or @t2 @t1))\n(define @t4 () (or $b $c))\n(define @t5 () (and $a @t4))\n(define @t6 () (not $a))\n(define @t7 () (@list false false false false))\n(define @t8 () (not @t2))\n(define @t9 () (not @t1))\n(define @t10 () (not @t5))\n(define @t11 () (@list true))\n(define @t12 () (@list $a))\n(assume @p1 (not (= @t5 @t3)))\n(step @p2 :rule cnf_or_neg :args (@t4 0))\n(step @p3 :rule cnf_and_neg :args (@t2))\n(step @p4 :rule cnf_and_neg :args (@t5))\n(step @p5 :rule cnf_or_neg :args (@t3 0))\n(step @p6 :rule not_equiv_elim2 :premises (@p1))\n(step @p7 :rule chain_m_resolution :premises (@p6 @p5 @p4 @p3 @p2) :args ((or @t6 (not $b)) @t7 (@list @t3 @t5 @t2 @t4)))\n(step @p8 :rule cnf_and_pos :args (@t2 1))\n(step @p9 :rule reordering :premises (@p8) :args ((or $b @t8)))\n(step @p10 :rule cnf_or_neg :args (@t4 1))\n(step @p11 :rule cnf_and_neg :args (@t1))\n(step @p12 :rule cnf_or_neg :args (@t3 1))\n(step @p13 :rule chain_m_resolution :premises (@p6 @p12 @p4 @p11 @p10) :args ((or @t6 (not $c)) @t7 (@list @t3 @t5 @t1 @t4)))\n(step @p14 :rule cnf_or_pos :args (@t4))\n(step @p15 :rule reordering :premises (@p14) :args ((or $b $c (not @t4))))\n(step @p16 :rule cnf_and_pos :args (@t1 1))\n(step @p17 :rule reordering :premises (@p16) :args ((or $c @t9)))\n(step @p18 :rule cnf_and_pos :args (@t5 1))\n(step @p19 :rule reordering :premises (@p18) :args ((or @t4 @t10)))\n(step @p20 :rule cnf_or_pos :args (@t3))\n(step @p21 :rule reordering :premises (@p20) :args ((or @t2 @t1 (not @t3))))\n(step @p22 :rule not_equiv_elim1 :premises (@p1))\n(step @p23 :rule chain_m_resolution :premises (@p22 @p21 @p19 @p17 @p15 @p13 @p9 @p7) :args (@t6 (@list true true true true true true true) (@list @t3 @t5 @t1 @t4 $c @t2 $b)))\n(step @p24 :rule cnf_and_pos :args (@t1 0))\n(step @p25 :rule reordering :premises (@p24) :args ((or $a @t9)))\n(step @p26 :rule chain_m_resolution :premises (@p25 @p23) :args (@t9 @t11 @t12))\n(step @p27 :rule cnf_and_pos :args (@t5 0))\n(step @p28 :rule reordering :premises (@p27) :args ((or $a @t10)))\n(step @p29 :rule chain_m_resolution :premises (@p28 @p23) :args (@t10 @t11 @t12))\n(step @p30 :rule chain_m_resolution :premises (@p22 @p29) :args (@t3 @t11 (@list @t5)))\n(step @p31 :rule cnf_and_pos :args (@t2 0))\n(step @p32 :rule reordering :premises (@p31) :args ((or $a @t8)))\n(step @p33 :rule chain_m_resolution :premises (@p32 @p23) :args (@t8 @t11 @t12))\n(step @p34 false :rule chain_m_resolution :premises (@p21 @p33 @p30 @p26) :args (false (@list true false true) (@list @t2 @t3 @t1)))\n"
+      },
+      "query": "(declare-const $a Bool)\n(declare-const $b Bool)\n(declare-const $c Bool)\n(assert (not (= (and $a (or $b $c)) (or (and $a $b) (and $a $c)))))\n(check-sat)",
+      "query-digest": "220072955b750791627d82b463be5cc5bf087907a067a41440583124e7a93f9d",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Bool) (var b Bool) (var c Bool)) (holds (bool.eq (bool.and (var a Bool) (bool.or (var b Bool) (var c Bool))) (bool.or (bool.and (var a Bool) (var b Bool)) (bool.and (var a Bool) (var c Bool))))))",
+  "proposition-digest": "a65faf3608fbd09ad15d8f318ae1efc0633ca05ecf4de3d6245d8439391810ea",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "cc1a99869f7a0944bd48b1e8b577bf1ea655f84ed72296562dbd3caaadc25780",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::List::product-append",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::product-append#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (List.Int.product $ys))\n(define @t3 () (* 1 @t2))\n(define @t4 () (= @t2 @t3))\n(define @t5 () (not @t4))\n(assume @p1 (forall (@list @t1) (= (List.Int.product @t1) (ite (= @t1 List.Int.nil) 1 (* (List.Int.hd @t1) (List.Int.product (List.Int.tl @t1)))))))\n(assume @p2 @t5)\n(step @p3 :rule evaluate :args ((not true)))\n(step @p4 :rule eq-refl :args (@t2))\n(step @p5 :rule arith_poly_norm :args ((= @t3 @t2)))\n(step @p6 :rule cong :premises (@p5) :args (@t4))\n(step @p7 :rule trans :premises (@p6 @p4))\n(step @p8 :rule cong :premises (@p7) :args (@t5))\n(step @p9 :rule trans :premises (@p8 @p3))\n(step @p10 false :rule eq_resolve :premises (@p2 @p9))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.product ((a List.Int)) Int (ite (= a List.Int.nil) 1 (* (List.Int.hd a) (List.Int.product (List.Int.tl a)))))\n(declare-const $ys List.Int)\n(assert (not (= (List.Int.product $ys) (* 1 (List.Int.product $ys)))))\n(check-sat)",
+      "query-digest": "a81040c95e913cac5a11810d77aa57626233dc7aabb7d7e05834a8587e14b3cf",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%17, |$xs_t%18)",
+      "id": "Laws::Core::List::product-append#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "without quantified assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (List.Int.product $ys))\n(define @t2 () (List.Int.product $xs_t%18))\n(define @t3 () (* @t2 @t1))\n(define @t4 () (List.Int.product (List.Int.append $xs_t%18 $ys)))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (* $xs_h%17 @t2))\n(define @t7 () (* @t6 @t1))\n(define @t8 () (* $xs_h%17 @t4))\n(define @t9 () (= @t8 @t7))\n(define @t10 () (not @t9))\n(define @t11 () (* @t2 @t1))\n(define @t12 () (* $xs_h%17 @t2 @t1))\n(define @t13 () (* $xs_h%17 @t2))\n(define @t14 () (* $xs_h%17 @t4))\n(define @t15 () (= @t4 @t11))\n(define @t16 () (= @t14 @t12))\n(assume @p1 @t5)\n(assume @p2 @t10)\n(step @p3 :rule arith_poly_norm :args ((= @t3 @t11)))\n(step @p4 :rule cong :premises (@p3) :args (@t5))\n(step @p5 :rule eq_resolve :premises (@p1 @p4))\n(step @p6 :rule arith_poly_norm :args ((= (* @t13 @t1) @t12)))\n(step @p7 :rule refl :args (@t1))\n(step @p8 :rule arith_poly_norm :args ((= @t6 @t13)))\n(step @p9 :rule nary_cong :premises (@p8 @p7) :args (@t7))\n(step @p10 :rule trans :premises (@p9 @p6))\n(step @p11 :rule arith_poly_norm :args ((= @t8 @t14)))\n(step @p12 :rule cong :premises (@p11 @p10) :args (@t9))\n(step @p13 :rule cong :premises (@p12) :args (@t10))\n(step @p14 :rule eq_resolve :premises (@p2 @p13))\n(step @p15 :rule refl :args (@t12))\n(step @p16 :rule arith_poly_norm :args ((= (* $xs_h%17 @t11) @t12)))\n(step @p17 :rule refl :args ($xs_h%17))\n(step @p18 :rule nary_cong :premises (@p17 @p5) :args (@t14))\n(step @p19 :rule trans :premises (@p18 @p16 @p15))\n(assume-push @p26 @t15)\n(step-pop @p27 :rule scope :premises (@p19))\n(step @p21 :rule process_scope :premises (@p27) :args (@t16))\n(step @p23 :rule implies_elim :premises (@p21))\n(step @p24 :rule reordering :premises (@p23) :args ((or @t16 (not @t15))))\n(step @p25 false :rule chain_m_resolution :premises (@p24 @p14 @p5) :args (false (@list true false) (@list @t16 @t15)))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.append ((a List.Int) (b List.Int)) List.Int (ite (= a List.Int.nil) b (List.Int.cons (List.Int.hd a) (List.Int.append (List.Int.tl a) b))))\n(define-fun-rec List.Int.product ((a List.Int)) Int (ite (= a List.Int.nil) 1 (* (List.Int.hd a) (List.Int.product (List.Int.tl a)))))\n(declare-const $ys List.Int)\n(declare-const $xs_h%17 Int)\n(declare-const $xs_t%18 List.Int)\n(assert (= (List.Int.product (List.Int.append $xs_t%18 $ys)) (* (List.Int.product $xs_t%18) (List.Int.product $ys))))\n(assert (not (= (* $xs_h%17 (List.Int.product (List.Int.append $xs_t%18 $ys))) (* (* $xs_h%17 (List.Int.product $xs_t%18)) (List.Int.product $ys)))))\n(check-sat)",
+      "query-digest": "d815f3cd90b20c40d80d77fcdd45c532a588cc6e941ded620e1547a7ea7c358b",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|) (var ys |List[Int]|)) (holds (int.eq (|list.product:Int| (|list.append:Int| (var xs |List[Int]|) (var ys |List[Int]|))) (int.mul (|list.product:Int| (var xs |List[Int]|)) (|list.product:Int| (var ys |List[Int]|))))))",
+  "proposition-digest": "89f9be7754a9d7ef867d232aa5c3d8152ae3c7c0d1311c045c08592e0496df5e",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

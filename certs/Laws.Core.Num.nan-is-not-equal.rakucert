@@ -1,0 +1,40 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "b2bf9ebf680db7aba9958f6e7d2a2b7d0689e5c600d9de94ea098b83a7658a1b",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Num::nan-is-not-equal",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Num::nan-is-not-equal#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4478-349A274D/query.smt2:2.19: Could not find symbol Float64",
+        "status": "rejected"
+      },
+      "query": "(declare-const $x Float64)\n(assert (fp.isNaN $x))\n(assert (not (and (not (fp.eq $x $x)) (not (fp.eq $x $x)))))\n(check-sat)",
+      "query-digest": "9b9e43772a49956df9dc592c1885389201697226259f614a89078fca81c9690f",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var x Num)) (implies (holds (num.is-nan (var x Num))) (and (not (holds (num.eq (var x Num) (var x Num)))) (holds (num.ne (var x Num) (var x Num))))))",
+  "proposition-digest": "421b35248bdbb1262a0f6bb922941a29133228a429d3254e2bc98ae175d11d01",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

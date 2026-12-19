@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "15dab8ab7853d65167ce8a831f703fe2c50eebc829c53a5279477cb2de75aba8",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::empty-chars",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::empty-chars#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= $a \"\"))\n(define @t2 () (str.len $a))\n(define @t3 () (= @t2 0))\n(define @t4 () (>= @t2 1))\n(define @t5 () (* -1 1))\n(define @t6 () (+ 0 @t5))\n(define @t7 () (+ @t2 (* -1 @t2)))\n(define @t8 () (and @t3 @t1))\n(define @t9 () (+ 0 1))\n(define @t10 () (>= @t2 @t9))\n(define @t11 () (not @t3))\n(define @t12 () (str.len \"\"))\n(define @t13 () (= @t12 0))\n(define @t14 () (= \"\" \"\"))\n(define @t15 () (@purify \"\"))\n(define @t16 () (str.len @t15))\n(define @t17 () (= @t16 0))\n(define @t18 () (= \"\" @t15))\n(define @t19 () (not @t18))\n(define @t20 () (not @t1))\n(define @t21 () (= 0 @t2))\n(define @t22 () (and @t21 @t11))\n(assume @p1 (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assume @p2 (not (= @t3 @t1)))\n(step @p3 :rule not_equiv_elim2 :premises (@p2))\n(step @p4 :rule evaluate :args ((< -1 0)))\n(step @p5 :rule true_elim :premises (@p4))\n(step @p6 :rule arith_mult_neg :args (-1 @t4))\n(step @p7 :rule evaluate :args ((<= 0 -1)))\n(step @p8 :rule evaluate :args ((+ 0 -1)))\n(step @p9 :rule evaluate :args (@t5))\n(step @p10 :rule refl :args (0))\n(step @p11 :rule nary_cong :premises (@p10 @p9) :args (@t6))\n(step @p12 :rule trans :premises (@p11 @p8))\n(step @p13 :rule arith_poly_norm :args ((= @t7 0)))\n(step @p14 :rule cong :premises (@p13 @p12) :args ((<= @t7 @t6)))\n(step @p15 :rule trans :premises (@p14 @p7))\n(assume-push @p108 @t4)\n(assume-push @p109 @t3)\n(step @p18 :rule and_intro :premises (@p5 @p108))\n(step @p19 :rule modus_ponens :premises (@p18 @p6))\n(step @p20 :rule arith_sum_ub :premises (@p109 @p19))\n(step @p21 false :rule eq_resolve :premises (@p20 @p15))\n(step-pop @p110 :rule scope :premises (@p21))\n(step-pop @p111 :rule scope :premises (@p110))\n(step @p22 :rule process_scope :premises (@p111) :args (false))\n(step @p25 :rule not_and :premises (@p22))\n(step @p26 :rule cnf_and_pos :args (@t8 1))\n(step @p27 :rule reordering :premises (@p26) :args ((or @t1 (not @t8))))\n(step @p28 :rule bool-double-not-elim :args (@t4))\n(step @p29 :rule evaluate :args (@t9))\n(step @p30 :rule cong :premises (@p29) :args (@t10))\n(step @p31 :rule cong :premises (@p30) :args ((not @t10)))\n(step @p32 :rule arith-leq-norm :args (@t2 0))\n(step @p33 :rule trans :premises (@p32 @p31))\n(step @p34 :rule cong :premises (@p33) :args ((not (<= @t2 0))))\n(step @p35 :rule trans :premises (@p34 @p28))\n(step @p36 :rule arith-elim-leq :args (@t2 0))\n(step @p37 :rule symm :premises (@p36))\n(step @p38 :rule cong :premises (@p37) :args ((not (>= 0 @t2))))\n(step @p39 :rule arith-elim-gt :args (@t2 0))\n(step @p40 :rule trans :premises (@p39 @p38))\n(step @p41 :rule trans :premises (@p40 @p35))\n(step @p42 :rule refl :args (@t8))\n(step @p43 :rule nary_cong :premises (@p42 @p41) :args ((or @t8 (> @t2 0))))\n(step @p44 :rule string_length_pos :args ($a))\n(step @p45 :rule eq_resolve :premises (@p44 @p43))\n(step @p46 :rule chain_m_resolution :premises (@p45 @p27 @p25 @p3) :args (@t11 (@list true true true) (@list @t8 @t4 @t1)))\n(step @p47 :rule not_equiv_elim1 :premises (@p2))\n(step @p48 :rule chain_m_resolution :premises (@p47 @p46) :args (@t1 (@list true) (@list @t3)))\n(step @p49 :rule evaluate :args ((and true true)))\n(step @p50 :rule evaluate :args ((= 0 0)))\n(step @p51 :rule evaluate :args (@t12))\n(step @p52 :rule cong :premises (@p51 @p10) :args (@t13))\n(step @p53 :rule trans :premises (@p52 @p50))\n(step @p54 :rule evaluate :args (@t14))\n(step @p55 :rule nary_cong :premises (@p54 @p53) :args ((and @t14 @t13)))\n(step @p56 :rule trans :premises (@p55 @p49))\n(step @p57 :rule skolem_intro :args (@t15))\n(step @p58 :rule cong :premises (@p57) :args (@t16))\n(step @p59 :rule cong :premises (@p58 @p10) :args (@t17))\n(step @p60 :rule cong :premises (@p57) :args (@t18))\n(step @p61 :rule nary_cong :premises (@p60 @p59) :args ((and @t18 @t17)))\n(step @p62 :rule trans :premises (@p61 @p56))\n(step @p63 :rule true_elim :premises (@p62))\n(step @p64 :rule and_elim :premises (@p63) :args (0))\n(step @p65 :rule bool-double-not-elim :args (@t3))\n(step @p66 :rule refl :args (@t19))\n(step @p67 :rule refl :args (@t20))\n(step @p68 :rule nary_cong :premises (@p67 @p66 @p65) :args ((or @t20 @t19 (not @t11))))\n(step @p69 :rule evaluate :args ((= false true)))\n(assume-push @p112 @t21)\n(assume-push @p113 @t11)\n(step @p72 :rule symm :premises (@p112))\n(step @p73 :rule true_intro :premises (@p72))\n(step @p74 :rule false_intro :premises (@p113))\n(step @p75 :rule symm :premises (@p74))\n(step @p76 :rule trans :premises (@p75 @p73))\n(step @p77 false :rule eq_resolve :premises (@p76 @p69))\n(step-pop @p114 :rule scope :premises (@p77))\n(step-pop @p115 :rule scope :premises (@p114))\n(step @p78 :rule process_scope :premises (@p115) :args (false))\n(step @p81 :rule trans :premises (@p58 @p51))\n(step @p82 :rule symm :premises (@p81))\n(assume-push @p116 @t1)\n(assume-push @p117 @t18)\n(assume-push @p118 @t11)\n(assume-push @p119 @t1)\n(assume-push @p120 @t18)\n(step @p88 :rule symm :premises (@p116))\n(step @p89 :rule trans :premises (@p57 @p88))\n(step @p90 :rule cong :premises (@p89) :args (@t16))\n(step @p91 :rule trans :premises (@p82 @p90))\n(step-pop @p121 :rule scope :premises (@p91))\n(step-pop @p122 :rule scope :premises (@p121))\n(step @p92 :rule process_scope :premises (@p122) :args (@t21))\n(step @p95 :rule and_intro :premises (@p116 @p64))\n(step @p96 :rule modus_ponens :premises (@p95 @p92))\n(step @p97 :rule and_intro :premises (@p96 @p118))\n(step-pop @p123 :rule scope :premises (@p97))\n(step-pop @p124 :rule scope :premises (@p123))\n(step-pop @p125 :rule scope :premises (@p124))\n(step @p98 :rule process_scope :premises (@p125) :args (@t22))\n(step @p102 :rule implies_elim :premises (@p98))\n(step @p103 :rule resolution :premises (@p102 @p78) :args (true @t22))\n(step @p104 :rule not_and :premises (@p103))\n(step @p105 :rule eq_resolve :premises (@p104 @p68))\n(step @p106 :rule reordering :premises (@p105) :args ((or @t3 @t19 @t20)))\n(step @p107 false :rule chain_m_resolution :premises (@p106 @p64 @p48 @p46) :args (false (@list false false true) (@list @t18 @t1 @t3)))\n"
+      },
+      "query": "(declare-const $a String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= (= (str.len $a) 0) (= $a \"\"))))\n(check-sat)",
+      "query-digest": "565b8fb0290ee528bc39ff0df035a2509044b78e725a44f233d86b304316d364",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str)) (implies (holds (str.wf (var a Str))) (holds (bool.eq (int.eq (str.chars (var a Str)) 0) (str.eq (var a Str) (str \"\"))))))",
+  "proposition-digest": "031d5b54f6cd9311b4d064733920a446f035e2fe00a019a0ed5bf045e0ee5362",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

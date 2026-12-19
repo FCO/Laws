@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "998c51dd122a9303a5fd0a15bb324d25ba5ae6c78c390cfec58a2956a9070713",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Hash::copy-eqv",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Hash::copy-eqv#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"h\" Hash.Int))\n(define @t2 () (Hash.Int.t @t1))\n(define @t3 () (not (= $h $h)))\n(assume @p1 (forall (@list @t1) (= (Hash.Int.sorted @t1) (ite (= @t1 Hash.Int.nil) true (and (or (= @t2 Hash.Int.nil) (str.< (Hash.Int.k @t1) (Hash.Int.k @t2))) (Hash.Int.sorted @t2))))))\n(assume @p2 (Hash.Int.sorted $h))\n(assume @p3 @t3)\n(step @p4 :rule evaluate :args ((not true)))\n(step @p5 :rule eq-refl :args ($h))\n(step @p6 :rule cong :premises (@p5) :args (@t3))\n(step @p7 :rule trans :premises (@p6 @p4))\n(step @p8 false :rule eq_resolve :premises (@p3 @p7))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.sorted ((h Hash.Int)) Bool (ite (= h Hash.Int.nil) true (and (or (= (Hash.Int.t h) Hash.Int.nil) (str.< (Hash.Int.k h) (Hash.Int.k (Hash.Int.t h)))) (Hash.Int.sorted (Hash.Int.t h)))))\n(declare-const $h Hash.Int)\n(assert (Hash.Int.sorted $h))\n(assert (not (= $h $h)))\n(check-sat)",
+      "query-digest": "ac59aed1c46067d1ddfeac9ddf49fa78a028b5b19139b2e9163cdcf796114c3e",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var h |Hash[Int]|)) (implies (holds (|hash.wf:Int| (var h |Hash[Int]|))) (holds (|hash.eq:Int| (var h |Hash[Int]|) (var h |Hash[Int]|)))))",
+  "proposition-digest": "6f9a4faffcfe6b1c83cad18c26150d632c1eaa41bb806599e3572d493b22662a",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

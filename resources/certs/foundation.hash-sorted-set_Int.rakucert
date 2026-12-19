@@ -1,0 +1,50 @@
+{
+  "assumes": [
+  ],
+  "digest": "6600429a28036032e0d7385f7b6bdbfb0737520a5b4599663639437811fe681e",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "foundation::hash-sorted-set:Int",
+  "kind": "foundation",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-sorted-set:Int#base",
+      "id": "foundation::hash-sorted-set:Int#base",
+      "kind": "foundation",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"val\" Int))\n(define @t2 () (@var \"key\" String))\n(define @t3 () (@var \"h\" Hash.Int))\n(define @t4 () (Hash.Int.t @t3))\n(define @t5 () (Hash.Int.k @t3))\n(define @t6 () (Hash.Int.cons @t5 (Hash.Int.v @t3) (Hash.Int.set @t4 @t2 @t1)))\n(define @t7 () (Hash.Int.cons @t2 @t1 @t3))\n(define @t8 () (ite (str.< @t2 @t5) @t7 @t6))\n(define @t9 () (Hash.Int.cons @t2 @t1 @t4))\n(define @t10 () (= @t2 @t5))\n(define @t11 () (ite @t10 @t9 @t8))\n(define @t12 () (Hash.Int.cons @t2 @t1 Hash.Int.nil))\n(define @t13 () (= @t3 Hash.Int.nil))\n(define @t14 () (ite @t13 @t12 @t11))\n(define @t15 () (Hash.Int.set @t3 @t2 @t1))\n(define @t16 () (= @t15 @t14))\n(define @t17 () (@list @t3 @t2 @t1))\n(define @t18 () (forall @t17 @t16))\n(define @t19 () (Hash.Int.sorted @t4))\n(define @t20 () (Hash.Int.k @t4))\n(define @t21 () (or (= @t4 Hash.Int.nil) (str.< @t5 @t20)))\n(define @t22 () (and @t21 @t19))\n(define @t23 () (= (Hash.Int.sorted @t3) (ite @t13 true @t22)))\n(define @t24 () (forall (@list @t3) @t23))\n(define @t25 () (Hash.Int.sorted Hash.Int.nil))\n(define @t26 () (Hash.Int.set Hash.Int.nil $k $v))\n(define @t27 () (Hash.Int.sorted @t26))\n(define @t28 () (Hash.Int.t @t26))\n(define @t29 () (Hash.Int.sorted @t28))\n(define @t30 () (Hash.Int.k @t28))\n(define @t31 () (Hash.Int.k @t26))\n(define @t32 () (= Hash.Int.nil @t28))\n(define @t33 () (or @t32 (and (not (= @t31 @t30)) (str.<= @t31 @t30))))\n(define @t34 () (and @t33 @t29))\n(define @t35 () (or (= Hash.Int.nil @t26) @t34))\n(define @t36 () (= @t27 @t35))\n(define @t37 () (not @t36))\n(define @t38 () (not @t35))\n(define @t39 () (@list true))\n(define @t40 () (@list false))\n(define @t41 () (Hash.Int.cons $k $v Hash.Int.nil))\n(define @t42 () (Hash.Int.t Hash.Int.nil))\n(define @t43 () (Hash.Int.k Hash.Int.nil))\n(define @t44 () (= $k @t43))\n(define @t45 () (ite @t44 (Hash.Int.cons $k $v @t42) (ite (and (not @t44) (str.<= $k @t43)) @t41 (Hash.Int.cons @t43 (Hash.Int.v Hash.Int.nil) (Hash.Int.set @t42 $k $v)))))\n(define @t46 () (ite (= Hash.Int.nil Hash.Int.nil) @t41 @t45))\n(define @t47 () (= @t26 @t46))\n(define @t48 () (forall @t17 (= @t15 (ite (= Hash.Int.nil @t3) @t12 (ite @t10 @t9 (ite (and (not @t10) (str.<= @t2 @t5)) @t7 @t6))))))\n(define @t49 () (= @t26 @t41))\n(define @t50 () (not @t29))\n(define @t51 () (and @t25 @t49))\n(assume @p1 @t18)\n(assume @p2 @t24)\n(assume @p3 @t25)\n(assume @p4 (not @t27))\n(step @p5 :rule refl :args (@t19))\n(step @p6 :rule str-lt-elim :args (@t5 @t20))\n(step @p7 :rule eq-symm :args (@t4 Hash.Int.nil))\n(step @p8 :rule nary_cong :premises (@p7 @p6) :args (@t21))\n(step @p9 :rule nary_cong :premises (@p8 @p5) :args (@t22))\n(step @p10 :rule eq-symm :args (@t3 Hash.Int.nil))\n(step @p11 :rule nary_cong :premises (@p10 @p9) :args ((or @t13 @t22)))\n(step @p12 :rule ite-then-true :args (@t13 @t22))\n(step @p13 :rule trans :premises (@p12 @p11))\n(step @p14 :rule cong :premises (@p13) :args (@t23))\n(step @p15 :rule cong :premises (@p14) :args (@t24))\n(step @p16 :rule eq_resolve :premises (@p2 @p15))\n(step @p17 :rule instantiate :premises (@p16) :args ((@list @t26)))\n(step @p18 :rule cnf_equiv_pos2 :args (@t36))\n(step @p19 :rule reordering :premises (@p18) :args ((or @t27 @t38 @t37)))\n(step @p20 :rule chain_m_resolution :premises (@p19 @p4) :args ((or @t38 @t37) @t39 (@list @t27)))\n(step @p21 :rule chain_m_resolution :premises (@p20 @p17) :args (@t38 @t40 (@list @t36)))\n(step @p22 :rule cnf_or_neg :args (@t35 1))\n(step @p23 :rule chain_m_resolution :premises (@p22 @p21) :args ((not @t34) @t39 (@list @t35)))\n(step @p24 :rule dt-collapse-selector :args ((= (Hash.Int.t @t41) Hash.Int.nil)))\n(step @p25 :rule refl :args (@t6))\n(step @p26 :rule refl :args (@t7))\n(step @p27 :rule str-lt-elim :args (@t2 @t5))\n(step @p28 :rule cong :premises (@p27 @p26 @p25) :args (@t8))\n(step @p29 :rule cong :premises (@p28) :args (@t11))\n(step @p30 :rule refl :args (@t12))\n(step @p31 :rule cong :premises (@p10 @p30 @p29) :args (@t14))\n(step @p32 :rule cong :premises (@p31) :args (@t16))\n(step @p33 :rule cong :premises (@p32) :args (@t18))\n(step @p34 :rule eq_resolve :premises (@p1 @p33))\n(step @p35 :rule ite-true-cond :args (@t41 @t45))\n(step @p36 :rule refl :args (@t45))\n(step @p37 :rule refl :args (@t41))\n(step @p38 :rule refl :args (Hash.Int.nil))\n(step @p39 :rule true_intro :premises (@p38))\n(step @p40 :rule cong :premises (@p39 @p37 @p36) :args (@t46))\n(step @p41 :rule trans :premises (@p40 @p35))\n(step @p42 :rule cong :premises (@p41) :args (@t47))\n(step @p43 :rule cong :premises (@p42) :args ((=> @t48 @t47)))\n(step @p44 :rule instantiate :premises (@p34) :args ((@list Hash.Int.nil $k $v)))\n(assume-push @p73 @t48)\n(step-pop @p74 :rule scope :premises (@p44))\n(step @p46 :rule process_scope :premises (@p74) :args (@t47))\n(step @p48 :rule eq_resolve :premises (@p46 @p43))\n(step @p49 :rule implies_elim :premises (@p48))\n(step @p50 :rule chain_m_resolution :premises (@p49 @p34) :args (@t49 @t40 (@list @t48)))\n(step @p51 :rule cong :premises (@p50) :args (@t28))\n(step @p52 :rule trans :premises (@p51 @p24))\n(step @p53 :rule symm :premises (@p52))\n(step @p54 :rule cnf_or_neg :args (@t33 0))\n(step @p55 :rule chain_m_resolution :premises (@p54 @p53) :args (@t33 @t40 (@list @t32)))\n(step @p56 :rule cnf_and_neg :args (@t34))\n(step @p57 :rule chain_m_resolution :premises (@p56 @p55) :args ((or @t34 @t50) @t40 (@list @t33)))\n(step @p58 :rule chain_m_resolution :premises (@p57 @p23) :args (@t50 @t39 (@list @t34)))\n(step @p59 :rule true_intro :premises (@p3))\n(step @p60 :rule cong :premises (@p52) :args (@t29))\n(step @p61 :rule trans :premises (@p60 @p59))\n(step @p62 :rule true_elim :premises (@p61))\n(assume-push @p75 @t25)\n(assume-push @p76 @t49)\n(step-pop @p77 :rule scope :premises (@p62))\n(step-pop @p78 :rule scope :premises (@p77))\n(step @p65 :rule process_scope :premises (@p78) :args (@t29))\n(step @p68 :rule implies_elim :premises (@p65))\n(step @p69 :rule cnf_and_neg :args (@t51))\n(step @p70 :rule resolution :premises (@p69 @p68) :args (true @t51))\n(step @p71 :rule reordering :premises (@p70) :args ((or (not @t25) @t29 (not @t49))))\n(step @p72 false :rule chain_m_resolution :premises (@p71 @p50 @p3 @p58) :args (false (@list false false true) (@list @t49 @t25 @t29)))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(define-fun-rec Hash.Int.sorted ((h Hash.Int)) Bool (ite (= h Hash.Int.nil) true (and (or (= (Hash.Int.t h) Hash.Int.nil) (str.< (Hash.Int.k h) (Hash.Int.k (Hash.Int.t h)))) (Hash.Int.sorted (Hash.Int.t h)))))\n(declare-const $k String)\n(declare-const $v Int)\n(assert (Hash.Int.sorted Hash.Int.nil))\n(assert (not (Hash.Int.sorted (Hash.Int.set Hash.Int.nil $k $v))))\n(check-sat)",
+      "query-digest": "efa3a15cb78ac89c9bfaf9663b4b9d228035c17489e226da7491f979acbc0435",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-sorted-set:Int#step",
+      "id": "foundation::hash-sorted-set:Int#step",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(define-fun-rec Hash.Int.sorted ((h Hash.Int)) Bool (ite (= h Hash.Int.nil) true (and (or (= (Hash.Int.t h) Hash.Int.nil) (str.< (Hash.Int.k h) (Hash.Int.k (Hash.Int.t h)))) (Hash.Int.sorted (Hash.Int.t h)))))\n(declare-const $k String)\n(declare-const $v Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (Hash.Int.sorted (Hash.Int.cons $k0 $v0 $t)))\n(assert (forall (($k String) ($v Int)) (=> (Hash.Int.sorted $t) (Hash.Int.sorted (Hash.Int.set $t $k $v)))))\n(assert (not (Hash.Int.sorted (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v))))\n(check-sat)",
+      "query-digest": "affa15399a46ca8c39b73aa141e83180f300e06527fe5866a9a5c93f9e002b05",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    }
+  ]
+}

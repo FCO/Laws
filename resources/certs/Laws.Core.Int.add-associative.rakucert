@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "242b79f47f5ab49f0c512c10ed8b437bac9d415682f1b7d61d41bcc41c0ea457",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Int::add-associative",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::add-associative#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (+ $a (+ $b $c)))\n(define @t2 () (+ (+ $a $b) $c))\n(define @t3 () (= @t2 @t1))\n(define @t4 () (not @t3))\n(define @t5 () (+ $a $b $c))\n(define @t6 () (+ $c $b $a))\n(assume @p1 @t4)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args (@t5))\n(step @p4 :rule arith_poly_norm :args ((= @t6 @t5)))\n(step @p5 :rule arith_poly_norm :args ((= @t1 @t6)))\n(step @p6 :rule trans :premises (@p5 @p4))\n(step @p7 :rule arith_poly_norm :args ((= @t2 @t6)))\n(step @p8 :rule trans :premises (@p7 @p4))\n(step @p9 :rule cong :premises (@p8 @p6) :args (@t3))\n(step @p10 :rule trans :premises (@p9 @p3))\n(step @p11 :rule cong :premises (@p10) :args (@t4))\n(step @p12 :rule trans :premises (@p11 @p2))\n(step @p13 false :rule eq_resolve :premises (@p1 @p12))\n"
+      },
+      "query": "(declare-const $a Int)\n(declare-const $b Int)\n(declare-const $c Int)\n(assert (not (= (+ (+ $a $b) $c) (+ $a (+ $b $c)))))\n(check-sat)",
+      "query-digest": "8793f82abb9d34bbdc1cdf790f5642ee20a7c2f590d42fa2dcc4a27bbcb8466c",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int) (var b Int) (var c Int)) (holds (int.eq (int.add (int.add (var a Int) (var b Int)) (var c Int)) (int.add (var a Int) (int.add (var b Int) (var c Int))))))",
+  "proposition-digest": "458ac1cbab9babd1f77e7cae0705a2657542b24cce173087270adfe8eb3a38a5",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "40a993610f25ccb238d0bfca7a1e96f7d4255b6647b87443da47327c4c465560",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::FatRat::div-inverse",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::FatRat::div-inverse#main-3",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (to_real 0))\n(define @t2 () (distinct $b @t1))\n(define @t3 () (/ $a $b))\n(define @t4 () (* @t3 $b))\n(define @t5 () (= @t4 $a))\n(define @t6 () (not @t5))\n(define @t7 () (/_total $a $b))\n(define @t8 () (@div_by_zero $a))\n(define @t9 () (= $b 0/1))\n(define @t10 () (ite @t9 @t8 @t7))\n(define @t11 () (@purify @t10))\n(define @t12 () (= @t11 @t10))\n(define @t13 () (* $b @t3))\n(define @t14 () (= $a @t13))\n(define @t15 () (= $b @t1))\n(define @t16 () (not @t15))\n(define @t17 () (= @t11 @t7))\n(define @t18 () (= @t10 @t7))\n(define @t19 () (= @t10 @t8))\n(define @t20 () (@purify @t7))\n(define @t21 () (= @t11 @t20))\n(define @t22 () (@list true))\n(define @t23 () (@list @t9))\n(define @t24 () (* $b @t20))\n(define @t25 () (= $a @t24))\n(define @t26 () (not @t9))\n(define @t27 () (* $b @t20))\n(define @t28 () (= @t27 $a))\n(define @t29 () (not @t25))\n(define @t30 () (not @t21))\n(define @t31 () (= $a (* $b @t11)))\n(define @t32 () (not @t31))\n(define @t33 () (and @t21 @t25 @t32))\n(define @t34 () (= false true))\n(assume @p1 @t2)\n(assume @p2 @t6)\n(step @p3 :rule eq-refl :args (@t10))\n(step @p4 :rule refl :args (@t10))\n(step @p5 :rule skolem_intro :args (@t11))\n(step @p6 :rule cong :premises (@p5 @p4) :args (@t12))\n(step @p7 :rule arith_poly_norm :args ((= (* -1/1 (- @t10 @t11)) (* 1/1 (- @t11 @t10)))))\n(step @p8 :rule arith_poly_norm_rel :premises (@p7) :args ((= (= @t10 @t11) @t12)))\n(step @p9 :rule trans :premises (@p8 @p6 @p3))\n(step @p10 :rule true_elim :premises (@p9))\n(step @p11 :rule arith_reduction :args (@t3))\n(step @p12 :rule trans :premises (@p11 @p10))\n(step @p13 :rule refl :args ($b))\n(step @p14 :rule nary_cong :premises (@p13 @p12) :args (@t13))\n(step @p15 :rule cong :premises (@p14) :args (@t14))\n(step @p16 :rule cong :premises (@p15) :args ((not @t14)))\n(step @p17 :rule arith_poly_norm :args ((= (* 1/1 (- @t13 $a)) (* -1/1 (- $a @t13)))))\n(step @p18 :rule arith_poly_norm_rel :premises (@p17) :args ((= (= @t13 $a) @t14)))\n(step @p19 :rule refl :args ($a))\n(step @p20 :rule arith_poly_norm :args ((= @t4 @t13)))\n(step @p21 :rule cong :premises (@p20 @p19) :args (@t5))\n(step @p22 :rule trans :premises (@p21 @p18))\n(step @p23 :rule cong :premises (@p22) :args (@t6))\n(step @p24 :rule trans :premises (@p23 @p16))\n(step @p25 :rule eq_resolve :premises (@p2 @p24))\n(step @p26 :rule evaluate :args (@t1))\n(step @p27 :rule cong :premises (@p26) :args (@t15))\n(step @p28 :rule cong :premises (@p27) :args (@t16))\n(step @p29 :rule distinct-elim :args ((= @t2 @t16)))\n(step @p30 :rule trans :premises (@p29 @p28))\n(step @p31 :rule eq_resolve :premises (@p1 @p30))\n(step @p32 :rule arith_reduction :args (@t7))\n(step @p33 :rule and_elim :premises (@p32) :args (0))\n(step @p34 :rule cong :premises (@p33) :args (@t17))\n(step @p35 :rule cong :premises (@p34) :args ((ite @t9 (= @t11 @t8) @t17)))\n(step @p36 :rule refl :args (@t7))\n(step @p37 :rule cong :premises (@p10 @p36) :args (@t18))\n(step @p38 :rule refl :args (@t8))\n(step @p39 :rule cong :premises (@p10 @p38) :args (@t19))\n(step @p40 :rule cong :premises (@p39 @p37) :args ((ite @t9 @t19 @t18)))\n(step @p41 :rule ite_eq :args (@t10))\n(step @p42 :rule eq_resolve :premises (@p41 @p40))\n(step @p43 :rule eq_resolve :premises (@p42 @p35))\n(step @p44 :rule ite_elim2 :premises (@p43))\n(step @p45 :rule chain_m_resolution :premises (@p44 @p31) :args (@t21 @t22 @t23))\n(step @p46 :rule refl :args (@t25))\n(step @p47 :rule bool-double-not-elim :args (@t9))\n(step @p48 :rule nary_cong :premises (@p47 @p46) :args ((or (not @t26) @t25)))\n(step @p49 :rule arith_poly_norm :args ((= (* 1/1 (- @t24 $a)) (* -1/1 (- $a @t24)))))\n(step @p50 :rule arith_poly_norm_rel :premises (@p49) :args ((= (= @t24 $a) @t25)))\n(step @p51 :rule arith_poly_norm :args ((= @t27 @t24)))\n(step @p52 :rule cong :premises (@p51 @p19) :args (@t28))\n(step @p53 :rule trans :premises (@p52 @p50))\n(step @p54 :rule cong :premises (@p53) :args ((=> @t26 @t28)))\n(step @p55 :rule and_elim :premises (@p32) :args (1))\n(step @p56 :rule eq_resolve :premises (@p55 @p54))\n(step @p57 :rule implies_elim :premises (@p56))\n(step @p58 :rule eq_resolve :premises (@p57 @p48))\n(step @p59 :rule chain_m_resolution :premises (@p58 @p31) :args (@t25 @t22 @t23))\n(step @p60 :rule refl :args (@t29))\n(step @p61 :rule refl :args (@t30))\n(step @p62 :rule bool-double-not-elim :args (@t31))\n(step @p63 :rule nary_cong :premises (@p62 @p61 @p60) :args ((or (not @t32) @t30 @t29)))\n(step @p64 :rule bool-impl-false1 :args (@t33))\n(step @p65 :rule evaluate :args (@t34))\n(step @p66 :rule cong :premises (@p65) :args ((=> @t33 @t34)))\n(step @p67 :rule trans :premises (@p66 @p64))\n(step @p68 :rule symm :premises (@p45))\n(step @p69 :rule nary_cong :premises (@p13 @p68) :args (@t24))\n(step @p70 :rule trans :premises (@p59 @p69))\n(step @p71 :rule true_intro :premises (@p70))\n(step @p72 :rule false_intro :premises (@p25))\n(step @p73 :rule symm :premises (@p72))\n(step @p74 :rule trans :premises (@p73 @p71))\n(assume-push @p96 @t21)\n(assume-push @p97 @t25)\n(assume-push @p98 @t32)\n(step-pop @p99 :rule scope :premises (@p74))\n(step-pop @p100 :rule scope :premises (@p99))\n(step-pop @p101 :rule scope :premises (@p100))\n(step @p78 :rule process_scope :premises (@p101) :args (@t34))\n(step @p82 :rule eq_resolve :premises (@p78 @p67))\n(step @p83 :rule and_intro :premises (@p45 @p59 @p25))\n(assume-push @p102 @t32)\n(assume-push @p103 @t21)\n(assume-push @p104 @t25)\n(step-pop @p105 :rule scope :premises (@p83))\n(step-pop @p106 :rule scope :premises (@p105))\n(step-pop @p107 :rule scope :premises (@p106))\n(step @p87 :rule process_scope :premises (@p107) :args (@t33))\n(step @p91 :rule implies_elim :premises (@p87))\n(step @p92 :rule resolution :premises (@p91 @p82) :args (true @t33))\n(step @p93 :rule not_and :premises (@p92))\n(step @p94 :rule eq_resolve :premises (@p93 @p63))\n(step @p95 false :rule chain_m_resolution :premises (@p94 @p59 @p45 @p25) :args (false (@list false false true) (@list @t25 @t21 @t31)))\n"
+      },
+      "query": "(declare-const $a Real)\n(declare-const $b Real)\n(assert (distinct $b (to_real 0)))\n(assert (not (= (* (/ $a $b) $b) $a)))\n(check-sat)",
+      "query-digest": "615ec0d73c8b88ac6ee5ef179bf7ee762e288ba3cfd85093813f769d17179613",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "rat.div at resources/laws/Laws/Core/FatRat.rakulaw:12:69: the divisor must not be zero (Raku then yields a FatRat with zero denominator, which is not modelled)",
+      "id": "Laws::Core::FatRat::div-inverse#safety-2",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (to_real 0))\n(define @t2 () (distinct $b @t1))\n(define @t3 () (not @t2))\n(define @t4 () (= $b @t1))\n(define @t5 () (not @t4))\n(assume @p1 @t2)\n(assume @p2 @t3)\n(step @p3 :rule evaluate :args (@t1))\n(step @p4 :rule cong :premises (@p3) :args (@t4))\n(step @p5 :rule cong :premises (@p4) :args (@t5))\n(step @p6 :rule distinct-elim :args ((= @t2 @t5)))\n(step @p7 :rule trans :premises (@p6 @p5))\n(step @p8 :rule eq_resolve :premises (@p1 @p7))\n(step @p9 :rule bool-double-not-elim :args ((= $b 0/1)))\n(step @p10 :rule cong :premises (@p7) :args (@t3))\n(step @p11 :rule trans :premises (@p10 @p9))\n(step @p12 :rule eq_resolve :premises (@p2 @p11))\n(step @p13 false :rule contra :premises (@p12 @p8))\n"
+      },
+      "query": "(declare-const $a Real)\n(declare-const $b Real)\n(assert (distinct $b (to_real 0)))\n(assert (not (distinct $b (to_real 0))))\n(check-sat)",
+      "query-digest": "7a165fae8324ebe8dd49cf22093ec7196ecbb41e7a0631e7d97b1ea7654c6f67",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a FatRat) (var b FatRat)) (implies (holds (rat.ne (var b FatRat) (rat.from-int 0))) (holds (rat.eq (rat.mul (rat.div (var a FatRat) (var b FatRat)) (var b FatRat)) (var a FatRat)))))",
+  "proposition-digest": "b8c5ab4bf27ce22f9dc46cff94fc8bb6c6c8721985e9d8014c36c63f1380a722",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

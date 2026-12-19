@@ -1,0 +1,40 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "1315a510ee4d708435bed0f9c2a8275af885fc004899b0ebbc63f07eead92e15",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::int-str-injective",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::int-str-injective#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered cvc5 interrupted by timeout.",
+        "status": "no-proof"
+      },
+      "query": "(declare-const $m Int)\n(declare-const $n Int)\n(assert (not (= (= (ite (>= $m 0) (str.from_int $m) (str.++ \"-\" (str.from_int (- $m)))) (ite (>= $n 0) (str.from_int $n) (str.++ \"-\" (str.from_int (- $n))))) (= $m $n))))\n(check-sat)",
+      "query-digest": "f279dd2ccd3e4842eb5f13f8a5883ad2b463ac810328d7b4d523c8f620da0f98",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var m Int) (var n Int)) (holds (bool.eq (str.eq (int.str (var m Int)) (int.str (var n Int))) (int.eq (var m Int) (var n Int)))))",
+  "proposition-digest": "e9535a7b2ba6f9073430d0f0862a325e41a3d0defc78347dba23989a84cad514",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

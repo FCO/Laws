@@ -1,0 +1,45 @@
+{
+  "assumes": [
+    "foundation::hash-keys-elems:Int"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "87030e73b59284ebb52eba619b32be73f0f43a7152787759927edaa70a8e5bdd",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Hash::keys-count",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+        "foundation::hash-keys-elems:Int"
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Hash::keys-count#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"h\" Hash.Int))\n(define @t2 () (Hash.Int.t @t1))\n(define @t3 () (= @t1 Hash.Int.nil))\n(define @t4 () (@list @t1))\n(define @t5 () (Hash.Int.k @t1))\n(define @t6 () (@var \"a\" List.Str))\n(define @t7 () (= (List.Str.elems (Hash.Int.keys $h)) (Hash.Int.elems $h)))\n(assume @p1 (forall @t4 (= (Hash.Int.elems @t1) (ite @t3 0 (+ 1 (Hash.Int.elems @t2))))))\n(assume @p2 (forall @t4 (= (Hash.Int.keys @t1) (ite @t3 List.Str.nil (List.Str.cons @t5 (Hash.Int.keys @t2))))))\n(assume @p3 (forall @t4 (= (Hash.Int.sorted @t1) (ite @t3 true (and (or (= @t2 Hash.Int.nil) (str.< @t5 (Hash.Int.k @t2))) (Hash.Int.sorted @t2))))))\n(assume @p4 (forall (@list @t6) (= (List.Str.elems @t6) (ite (= @t6 List.Str.nil) 0 (+ 1 (List.Str.elems (List.Str.tl @t6)))))))\n(assume @p5 @t7)\n(assume @p6 (Hash.Int.sorted $h))\n(assume @p7 (not @t7))\n(step @p8 false :rule contra :premises (@p5 @p7))\n"
+      },
+      "query": "(declare-datatypes ((List.Str 0)) (((List.Str.nil) (List.Str.cons (List.Str.hd String) (List.Str.tl List.Str)))))\n(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.elems ((h Hash.Int)) Int (ite (= h Hash.Int.nil) 0 (+ 1 (Hash.Int.elems (Hash.Int.t h)))))\n(define-fun-rec Hash.Int.keys ((h Hash.Int)) List.Str (ite (= h Hash.Int.nil) List.Str.nil (List.Str.cons (Hash.Int.k h) (Hash.Int.keys (Hash.Int.t h)))))\n(define-fun-rec Hash.Int.sorted ((h Hash.Int)) Bool (ite (= h Hash.Int.nil) true (and (or (= (Hash.Int.t h) Hash.Int.nil) (str.< (Hash.Int.k h) (Hash.Int.k (Hash.Int.t h)))) (Hash.Int.sorted (Hash.Int.t h)))))\n(define-fun-rec List.Str.elems ((a List.Str)) Int (ite (= a List.Str.nil) 0 (+ 1 (List.Str.elems (List.Str.tl a)))))\n(declare-const $h Hash.Int)\n; fact foundation::hash-keys-elems:Int\n(assert (! (= (List.Str.elems (Hash.Int.keys $h)) (Hash.Int.elems $h)) :named fact!0))\n(assert (Hash.Int.sorted $h))\n(assert (not (= (List.Str.elems (Hash.Int.keys $h)) (Hash.Int.elems $h))))\n(check-sat)",
+      "query-digest": "2ca69484b0af82258304d1592973c335c0578583143443f066f039c40c2c5fca",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var h |Hash[Int]|)) (implies (holds (|hash.wf:Int| (var h |Hash[Int]|))) (holds (int.eq (|list.elems:Str| (|list.seq-list:Str| (|hash.keys:Int| (var h |Hash[Int]|)))) (|hash.elems:Int| (var h |Hash[Int]|))))))",
+  "proposition-digest": "37cbeead9327f1616fbf448a934e8c56dc321b5f2a394380caa624d05853084b",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

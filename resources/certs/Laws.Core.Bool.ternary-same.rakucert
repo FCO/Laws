@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "06ce009855e4fb39145d8b996d69db0c6e1eed6553859d1cfafcc466f11306a1",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Bool::ternary-same",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Bool::ternary-same#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= (ite $c $x $x) $x))\n(define @t2 () (not @t1))\n(assume @p1 @t2)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($x))\n(step @p4 :rule refl :args ($x))\n(step @p5 :rule ite-eq-branch :args ($c $x))\n(step @p6 :rule cong :premises (@p5 @p4) :args (@t1))\n(step @p7 :rule trans :premises (@p6 @p3))\n(step @p8 :rule cong :premises (@p7) :args (@t2))\n(step @p9 :rule trans :premises (@p8 @p2))\n(step @p10 false :rule eq_resolve :premises (@p1 @p9))\n"
+      },
+      "query": "(declare-const $c Bool)\n(declare-const $x Int)\n(assert (not (= (ite $c $x $x) $x)))\n(check-sat)",
+      "query-digest": "bba4b97e15a44e13b4272c96eb9b61c409aaf123129966674a3e8c6f4c190833",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var c Bool) (var x Int)) (holds (int.eq (if (var c Bool) (var x Int) (var x Int)) (var x Int))))",
+  "proposition-digest": "1d750ba5ce81af90dd0cda6b9101a702313eec9fbae18d745efd7d540f34a83e",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

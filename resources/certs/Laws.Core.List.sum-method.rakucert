@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "ed1210d869de04be89eeadc5c1d0cf4b048b56e0255c7780b2542a1810c5c3f8",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::List::sum-method",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::List::sum-method#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (List.Int.sum $xs))\n(define @t3 () (not (= @t2 @t2)))\n(assume @p1 (forall (@list @t1) (= (List.Int.sum @t1) (ite (= @t1 List.Int.nil) 0 (+ (List.Int.hd @t1) (List.Int.sum (List.Int.tl @t1)))))))\n(assume @p2 @t3)\n(step @p3 :rule evaluate :args ((not true)))\n(step @p4 :rule eq-refl :args (@t2))\n(step @p5 :rule cong :premises (@p4) :args (@t3))\n(step @p6 :rule trans :premises (@p5 @p3))\n(step @p7 false :rule eq_resolve :premises (@p2 @p6))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.sum ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ (List.Int.hd a) (List.Int.sum (List.Int.tl a)))))\n(declare-const $xs List.Int)\n(assert (not (= (List.Int.sum $xs) (List.Int.sum $xs))))\n(check-sat)",
+      "query-digest": "466843425ed2ea560f8b172693c5f5ef1700b6ab7adc25f06d763313b3671f44",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|)) (holds (int.eq (|list.sum:Int| (var xs |List[Int]|)) (|list.sum:Int| (var xs |List[Int]|)))))",
+  "proposition-digest": "54d4d7c079eb0949c06e90627f58a73cb3304c903562a9e38a893df3b1dbdcd4",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "a722e01ef972627e69db273fbd3dc8206491a414a8c8378b8c9e5c0e3c8c2074",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::lt-asymmetric",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::lt-asymmetric#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered cvc5 interrupted by timeout.",
+        "status": "no-proof"
+      },
+      "query": "(declare-const $a String)\n(declare-const $b String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $b (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (not (and (str.< $a $b) (str.< $b $a)))))\n(check-sat)",
+      "query-digest": "3b8b96a426b44a6e160975fb037d5d362349b46e16e5ad4e7555988f52f84969",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str) (var b Str)) (implies (and (holds (str.wf (var a Str))) (holds (str.wf (var b Str)))) (not (and (holds (str.lt (var a Str) (var b Str))) (holds (str.lt (var b Str) (var a Str)))))))",
+  "proposition-digest": "afa6b60132f65e3dff0dfc6c43c7713507bd1a742114249a1762ccb546d7d186",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

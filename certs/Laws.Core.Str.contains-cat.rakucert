@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "443fb74eaa614b693e04627067a39266b19a84437df91fcf88a0e973c08e78ff",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::contains-cat",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::contains-cat#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))\n(define @t2 () (str.++ (str.++ $a $b) $c))\n(define @t3 () (str.contains @t2 $b))\n(define @t4 () (not @t3))\n(assume @p1 (str.in_re $a @t1))\n(assume @p2 (str.in_re $b @t1))\n(assume @p3 (str.in_re $c @t1))\n(assume @p4 @t4)\n(step @p5 :rule evaluate :args ((not true)))\n(step @p6 :rule str-contains-refl :args ($b))\n(step @p7 :rule str-contains-concat-find :premises (@p6) :args ((str.++ $a) $b $b (str.++ $c)))\n(step @p8 :rule refl :args ($b))\n(step @p9 :rule aci_norm :args ((= @t2 (str.++ $a $b $c))))\n(step @p10 :rule cong :premises (@p9 @p8) :args (@t3))\n(step @p11 :rule trans :premises (@p10 @p7))\n(step @p12 :rule cong :premises (@p11) :args (@t4))\n(step @p13 :rule trans :premises (@p12 @p5))\n(step @p14 false :rule eq_resolve :premises (@p4 @p13))\n"
+      },
+      "query": "(declare-const $a String)\n(declare-const $b String)\n(declare-const $c String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $b (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $c (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (str.contains (str.++ (str.++ $a $b) $c) $b)))\n(check-sat)",
+      "query-digest": "6c8da9d26217085c9d83da2e827104648cbe78db0c50b510814c70ae2429a587",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str) (var b Str) (var c Str)) (implies (and (holds (str.wf (var a Str))) (holds (str.wf (var b Str))) (holds (str.wf (var c Str)))) (holds (str.contains (str.cat (str.cat (var a Str) (var b Str)) (var c Str)) (var b Str)))))",
+  "proposition-digest": "f46702513f1bf96c349653b1e7b02a083c34dd6459a513bb588023b489672013",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

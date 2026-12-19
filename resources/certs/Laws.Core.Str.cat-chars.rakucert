@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "0b988675f2cebe3828bff92c32448299ab9a9240b8480e065b2f87f6cf44e3b1",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Str::cat-chars",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::cat-chars#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))\n(define @t2 () (+ (str.len $a) (str.len $b)))\n(define @t3 () (= (str.len (str.++ $a $b)) @t2))\n(define @t4 () (not @t3))\n(assume @p1 (str.in_re $a @t1))\n(assume @p2 (str.in_re $b @t1))\n(assume @p3 @t4)\n(step @p4 :rule evaluate :args ((not true)))\n(step @p5 :rule eq-refl :args (@t2))\n(step @p6 :rule refl :args (@t2))\n(step @p7 :rule str-len-concat-rec :args ($a $b \"\"))\n(step @p8 :rule cong :premises (@p7 @p6) :args (@t3))\n(step @p9 :rule trans :premises (@p8 @p5))\n(step @p10 :rule cong :premises (@p9) :args (@t4))\n(step @p11 :rule trans :premises (@p10 @p4))\n(step @p12 false :rule eq_resolve :premises (@p3 @p11))\n"
+      },
+      "query": "(declare-const $a String)\n(declare-const $b String)\n(assert (str.in_re $a (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $b (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= (str.len (str.++ $a $b)) (+ (str.len $a) (str.len $b)))))\n(check-sat)",
+      "query-digest": "6b4a29512885f1a94e6b3eadc07283c3403c828605d5fad510e985cc3a19ec97",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Str) (var b Str)) (implies (and (holds (str.wf (var a Str))) (holds (str.wf (var b Str)))) (holds (int.eq (str.chars (str.cat (var a Str) (var b Str))) (int.add (str.chars (var a Str)) (str.chars (var b Str)))))))",
+  "proposition-digest": "e402b77815c88e2e9ca11f77bc9ba810a4369adbbf5c6467a81980a52adaabf9",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "assumes": [
+    "foundation::hash-elems-nonnegative:Int"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "484e339bab6e727fceb398c31ea08d9fb50263d2cfbf791570b4ddc976c6e4c3",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Hash::elems-nonnegative",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+        "foundation::hash-elems-nonnegative:Int"
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Hash::elems-nonnegative#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"h\" Hash.Int))\n(define @t2 () (Hash.Int.t @t1))\n(define @t3 () (= @t1 Hash.Int.nil))\n(define @t4 () (@list @t1))\n(define @t5 () (@var \"$h\" Hash.Int))\n(define @t6 () (forall (@list @t5) (>= (Hash.Int.elems @t5) 0)))\n(define @t7 () (>= (Hash.Int.elems $h) 0))\n(assume @p1 (forall @t4 (= (Hash.Int.elems @t1) (ite @t3 0 (+ 1 (Hash.Int.elems @t2))))))\n(assume @p2 (forall @t4 (= (Hash.Int.sorted @t1) (ite @t3 true (and (or (= @t2 Hash.Int.nil) (str.< (Hash.Int.k @t1) (Hash.Int.k @t2))) (Hash.Int.sorted @t2))))))\n(assume @p3 @t6)\n(assume @p4 (Hash.Int.sorted $h))\n(assume @p5 (not @t7))\n(step @p6 :rule instantiate :premises (@p3) :args ((@list $h)))\n(assume-push @p13 @t6)\n(step-pop @p14 :rule scope :premises (@p6))\n(step @p8 :rule process_scope :premises (@p14) :args (@t7))\n(step @p10 :rule implies_elim :premises (@p8))\n(step @p11 :rule reordering :premises (@p10) :args ((or @t7 (not @t6))))\n(step @p12 false :rule chain_m_resolution :premises (@p11 @p5 @p3) :args (false (@list true false) (@list @t7 @t6)))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.elems ((h Hash.Int)) Int (ite (= h Hash.Int.nil) 0 (+ 1 (Hash.Int.elems (Hash.Int.t h)))))\n(define-fun-rec Hash.Int.sorted ((h Hash.Int)) Bool (ite (= h Hash.Int.nil) true (and (or (= (Hash.Int.t h) Hash.Int.nil) (str.< (Hash.Int.k h) (Hash.Int.k (Hash.Int.t h)))) (Hash.Int.sorted (Hash.Int.t h)))))\n(declare-const $h Hash.Int)\n; fact foundation::hash-elems-nonnegative:Int\n(assert (! (forall (($h Hash.Int)) (>= (Hash.Int.elems $h) 0)) :named fact!0))\n(assert (Hash.Int.sorted $h))\n(assert (not (>= (Hash.Int.elems $h) 0)))\n(check-sat)",
+      "query-digest": "99b13eb405ddec1e9a24e43b5094dbc7fdab37f2f3ddf800bb22956f73ed3467",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var h |Hash[Int]|)) (implies (holds (|hash.wf:Int| (var h |Hash[Int]|))) (holds (int.ge (|hash.elems:Int| (var h |Hash[Int]|)) 0))))",
+  "proposition-digest": "93f8f73f3732b77954e22ae327a502568e9d95fa74a33b4ac10351273e442523",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

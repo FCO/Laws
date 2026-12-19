@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "806726083f334afe775b0383d92043ba5855119cd227327f6aa506e737092c1f",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::FatRat::order-total",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::FatRat::order-total#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= $a $b))\n(define @t2 () (or (< $a $b) @t1 (> $a $b)))\n(define @t3 () (not @t2))\n(define @t4 () (+ $a (* -1/1 $b)))\n(define @t5 () (>= 0/1 @t4))\n(define @t6 () (= (* 1/1 (- $a $b)) (* 1/1 (- @t4 0/1))))\n(define @t7 () (+ (* -1/1 $a) $b))\n(define @t8 () (* -1/1 (- @t7 0/1)))\n(define @t9 () (>= @t7 0/1))\n(define @t10 () (>= $b $a))\n(define @t11 () (>= $a $b))\n(assume @p1 @t3)\n(step @p2 :rule arith-elim-leq :args (@t4 0/1))\n(step @p3 :rule symm :premises (@p2))\n(step @p4 :rule cong :premises (@p3) :args ((not @t5)))\n(step @p5 :rule arith-elim-gt :args (@t4 0/1))\n(step @p6 :rule trans :premises (@p5 @p4))\n(step @p7 :rule arith_poly_norm :args (@t6))\n(step @p8 :rule arith_poly_norm_rel :premises (@p7) :args ((= @t1 (= @t4 0/1))))\n(step @p9 :rule cong :premises (@p8) :args ((not @t1)))\n(step @p10 :rule arith_poly_norm :args ((= (* -1/1 (- $b $a)) @t8)))\n(step @p11 :rule arith_poly_norm_rel :premises (@p10) :args ((= @t10 @t9)))\n(step @p12 :rule arith-elim-leq :args ($a $b))\n(step @p13 :rule trans :premises (@p12 @p11))\n(step @p14 :rule cong :premises (@p13) :args ((not (<= $a $b))))\n(step @p15 :rule symm :premises (@p12))\n(step @p16 :rule cong :premises (@p15) :args ((not @t10)))\n(step @p17 :rule arith-elim-gt :args ($a $b))\n(step @p18 :rule trans :premises (@p17 @p16))\n(step @p19 :rule trans :premises (@p18 @p14))\n(step @p20 :rule refl :args (@t1))\n(step @p21 :rule arith_poly_norm :args (@t6))\n(step @p22 :rule arith_poly_norm_rel :premises (@p21) :args ((= @t11 (>= @t4 0/1))))\n(step @p23 :rule cong :premises (@p22) :args ((not @t11)))\n(step @p24 :rule arith-elim-lt :args ($a $b))\n(step @p25 :rule trans :premises (@p24 @p23))\n(step @p26 :rule nary_cong :premises (@p25 @p20 @p19) :args (@t2))\n(step @p27 :rule cong :premises (@p26) :args (@t3))\n(step @p28 :rule eq_resolve :premises (@p1 @p27))\n(step @p29 :rule not_or_elim :premises (@p28) :args (1))\n(step @p30 :rule eq_resolve :premises (@p29 @p9))\n(step @p31 :rule not_or_elim :premises (@p28) :args (0))\n(step @p32 :rule not_not_elim :premises (@p31))\n(step @p33 :rule arith_trichotomy :premises (@p32 @p30))\n(step @p34 :rule eq_resolve :premises (@p33 @p6))\n(step @p35 :rule arith_poly_norm :args ((= (* -1/1 (- 0/1 @t4)) @t8)))\n(step @p36 :rule arith_poly_norm_rel :premises (@p35) :args ((= @t5 @t9)))\n(step @p37 :rule trans :premises (@p2 @p36))\n(step @p38 :rule symm :premises (@p37))\n(step @p39 :rule not_or_elim :premises (@p28) :args (2))\n(step @p40 :rule not_not_elim :premises (@p39))\n(step @p41 :rule eq_resolve :premises (@p40 @p38))\n(step @p42 false :rule contra :premises (@p41 @p34))\n"
+      },
+      "query": "(declare-const $a Real)\n(declare-const $b Real)\n(assert (not (or (< $a $b) (= $a $b) (> $a $b))))\n(check-sat)",
+      "query-digest": "80901ab4dd43aa75a0be2fb14ccd804e938285cedac91037b42b25f252440b34",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a FatRat) (var b FatRat)) (or (holds (rat.lt (var a FatRat) (var b FatRat))) (holds (rat.eq (var a FatRat) (var b FatRat))) (holds (rat.gt (var a FatRat) (var b FatRat)))))",
+  "proposition-digest": "55944214473aef48a2fb7597da420df1eedd3f67f06114e77e26705b2a3f259d",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

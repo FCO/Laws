@@ -1,0 +1,45 @@
+{
+  "assumes": [
+    "foundation::elems-nonnegative:Int"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "9468dad26caecbb548566e0430b9d95fbef9472a8d2c34fe49a8dc8ab1b7de2d",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::List::elems-nonnegative",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+        "foundation::elems-nonnegative:Int"
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::List::elems-nonnegative#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (>= (List.Int.elems $xs) 0))\n(assume @p1 (forall (@list @t1) (= (List.Int.elems @t1) (ite (= @t1 List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl @t1)))))))\n(assume @p2 @t2)\n(assume @p3 (not @t2))\n(step @p4 false :rule contra :premises (@p2 @p3))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(declare-const $xs List.Int)\n; fact foundation::elems-nonnegative:Int\n(assert (! (>= (List.Int.elems $xs) 0) :named fact!0))\n(assert (not (>= (List.Int.elems $xs) 0)))\n(check-sat)",
+      "query-digest": "d652ed246cdc7b907d0fa11bc2fc5eb9499b2a5cfe99805ade67c6bad42121f3",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|)) (holds (int.ge (|list.elems:Int| (var xs |List[Int]|)) 0)))",
+  "proposition-digest": "b9295667f051d0cfb8e4fb48b3366b9a70ecdebe70f7b2ac9d624b3aa9877ff7",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

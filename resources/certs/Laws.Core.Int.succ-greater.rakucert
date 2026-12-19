@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "8e29d7e9426db463b7b9e09f284dd372e3582c5eb7d8160f5410613ea48693d1",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Int::succ-greater",
+  "kind": "lemma",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::succ-greater#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (+ $a 1))\n(define @t2 () (not (> @t1 $a)))\n(define @t3 () (+ 1 $a))\n(define @t4 () (- $a @t3))\n(define @t5 () (<= @t1 $a))\n(assume @p1 @t2)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule evaluate :args ((not false)))\n(step @p4 :rule evaluate :args ((>= -1 0)))\n(step @p5 :rule refl :args (0))\n(step @p6 :rule arith_poly_norm :args ((= @t4 -1)))\n(step @p7 :rule cong :premises (@p6 @p5) :args ((>= @t4 0)))\n(step @p8 :rule trans :premises (@p7 @p4))\n(step @p9 :rule arith-geq-norm1-int :args ($a @t3))\n(step @p10 :rule trans :premises (@p9 @p8))\n(step @p11 :rule arith-elim-leq :args (@t3 $a))\n(step @p12 :rule trans :premises (@p11 @p10))\n(step @p13 :rule refl :args ($a))\n(step @p14 :rule arith_poly_norm :args ((= @t1 @t3)))\n(step @p15 :rule cong :premises (@p14 @p13) :args (@t5))\n(step @p16 :rule trans :premises (@p15 @p12))\n(step @p17 :rule cong :premises (@p16) :args ((not @t5)))\n(step @p18 :rule trans :premises (@p17 @p3))\n(step @p19 :rule arith-elim-leq :args (@t1 $a))\n(step @p20 :rule symm :premises (@p19))\n(step @p21 :rule cong :premises (@p20) :args ((not (>= $a @t1))))\n(step @p22 :rule arith-elim-gt :args (@t1 $a))\n(step @p23 :rule trans :premises (@p22 @p21))\n(step @p24 :rule trans :premises (@p23 @p18))\n(step @p25 :rule cong :premises (@p24) :args (@t2))\n(step @p26 :rule trans :premises (@p25 @p2))\n(step @p27 false :rule eq_resolve :premises (@p1 @p26))\n"
+      },
+      "query": "(declare-const $a Int)\n(assert (not (> (+ $a 1) $a)))\n(check-sat)",
+      "query-digest": "e9f889eb7be091df555468509e567586dd169366140a87693d980f8c154928cb",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (holds (int.gt (int.add (var a Int) 1) (var a Int))))",
+  "proposition-digest": "c697fcc9e69663e48d8c4527f4bf5fdd2d5c98b4a64753558092644cccefa120",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

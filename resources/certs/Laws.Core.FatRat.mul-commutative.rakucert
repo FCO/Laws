@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "99bd2083b635adf1a5fdb133e06b43dc4eeb0cf5aae219997abd05ccdde141d6",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::FatRat::mul-commutative",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::FatRat::mul-commutative#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (* $b $a))\n(define @t2 () (* $a $b))\n(define @t3 () (= @t2 @t1))\n(define @t4 () (not @t3))\n(define @t5 () (* $a $b))\n(assume @p1 @t4)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args (@t5))\n(step @p4 :rule arith_poly_norm :args ((= @t1 @t5)))\n(step @p5 :rule arith_poly_norm :args ((= @t2 @t5)))\n(step @p6 :rule cong :premises (@p5 @p4) :args (@t3))\n(step @p7 :rule trans :premises (@p6 @p3))\n(step @p8 :rule cong :premises (@p7) :args (@t4))\n(step @p9 :rule trans :premises (@p8 @p2))\n(step @p10 false :rule eq_resolve :premises (@p1 @p9))\n"
+      },
+      "query": "(declare-const $a Real)\n(declare-const $b Real)\n(assert (not (= (* $a $b) (* $b $a))))\n(check-sat)",
+      "query-digest": "0451505eb09d2e3659f580e09eddf0104ba1a899d06f8b9026c58496d2c9621b",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a FatRat) (var b FatRat)) (holds (rat.eq (rat.mul (var a FatRat) (var b FatRat)) (rat.mul (var b FatRat) (var a FatRat)))))",
+  "proposition-digest": "82df2a9359975c670c7664310fc27f5ac0273297112e74f68c56a54b88dc92de",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

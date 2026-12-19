@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "7a2d23023091490f0aa1f659431bb8644bbbcd118aeacb4cd7d04641e0ecd95e",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Int::sub-as-add",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::sub-as-add#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (- $b))\n(define @t2 () (+ $a @t1))\n(define @t3 () (- $a $b))\n(define @t4 () (= @t3 @t2))\n(define @t5 () (not @t4))\n(define @t6 () (* -1 $b))\n(define @t7 () (+ $a @t6))\n(assume @p1 @t5)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args (@t7))\n(step @p4 :rule arith_poly_norm :args ((= @t1 @t6)))\n(step @p5 :rule refl :args ($a))\n(step @p6 :rule nary_cong :premises (@p5 @p4) :args (@t2))\n(step @p7 :rule arith_poly_norm :args ((= @t3 @t7)))\n(step @p8 :rule cong :premises (@p7 @p6) :args (@t4))\n(step @p9 :rule trans :premises (@p8 @p3))\n(step @p10 :rule cong :premises (@p9) :args (@t5))\n(step @p11 :rule trans :premises (@p10 @p2))\n(step @p12 false :rule eq_resolve :premises (@p1 @p11))\n"
+      },
+      "query": "(declare-const $a Int)\n(declare-const $b Int)\n(assert (not (= (- $a $b) (+ $a (- $b)))))\n(check-sat)",
+      "query-digest": "816994399f386efad55a134df32b20f0cab6fb8e4895eae7bb9b92236fba9f35",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int) (var b Int)) (holds (int.eq (int.sub (var a Int) (var b Int)) (int.add (var a Int) (int.neg (var b Int))))))",
+  "proposition-digest": "56eec7e785ef6532efba98f1318d5084b4c38c48797d943a273b4a3b1e2a64c8",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

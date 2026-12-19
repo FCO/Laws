@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "9914d0f7087d848d49701a4f76cc816aecd3ade89736cbe7aebff307a790a968",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.5.0",
+  "identity": "Laws::Core::Bool::or-associative",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Bool::or-associative#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (or $a (or $b $c)))\n(define @t2 () (or (or $a $b) $c))\n(define @t3 () (= @t2 @t1))\n(define @t4 () (not @t3))\n(define @t5 () (or $c $a $b))\n(define @t6 () (or $a $b $c))\n(define @t7 () (@list false false))\n(define @t8 () (@list @t6 @t5))\n(define @t9 () (not @t5))\n(define @t10 () (@list true true true))\n(define @t11 () (@list $a $c $b))\n(define @t12 () (not @t6))\n(assume @p1 @t4)\n(step @p2 :rule cnf_or_neg :args (@t5 2))\n(step @p3 :rule cnf_or_neg :args (@t6 1))\n(step @p4 :rule aci_norm :args ((= @t1 @t6)))\n(step @p5 :rule aci_norm :args ((= @t2 @t5)))\n(step @p6 :rule cong :premises (@p5 @p4) :args (@t3))\n(step @p7 :rule cong :premises (@p6) :args (@t4))\n(step @p8 :rule eq_resolve :premises (@p1 @p7))\n(step @p9 :rule not_equiv_elim2 :premises (@p8))\n(step @p10 :rule chain_m_resolution :premises (@p9 @p3 @p2) :args ((not $b) @t7 @t8))\n(step @p11 :rule cnf_or_neg :args (@t5 0))\n(step @p12 :rule cnf_or_neg :args (@t6 2))\n(step @p13 :rule chain_m_resolution :premises (@p9 @p12 @p11) :args ((not $c) @t7 @t8))\n(step @p14 :rule cnf_or_neg :args (@t5 1))\n(step @p15 :rule cnf_or_neg :args (@t6 0))\n(step @p16 :rule chain_m_resolution :premises (@p9 @p15 @p14) :args ((not $a) @t7 @t8))\n(step @p17 :rule cnf_or_pos :args (@t5))\n(step @p18 :rule reordering :premises (@p17) :args ((or $a $b $c @t9)))\n(step @p19 :rule chain_m_resolution :premises (@p18 @p16 @p13 @p10) :args (@t9 @t10 @t11))\n(step @p20 :rule cnf_or_pos :args (@t6))\n(step @p21 :rule reordering :premises (@p20) :args ((or $a $b $c @t12)))\n(step @p22 :rule chain_m_resolution :premises (@p21 @p16 @p13 @p10) :args (@t12 @t10 @t11))\n(step @p23 :rule not_equiv_elim1 :premises (@p8))\n(step @p24 false :rule chain_m_resolution :premises (@p23 @p22 @p19) :args (false (@list true true) @t8))\n"
+      },
+      "query": "(declare-const $a Bool)\n(declare-const $b Bool)\n(declare-const $c Bool)\n(assert (not (= (or (or $a $b) $c) (or $a (or $b $c)))))\n(check-sat)",
+      "query-digest": "e82c4b160fa62099d4ccd0f5b43488a4009d1266ba1be5431bcf0fbcb9ba480e",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Bool) (var b Bool) (var c Bool)) (holds (bool.eq (bool.or (bool.or (var a Bool) (var b Bool)) (var c Bool)) (bool.or (var a Bool) (bool.or (var b Bool) (var c Bool))))))",
+  "proposition-digest": "8156d07fdaa83a207dc430ec58be9e5b89e07be4744bb96ffe337ef978fe508c",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}
