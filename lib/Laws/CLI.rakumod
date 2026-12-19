@@ -24,7 +24,10 @@ class Session is export {
     method open(IO() $root, *%options --> Session) {
         my $project = Project.load($root, :lib(%options<lib> // ()), :use-installed(%options<installed> // True));
         my $limits = Limits.new(|(:timeout(%options<timeout>.Real) if %options<timeout>));
-        my $engine = Engine.new(:defs($project.definitions), :$limits, :keep-smt(so %options<keep-smt>));
+        # certificates (local and installed) as replay hints: they save the
+        # proof search, never the solving (Laws::ProofEngine %.hints)
+        my %hints = %options<hints> ?? certificate-hints($root) !! %();
+        my $engine = Engine.new(:defs($project.definitions), :$limits, :keep-smt(so %options<keep-smt>), :%hints);
         my %vo = :$project, :$engine;
         %vo<reproduce> = -> $ti, %v { reproduce($project, $ti, %v) } if %options<reproduce> // True;
         if %options<cache> {
@@ -108,6 +111,8 @@ our sub cmd-check(Session $s, :$unit, :$law, :$format = 'human' --> Int) is expo
         @d.push: Diagnostic.new(:code<no-match>, :message("no law matches {$unit // ''} {$law // ''}".trim));
     }
     say $format eq 'json' ?? json-report(@r, @d, %info) !! human-report(@r, @d, %info);
+    note "{$s.engine.replayed} obligation(s) proved by replaying certificate queries (re-solved here; the proof search was skipped)"
+        if $format eq 'human' && $s.engine.replayed;
     my $st = overall-status(@r, @d);
     $st eq 'PASS' ?? 0 !! $st eq 'NO-LAWS' ?? 2 !! 1
 }

@@ -74,3 +74,13 @@ bit-blasting of FP operations), so Ethos answers `incomplete`, and
 floating-point is only in the "expert" part of the CPC signature, which cvc5
 itself excludes from its safe mode. Laws does not count either of those as
 a checked proof.
+
+## Certificates as replay hints
+
+`laws check` and `laws verify` use the certificates under `certs/` and
+those installed with distributions as hints (D-038). The recorded query of
+an obligation is rebuilt from the current sources and solved, here, only
+if the texts are identical: this skips the proof search, not the solving.
+A hint is not evidence. A modified, stale or forged certificate makes no
+difference to the result. The report says how many obligations were
+replayed; `--no-hints` turns hints off.

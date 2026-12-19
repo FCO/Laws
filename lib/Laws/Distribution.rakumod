@@ -79,3 +79,22 @@ our sub installed-module(Str $name, :@repos = $*REPO.repo-chain --> Hash) is exp
     }
     Hash
 }
+
+#| Texts of the certificates installed with distributions (META6
+#| "resources" entries certs/*.rakucert), including the standard library's.
+#| They are used only as replay hints (Laws::ProofEngine %.hints): reading
+#| a certificate never establishes anything.
+our sub installed-certificates(:@repos = $*REPO.repo-chain --> List) is export {
+    my @out;
+    my sub from($d) {
+        my $meta = $d.meta;
+        for ($meta<resources> // ()).grep({ .starts-with('certs/') && .ends-with('.rakucert') }) -> $r {
+            @out.push: $_ with read-content($d, "resources/$r");
+        }
+    }
+    from($_) with $?DISTRIBUTION;
+    for @repos.grep(CompUnit::Repository::Installation) -> $repo {
+        for $repo.installed -> $d { from($d) }
+    }
+    @out.List
+}

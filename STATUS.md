@@ -3,7 +3,7 @@
 Last updated 2026-12-18. Environment: Rakudo v2026.09-198 (MoarVM 2026.09),
 Z3 5.1.0, cvc5 1.5.0, macOS (`sandbox-exec` available; no `bwrap`).
 
-Test suite: `prove6 -Ilib -j1 t xt` (zef runs only `t/`; the six slowest files are in `xt/`). 36 files, 909 tests, all passing, all
+Test suite: `prove6 -Ilib -j1 t xt` (zef runs only `t/`; the six slowest files are in `xt/`). 36 files, 915 tests, all passing, all
 end-to-end tests run against real Z3. Run serially (`-j1`): parallel runs
 can race on precompilation.
 
@@ -168,6 +168,11 @@ reported accurately. See [docs/objects.md](docs/objects.md) and
   (for nonlinear steps the proof uses a subset of the assertions, still
   checked against the full query). Num (15) stops at `cross-checked`:
   cvc5's floating-point proofs have `trust` steps (docs/certificates.md).
+* Certificates as replay hints (D-038): `laws check` and `laws verify`
+  rebuild each certified query and solve it only if identical, skipping
+  the proof search; forged or stale hints change nothing
+  (`t/laws/95-certificates.rakutest`). The standard library's
+  certificates are installed with Laws (`resources/certs/`).
 * TCB audit: [docs/tcb.md](docs/tcb.md). Format: [docs/certificates.md](docs/certificates.md).
 
 ## Milestone 9 — Advanced verification ✅ (scope: see ROADMAP.md)

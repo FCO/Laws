@@ -34,6 +34,7 @@ use SMT::Solver;
 use Laws::Semantics;
 use Laws::Frontend;
 use Laws::ProofCheck;
+use Laws::Distribution;
 unit module Laws::Certificate;
 
 our constant FORMAT = 'laws-cert/1';
@@ -176,6 +177,24 @@ our sub certificate-file(IO::Path $root, Str $id --> IO::Path) is export {
 
 #| Validate one certificate document against the current project.
 #| Returns %( status => VALID|REJECTED, trust => level, reasons => [...] ).
+#| Replay hints from certificates: obligation id => recorded query, from
+#| the project's certs/ first, then those installed with distributions.
+#| Certificates in an unknown format or whose content digest does not
+#| match are skipped. A hint is not evidence (see Laws::ProofEngine).
+our sub certificate-hints(IO::Path $root --> Hash) is export {
+    my @texts = |($root.add('certs').d ?? $root.add('certs').dir(test => *.ends-with('.rakucert')).sort.map(*.slurp) !! ()),
+                |Laws::Distribution::installed-certificates();
+    my %h;
+    for @texts -> $t {
+        my %c = (try from-json($t)) // next;
+        next unless %c && (%c<format> // '') eq FORMAT && (%c<digest> // '') eq content-digest(%c);
+        for (%c<obligations> // ()).list -> %o {
+            %h{%o<id>} //= %o<query> if %o<method> eq 'smt' && %o<query>;
+        }
+    }
+    %h
+}
+
 our sub validate($session, %c, :%certs = {}, :%seen = {} --> Hash) is export {
     my @why;
     my sub reject(Str $m) { %( status => 'REJECTED', trust => 'none', reasons => [|@why, $m] ) }

@@ -20,6 +20,7 @@ use SMT::LIB;
 use SMT::Backend;
 use SMT::Solver;
 use Laws::EGraph;
+
 unit module Laws::ProofEngine;
 
 class Limits is export {
@@ -228,6 +229,16 @@ our sub unfolding-instance(Laws::IR::Call $c, %defs --> Laws::IR::Prop) is expor
 
 # ---------------------------------------------------------------- engine ----
 
+#| Accepts the commands of a query and does nothing: a dry attempt only
+#| builds the query text.
+my class DrySolver {
+    method reset(*%) { }
+    method scope(&b) { b() }
+    method command(|) { }
+    method declare(|) { }
+    method assert(|) { }
+}
+
 class Engine is export {
     has %.defs;                         #= identity => FunctionDef (supported)
     has Limits $.limits = Limits.new;
@@ -237,6 +248,15 @@ class Engine is export {
     has Bool $!foundation-ready = False;
     has Int $.solver-calls = 0;
     has Bool $.keep-smt = False;        #= keep SMT text on outcomes
+    #| Replay hints: obligation id => the query a certificate records for
+    #| it.  A hint is never evidence.  For a goal with a hint, the query is
+    #| rebuilt (without solving) under the hint's fact set.  Only if the
+    #| rebuilt text is identical to the hint is that query solved, here, by
+    #| the local solver: it is then a query this engine itself poses for the
+    #| goal, and the search over fact tiers is skipped.  Any mismatch or
+    #| failure falls back to the normal search.
+    has %.hints;
+    has Int $.replayed = 0;             #= goals proved by replaying a hint
     has %!foundation-outcomes;          #= foundation lemma => [base, step] outcomes
     has Str $.solver-identity;
     has Lock $!lock = Lock.new;
@@ -453,6 +473,9 @@ class Engine is export {
     #| tried again with the selected facts.  A fact is a proved theorem, so
     #| adding facts never turns a true goal false; it can only help.
     method discharge(Goal $g --> Outcome) {
+        with %!hints{$g.id} -> $q {
+            with self!replay($g, $q) { $!replayed++; return $_ }
+        }
         my $o = self!discharge($g);
         # a model refuting the goal under the weaker hypotheses refutes
         # nothing about the law (it may violate the stronger ones), so a
@@ -550,7 +573,36 @@ class Engine is export {
         $o.status eq 'PROVEN' ?? $o.clone(:strategies(|$o.strategies, 'egraph')) !! Nil
     }
 
-    method !attempt(Goal $g, :@auto, Str :$foundation = 'quantified' --> Outcome) {
+    #| Rebuild the hinted query for $g under the hint's facts, for each way
+    #| the search could have posed it, and solve it only if the text is
+    #| identical (see %.hints).  Nil when no rebuilt query matches or the
+    #| solver does not prove it.
+    method !replay(Goal $g, Str $q) {
+        return Nil if $g.satisfiability;
+        unless $g.kind eq 'foundation' {
+            my $gs = set (|$g.hyps, $g.goal).map({ |symbols-of($_).keys });
+            self!ensure-hash-lemmas($gs ∪ set(self!reachable($gs)));
+        }
+        my @ids = $q.lines.grep(*.starts-with('; fact ')).map(*.substr(7).trim).unique;
+        my %pool = (|$g.extra-auto, |@!library, |@!hash-facts).map({ .identity => $_ });
+        my @auto = @ids.map({ %pool{$_} }).grep(*.defined);
+        my @goals = $g, |($g.clone(:hyps(|$g.hyps, |$g.strong-hyps), :strong-hyps(())) if $g.strong-hyps);
+        for @goals -> $gv {
+            for <quantified none ground> -> $f {
+                for (@auto.List, ()) -> @a {
+                    my $dry = self!attempt($gv, :auto(@a), :foundation($f), :dry);
+                    next unless $dry.status eq 'DRY' && $dry.smt eq $q;
+                    my $o = self!attempt($gv, :auto(@a), :foundation($f));
+                    note "[laws-trace] replayed {$g.id}: {$o.status}" if %*ENV<LAWS_TRACE>;
+                    return $o.status eq 'PROVEN' ?? $o !! Nil;
+                }
+            }
+        }
+        note "[laws-trace] hint for {$g.id} does not match a query of this engine" if %*ENV<LAWS_TRACE>;
+        Nil
+    }
+
+    method !attempt(Goal $g, :@auto, Str :$foundation = 'quantified', Bool :$dry = False --> Outcome) {
         my $t0 = now;
         my @strategies = 'normalize', 'inline';
         my sub out($status, *%o) {
@@ -558,7 +610,7 @@ class Engine is export {
                 if %*ENV<LAWS_TRACE>;
             Outcome.new(:$status, :goal($g), :time(now - $t0), :strategies(@strategies), |%o)
         }
-        if ++$!solver-calls > $!limits.max-solver-calls {
+        if !$dry && ++$!solver-calls > $!limits.max-solver-calls {
             return out('TIMEOUT', :detail("solver call limit ({$!limits.max-solver-calls}) reached"));
         }
         # 1. normalize and inline non-recursive definitions
@@ -626,7 +678,8 @@ class Engine is export {
         for (|@hyps, $goal, |@instances).map({ free-vars($_).keys }).flat.unique -> $n {
             return out('ERROR', :detail("internal: free variable \$$n is not bound in goal {$g.id}")) unless $n ∈ $bound;
         }
-        my $s = self!solver;
+        # a dry attempt builds the query text only (replay, see %.hints)
+        my $s = $dry ?? DrySolver.new !! self!solver;
         my @script;
         my $status; my %model; my @used; my $detail = '';
         $!lock.protect: {
@@ -659,6 +712,7 @@ class Engine is export {
                     $s.assert($neg); @script.push: SMT::LIB::Assert.new(:term($neg)).Str;
                 }
                 @script.push: '(check-sat)';
+                return out('DRY', :smt(@script.join("\n"))) if $dry;
                 $status = $s.check(:timeout($g.timeout // $!limits.timeout));
                 $detail = $s.last-check.reason;
                 if $status ~~ SMT::Backend::SAT {

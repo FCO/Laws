@@ -182,4 +182,26 @@ isnt %r<code>, 0, 'certify fails for a REFUTED law';
 like %r<err>, /'not established'/, '... and explains why';
 nok $bad.add('certs/Example.double-is-even.rakucert').e, '... and writes no certificate';
 
+# certificates as replay hints: they skip the proof search, never the solving
+%r = laws($root, 'check', '--no-cache');
+is %r<code>, 0, 'check with the certificates as hints passes';
+like %r<err>, /'proved by replaying certificate queries'/, '... and replays their queries';
+%r = laws($root, 'check', '--no-cache', '--no-hints');
+unlike %r<err>, /'replaying'/, '--no-hints: no replay';
+# a hint cannot establish a false law: neither the certificate of the true
+# law (its query is not the one derived from the changed source) ...
+$bad.add('certs').mkdir;
+$bad.add('certs/Example.double-is-even.rakucert').spurt($root.add('certs/Example.double-is-even.rakucert').slurp);
+%r = laws($bad, 'check', 'Example', '--law=double-is-even', '--no-cache', '--format=json');
+is from-json(%r<out>)<results>.first(*.<identity> eq 'Example::double-is-even')<status>, 'REFUTED',
+    'the hint of the old certificate does not make the changed law PROVEN';
+# ... nor a forged one, with a trivially unsatisfiable query and a correct digest
+edit-cert($bad.add('certs/Example.double-is-even.rakucert'), -> %d {
+    .<query> = "(assert false)\n(check-sat)" for %d<obligations>.list;
+});
+%r = laws($bad, 'check', 'Example', '--law=double-is-even', '--no-cache', '--format=json');
+is from-json(%r<out>)<results>.first(*.<identity> eq 'Example::double-is-even')<status>, 'REFUTED',
+    'a forged hint (unsat query, correct digest) is not replayed';
+isnt %r<code>, 0, '... and check fails';
+
 done-testing;

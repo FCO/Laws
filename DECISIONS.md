@@ -339,7 +339,20 @@ cases, plus a query proving that the cases are exhaustive.
 `.github/workflows/certificates.yml` certifies `Laws::Core::*`, validates
 the certificates with `laws verify`, and commits them to `certs/` and,
 through `tools/package-certs.raku`, to `resources/certs/` (listed in
-META6.json), because zef installs only `resources/`. Installed
-certificates are not read yet. Using them in `laws check` needs
-Laws::Distribution to read them, and validation to re-derive the
-obligations without solving them (a later step).
+META6.json), because zef installs only `resources/`. They are used as
+described in D-038.
+
+## D-038 — Certificates are replay hints, never evidence
+
+`laws check` and `laws verify` read the certificates in `certs/` and those
+installed with distributions (META6 "resources" `certs/*.rakucert`,
+including the standard library's), and use each obligation's recorded query
+as a hint. For a goal with a hint, the engine rebuilds its query without
+solving, under the hint's fact set, in each way its search could pose it.
+Only if the text is identical is that query solved, once, by the local
+solver. The search over fact tiers is skipped, but every obligation is
+still solved here. A stale, modified or forged hint never matches, or is
+not proved, so the normal search runs: a hint can make checking slower,
+never establish anything. `--no-hints` disables it. A trusted-without-
+checking mode (accepting a shipped certificate as is) is not offered: it
+would make the certificate's author part of the TCB.

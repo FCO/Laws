@@ -8,7 +8,7 @@ sub session(Str $root, *%o) { Session.open($root.IO, |%o) }
 
 #| Verify laws (all, one unit, or one law).  Exit 0 only if every law is PROVEN.
 multi MAIN('check', Str $unit?, Str :$law, Str :$root = '.', Str :$format = 'human',
-           Real :$timeout, Bool :$no-reproduce, Bool :$no-cache, Bool :$isolated, Str :$backend, *@I) {
+           Real :$timeout, Bool :$no-reproduce, Bool :$no-cache, Bool :$no-hints, Bool :$isolated, Str :$backend, *@I) {
     if $backend {
         # z3 (a process, default) or z3-native (libz3 through NativeCall)
         unless $backend eq 'z3' | 'z3-native' { note "unknown backend '$backend' (z3, z3-native)"; exit 2 }
@@ -19,7 +19,7 @@ multi MAIN('check', Str $unit?, Str :$law, Str :$root = '.', Str :$format = 'hum
         # not readable there; no reproduction: sandboxes do not nest)
         use Laws::Isolation;
         my @argv = $*PROGRAM.resolve.Str, 'check', |($unit // ()), |("--law=$law" if $law), "--root={$root.IO.resolve}",
-                   "--format=$format", |("--timeout=$timeout" if $timeout), '--no-cache', '--no-reproduce';
+                   "--format=$format", |("--timeout=$timeout" if $timeout), '--no-cache', '--no-reproduce', |('--no-hints' if $no-hints);
         my @inc = $*REPO.repo-chain.grep(CompUnit::Repository::FileSystem).map(*.prefix);
         my @repos = $*REPO.repo-chain.grep({ .can('prefix') }).map(*.prefix).grep(*.e);
         my ($cmd, $env, $tmp) = isolated-command(@argv.List, $root.IO, (|@repos, $*PROGRAM.resolve.parent)) // do {
@@ -45,7 +45,7 @@ multi MAIN('check', Str $unit?, Str :$law, Str :$root = '.', Str :$format = 'hum
         run 'rm', '-rf', $tmp.Str;
         exit $p.exitcode;
     }
-    my $s = session($root, :$timeout, :reproduce(!$no-reproduce), :cache(cache($root, $no-cache)));
+    my $s = session($root, :$timeout, :reproduce(!$no-reproduce), :cache(cache($root, $no-cache)), :hints(!$no-hints));
     LEAVE { $s.close if $s }
     exit cmd-check($s, :$unit, :$law, :$format);
 }
@@ -62,8 +62,8 @@ multi MAIN('certify', Str $unit?, Str :$law, Str :$root = '.', Real :$timeout) {
     exit cmd-certify($s, :$unit, :$law);
 }
 #| Validate certificates against the current sources (all under certs/, or the given files).
-multi MAIN('verify', *@files, Str :$root = '.', Real :$timeout, Str :$format = 'human') {
-    my $s = session($root, :$timeout, :!reproduce, :keep-smt);
+multi MAIN('verify', *@files, Str :$root = '.', Real :$timeout, Str :$format = 'human', Bool :$no-hints) {
+    my $s = session($root, :$timeout, :!reproduce, :keep-smt, :hints(!$no-hints));
     LEAVE { $s.close if $s }
     exit cmd-verify($s, @files, :$format);
 }
