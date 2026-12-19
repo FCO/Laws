@@ -37,10 +37,12 @@ class Point is export {
     method sum-twice(--> Int:D) { self!twice-x + 2 * $.y }
 }
 
-#| Mutable: outside the subset.
+#| A mutable attribute: reading it is in the subset (D-040); a method
+#| assigning to it (mutating self) is not.
 class Counter is export {
     has Int:D $.n is rw = 0;
     method bumped(--> Int:D) { $!n + 1 }
+    method bump(--> Int:D) { $!n = $!n + 1; $!n }
 }
 
 #| Inheritance: outside the subset.

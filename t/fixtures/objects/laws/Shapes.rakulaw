@@ -23,6 +23,7 @@ law double-area(Shape:D $s) { $s.double-area == $s.area + $s.area }
 law open-world(Point:D $p) { $p.norm1 >= 0 }
 law curried-what(Point:D $p where *.WHAT === Point) { $p.norm1 >= 0 }
 law mutable(Int:D $n) { Counter.new(:$n).bumped == $n + 1 }
+law self-mutation(Int:D $n) { Counter.new(:$n).bump == $n + 1 }
 law inherited(Int:D $x) { Point3.new(:$x).norm1 >= 0 }
 law tweaked(Int:D $v) { Odd.new(:$v).v == $v }
 law unknown-attr(Int:D $x) { Point.new(:$x, :z(1)).x == $x }

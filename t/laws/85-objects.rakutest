@@ -40,7 +40,8 @@ is st('open-world'), 'UNSUPPORTED', 'a Point:D parameter may hold a subclass ins
 like why('open-world'), /subclass .* '.WHAT === Point'/, '… explaining subclass overriding and how to state the exact class';
 is st('curried-what'), 'UNSUPPORTED', '*.WHAT === C is recognised as a mistake';
 like why('curried-what'), /'not curried'/, '… which rejects every value';
-is st('mutable'), 'UNSUPPORTED', 'mutable attributes (is rw)';
+is st('mutable'), 'PROVEN', 'reading an `is rw` attribute (D-040)';
+is st('self-mutation'), 'UNSUPPORTED', 'a method assigning to an attribute (mutating self)';
 is st('inherited'), 'UNSUPPORTED', 'inheritance';
 like why('inherited'), /inheritance/, '… with the reason';
 is st('tweaked'), 'UNSUPPORTED', 'custom construction (TWEAK)';
@@ -49,7 +50,7 @@ is st('missing-required'), 'UNSUPPORTED', 'a missing required attribute (always 
 like why('missing-required'), /'X::Attribute::Required'/, '… naming the exception';
 is st('any-method'), 'UNSUPPORTED', 'methods inherited from Any/Mu are not interpreted';
 
-nok %r.values.grep({ .identity.starts-with('Shapes::') && .status eq 'PROVEN' && .identity eq any(<Shapes::open-world Shapes::mutable Shapes::inherited>) }),
+nok %r.values.grep({ .identity.starts-with('Shapes::') && .status eq 'PROVEN' && .identity eq any(<Shapes::open-world Shapes::self-mutation Shapes::inherited>) }),
     'nothing outside the subset is PROVEN';
 
 done-testing;
