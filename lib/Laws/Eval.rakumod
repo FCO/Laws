@@ -32,6 +32,8 @@ sub fail-reason(Str $op, @v --> Str) {
     return "assigning at index {@v[1]} of an Array of {@v[0].elems} element(s) leaves holes (Any): outside the modelled semantics"
         if $op.starts-with('list.store');
     return "{$op.split(':')[0].split('.')[1]} on an empty Array (X::Cannot::Empty)" if $op.starts-with('list.pop') || $op.starts-with('list.shift');
+    return "the type object {@v[0].type} is used as a value (Raku warns and treats it as 0 or \"\"): outside the modelled semantics"
+        if $op.starts-with('maybe.val');
     "$op precondition violated (division by zero)"
 }
 
@@ -70,7 +72,7 @@ class Evaluator is export {
                 }
                 my $r = eval-prim($e.op, @v);
                 $r.defined ?? $r !! Fail.new(:reason(fail-reason($e.op, @v)), :loc($e.loc),
-                    :unmodelled(($e.op.starts-with('list.at' | 'list.store') && @v[1] >= 0) || $e.op eq 'rat.div' || $e.op eq 'rat.new'))
+                    :unmodelled(($e.op.starts-with('list.at' | 'list.store') && @v[1] >= 0) || $e.op eq 'rat.div' || $e.op eq 'rat.new' || $e.op.starts-with('maybe.val')))
             }
             when Laws::IR::If {
                 my $c = self.expr($e.cond, %env);

@@ -17,7 +17,7 @@ use Laws::Types;
 use SMT::LIB;
 unit module Laws::Semantics;
 
-our constant VERSION = 'laws-foundation-0.6.0';
+our constant VERSION = 'laws-foundation-0.7.0';
 our constant RAKUDO-TESTED = 'v2026.09';
 #| Modules of the trusted base that verified code may `use`: they are
 #| loaded for real (never analysed as project code) and a project module
@@ -131,6 +131,28 @@ our %PRIMITIVES = (
 our constant ELEMENT-TYPES = (I, B, Laws::IR::FatRatT, Laws::IR::NumT, Laws::IR::StrT);
 #| Value types of hashes (keys are AsciiStr): Laws::Types::IntHash / BoolHash / StrHash.
 our constant HASH-TYPES = (I, B, Laws::IR::StrT);
+#| Types whose parameters may admit a type object (`Int $x`, `Int:U $x`), 0.7.0.
+our constant MAYBE-TYPES = (I, B, Laws::IR::FatRatT, Laws::IR::NumT);
+
+#| A type object as a value (a model value, an evaluation result): it is
+#| *defined* as a Raku object so that it is not mistaken for "no value".
+#| The model has one type object per type: the operations interpreted on
+#| a Maybe (.defined, //, ?? !! on .defined) cannot tell the type objects
+#| of subclasses (Bool ~~ Int:U, IntStr, ...) apart.
+class TypeObject is export {
+    has Str $.type is required;
+    method gist() { "({$!type})" }
+    method Str() { "({$!type})" }
+    method raku() { $!type }
+}
+
+sub maybe-sort($e) { SMT::LIB::Sort.new(:name("Maybe.{$e.name}")) }
+our sub maybe-datatype($e --> SMT::LIB::DeclareDatatype) is export {
+    SMT::LIB::DeclareDatatype.new(:name("Maybe.{$e.name}"), :constructors(
+        SMT::LIB::Constructor.new(:name("Maybe.{$e.name}.undef")),
+        SMT::LIB::Constructor.new(:name("Maybe.{$e.name}.some"), :fields(["Maybe.{$e.name}.val" => smt-sort($e)]))))
+}
+our sub smt-undef($e) is export { SMT::LIB::Var.new(:name("Maybe.{$e.name}.undef"), :sort(maybe-sort($e))) }
 sub L($e) { ListT($e) }
 sub S($e) { SeqT($e) }
 
@@ -150,6 +172,7 @@ our sub smt-sort(Laws::IR::Type $t --> SMT::LIB::Sort) is export {
         when 'Str' { SMT::LIB::StringSort }
         when 'List' | 'Seq' | 'Array' { SMT::LIB::Sort.new(:name('List.' ~ $t.params[0].name)) }
         when 'Hash' { SMT::LIB::Sort.new(:name('Hash.' ~ $t.params[0].name)) }
+        when 'Maybe' { SMT::LIB::Sort.new(:name('Maybe.' ~ $t.params[0].name)) }
         when .starts-with('Obj[') { SMT::LIB::Sort.new(:name(obj-sort-name(object-class($t)))) }
         default { die "no SMT sort for IR type $t" }
     }
@@ -226,6 +249,9 @@ our sub smt-preamble(Set $symbols --> List) is export {
     }
     for HASH-TYPES -> $e {
         @cmds.push: hash-datatype($e) if $symbols{"Hash.{$e.name}"};
+    }
+    for MAYBE-TYPES -> $e {
+        @cmds.push: maybe-datatype($e) if $symbols{"Maybe.{$e.name}"};
     }
     # class datatypes, fields' sorts first (attributes may be objects or lists)
     my %cdone;
@@ -685,13 +711,38 @@ our sub is-equality-op(Str $op --> Bool) is export { $op eq 'int.eq' || $op eq '
 #| decided by the receiver's class; the receiver's type is known exactly
 #| (List from Laws::Types, Seq from a CORE method), and the method found
 #| must come from the CORE setting (defence against run-time patching).
+# ------------------------------------------------- type objects (0.7.0) ----
+#
+# `Int $x` admits the type object Int (and those of its subclasses);
+# `Int:U $x` admits only type objects.  Raku arithmetic on a type object
+# warns and treats it as 0; the foundation treats any use of the value as
+# requiring it to be defined (maybe.val), and a violation is *unmodelled*
+# (never a confirmed failure).  Only .defined, // and the branches of a
+# condition on .defined look at the definedness itself.
+for MAYBE-TYPES -> $e {
+    my $n = $e.name;
+    my $M = MaybeT($e);
+    my $msort = maybe-sort($e);
+    my $val = SMT::LIB::FunSig.new(:name("Maybe.$n.val"), :args($msort,), :result(smt-sort($e)));
+    my $some = SMT::LIB::FunSig.new(:name("Maybe.$n.some"), :args(smt-sort($e),), :result($msort));
+    %PRIMITIVES{"maybe.defined:$n"} = Primitive.new(:op("maybe.defined:$n"), :sig($M, B), :raku('.defined'),
+        :smt(-> @a { smt-app('not', smt-app('=', @a[0], smt-undef($e))) }), :eval(-> @v { @v[0] !~~ TypeObject }));
+    %PRIMITIVES{"maybe.val:$n"} = Primitive.new(:op("maybe.val:$n"), :sig($M, $e), :raku("the value of a defined $n"),
+        :pre(-> @a { p-holds(ir-prim("maybe.defined:$n", B, @a[0])) }), :smt(-> @a { smt-call($val, @a[0]) }),
+        :eval(-> @v { @v[0] ~~ TypeObject ?? Nil !! @v[0] }),
+        :note('using a type object as a value (Raku: a warning, and 0 or ""): outside the modelled semantics'));
+    %PRIMITIVES{"maybe.some:$n"} = Primitive.new(:op("maybe.some:$n"), :sig($e, $M), :raku("a defined $n passed where $n (or {$n}:_) is accepted"),
+        :smt(-> @a { smt-call($some, @a[0]) }), :eval(-> @v { @v[0] }));
+}
+
 our constant LIST-METHODS = set <elems reverse List map grep reduce sum>;
 our constant ARRAY-METHODS = set <elems List map grep reduce sum>;   #= read-only Array methods (reverse etc. via .List)
 our constant MUTATING-METHODS = set <push pop shift unshift append prepend splice ASSIGN-POS BIND-POS STORE>;
 our constant LAZY-METHODS = set <lazy Seq iterator eager hyper race cache>;
 our sub core-method-intact(Str $class, Str $method --> Bool) is export {
     my $type = $class eq 'List' ?? List !! $class eq 'Seq' ?? Seq !! $class eq 'Int' ?? Int !! $class eq 'Bool' ?? Bool
-             !! $class eq 'FatRat' ?? FatRat !! $class eq 'Num' ?? Num !! $class eq 'Str' ?? Str !! $class eq 'Hash' ?? Hash !! $class eq 'Array' ?? Array !! return False;
+             !! $class eq 'FatRat' ?? FatRat !! $class eq 'Num' ?? Num !! $class eq 'Str' ?? Str !! $class eq 'Hash' ?? Hash !! $class eq 'Array' ?? Array
+             !! $class eq 'Mu' ?? Mu !! return False;
     my $m = $type.^find_method($method) // return False;
     so ($m.file // '').starts-with('SETTING::')
 }
@@ -798,8 +849,20 @@ our sub parameter-domain(Str $base, Mu $resolved, Str $smiley, Laws::IR::Var $v 
         if $base eq 'Hash' | 'Map' | 'Associative' | 'Bag' | 'Set' | 'Mix';
     return %( :reason("positional type $base is not a supported collection: use IntList \$xs / BoolList \$xs from Laws::Types "
                       ~ "(Int:D @xs also admits lazy arrays and arrays with holes)") ) if $base eq 'List' | 'Array' | 'Seq' | 'Positional';
-    return %( :reason("parameter type $base without :D admits the type object $base (an undefined value); "
-                      ~ "only defined values (:D) are supported") ) if $smiley ne 'D';
+    if $smiley ne 'D' {
+        # Int, Bool, FatRat, Num without :D (0.7.0): a value or a type object
+        if $base eq any(MAYBE-TYPES.map(*.name)) {
+            my %d = parameter-domain($base, $resolved, 'D', $v);
+            return %d if %d<reason>;
+            return %( :reason("$base:{$smiley || '_'} with a constrained $base is not supported") ) if %d<premises>;
+            my $M = MaybeT(%d<type>);
+            my $mv = Laws::IR::Var.new(:name($v.name), :type($M));
+            return %( :type($M), :premises($smiley eq 'U'
+                ?? [p-not(p-holds(ir-prim("maybe.defined:$base", B, $mv)))] !! []) );
+        }
+        return %( :reason("parameter type $base without :D admits the type object $base (an undefined value); "
+                          ~ "only Int, Bool, FatRat and Num (and collections from Laws::Types) may be used without :D") );
+    }
     given $base {
         when 'Int' {
             return %( :reason('Int does not resolve to CORE Int') ) unless $resolved === Int;
@@ -861,6 +924,8 @@ our sub precondition-text(Str $op --> Str) is export {
     return 'reduce with a 2-ary block needs at least two elements (it dies with "Too few positionals")' if $op.starts-with('list.reduce');
     return 'the index must be in 0..elems: a negative index dies (X::OutOfRange) and one past the end leaves holes (Any)' if $op.starts-with('list.store');
     return 'the Array must not be empty (X::Cannot::Empty)' if $op.starts-with('list.pop') || $op.starts-with('list.shift');
+    return 'the value must be defined (a type object used as a value: Raku warns and treats it as 0 or "", outside the modelled semantics)'
+        if $op.starts-with('maybe.val');
     'divisor must not be zero'
 }
 

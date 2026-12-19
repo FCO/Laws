@@ -1,0 +1,19 @@
+unit laws Opt;
+use Opt;
+law or-zero-def(Int:D $x) { or-zero($x) == $x }
+law or-zero-undef(Int:U $x) { or-zero($x) == 0 }
+law or-zero-any(Int $x) { or-zero($x) == ($x // 0) }
+law inc-ok(Int $x) { inc-def($x) >= 0 || $x.defined }
+law inc-wrong(Int $x) { inc-def($x) > 0 }
+law bad(Int $x) { bad-inc($x) > -1000000 || True }
+law undef-is(Int:U $x) { is-undef($x) }
+law twice-ok(Int $x) { twice($x) == 2 * ($x // 0) }
+law pass(Int:D $y) { pass-def($y) == $y }
+law num(Num $x) { num-or($x) == ($x.defined ?? $x !! 1e0) }
+law plain(Int:D $x) { plain-ret($x) > $x }
+law colon-any(Int:_ $x) { ($x // 5) == ($x.defined ?? $x !! 5) }
+law what-it(Int $x) { what($x) || $x.defined }
+law with-zero(Int $x) { with-it($x) >= 0 || $x.defined }
+law str-empty(Str $s) { str-any($s).chars >= 0 }
+law ret-undef(Int:D $x) { !ret-u($x).defined }
+law bool-or(Bool $b) { ($b // False) || !($b // False) }

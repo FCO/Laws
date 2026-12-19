@@ -183,6 +183,10 @@ reported accurately. See [docs/objects.md](docs/objects.md) and
   SSA values; aliasing (slips, lazy maps, a second variable for an object)
   is rejected. Law bodies may contain statements. Array lemmas (store,
   init) are proved by induction. `xt/laws/94-containers.rakutest`.
+* **Type-object parameters (D-042, foundation 0.7.0):** `Int $x`,
+  `Int:_ $x` and `Int:U $x` (and Bool, FatRat, Num) as `undef | some(v)`,
+  with `.defined` and `//`; other uses require a defined value.
+  `t/laws/93-maybe.rakutest`.
 * **Soundness fix (D-041):** an element assignment inside an expression
   (`($xs[0] = 7) + 0`) was read as a read; it is now rejected.
 * **Controlled mutable state:** statement-level reassignment of locals

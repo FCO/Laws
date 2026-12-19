@@ -418,3 +418,21 @@ assignment infix. The extractor read it as `$xs[0]`, so
 subscript with an assignee is now UNSUPPORTED in expressions. Element
 assignment is modelled only as a statement on a local container (D-040).
 Regression test: `xt/laws/94-containers.rakutest`.
+
+## D-042 — Parameters that admit a type object (foundation 0.7.0)
+
+`Int $x` / `Int:_ $x` / `Int:U $x` (and Bool, FatRat, Num) are modelled as
+`Maybe.T = undef | some(T)`. Only the operations whose Raku meaning
+depends on definedness alone are interpreted: `.defined` (with a check
+that the class keeps `Mu.defined`) and `//`. Any other use of the value is
+`maybe.val`, whose precondition is definedness. In Raku a type object in
+arithmetic warns and acts as 0. That is legal, but it is almost always a
+bug, and a law about it would rest on the warning-value semantics. So a
+possible violation is an unmodelled failure: the law is UNKNOWN with the
+reason, never PROVEN, and never REFUTED. One undef per type is enough
+because no interpreted operation can distinguish `Int` from `Bool` (both
+are type objects accepted by `Int $x`). `.WHAT`, `===`, smartmatch and
+`with` can, so they stay UNSUPPORTED. Rejected alternatives: treating
+`Int $x` as `Int:D` (unsound: the law would be stated for fewer values
+than Raku passes), and modelling the warning value 0 (it makes laws about
+buggy code PROVEN). Tests: `t/laws/93-maybe.rakutest`.

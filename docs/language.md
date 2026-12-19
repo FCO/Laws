@@ -31,7 +31,9 @@ lemma name(SIGNATURE) [is export] { PROPOSITION }
 * The signature has positional scalar parameters with the types of
   SEMANTICS.md and optional `where` clauses. These are the premises.
   Types: `Int:D`, `UInt:D`, `Nat:D` (Laws::Types), `Bool:D`, `FatRat:D`,
-  `Num:D`; `IntList`, `BoolList`, `FatRatList`, `NumList`, `IntArray`,
+  `Num:D`; also `Int`, `Int:_`, `Int:U` (and the same for Bool, FatRat,
+  Num), which admit a type object, so use `.defined` or `//` before using
+  the value (SEMANTICS.md, "Type objects"); `IntList`, `BoolList`, `FatRatList`, `NumList`, `IntArray`,
   `BoolArray` (Laws::Types, as `$xs` parameters); objects of analysed
   classes.
 * The body is one Boolean expression, written in Raku with Raku's

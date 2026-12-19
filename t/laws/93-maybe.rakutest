@@ -1,0 +1,39 @@
+#| Parameters that admit a type object (foundation 0.7.0): `Int $x`,
+#| `Int:_ $x` and `Int:U $x` (also Bool, FatRat, Num).  The value is
+#| `undef | some(v)`; .defined and // look at it, every other use requires
+#| a defined value.  Real Z3; counterexamples reproduced against Raku.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+
+my $root = temp-project('fixtures/maybe');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+sub st($id) { %r{"Opt::$id"} ?? %r{"Opt::$id"}.status !! 'missing' }
+sub why($id) { %r{"Opt::$id"} ?? %r{"Opt::$id"}.diagnostics.map(*.message).join("\n") !! '' }
+
+is st('or-zero-def'), 'PROVEN', '$x // 0 on a defined Int';
+is st('or-zero-undef'), 'PROVEN', '$x // 0 on an Int:U';
+is st('or-zero-any'), 'PROVEN', 'Int $x: both cases';
+is st('colon-any'), 'PROVEN', 'Int:_ $x';
+is st('inc-ok'), 'PROVEN', '$x.defined ?? $x + 1 !! 0: the value is used only where defined';
+is st('undef-is'), 'PROVEN', 'Int:U: !$x.defined';
+is st('twice-ok'), 'PROVEN', 'a Maybe argument passed to a Maybe parameter';
+is st('pass'), 'PROVEN', 'a defined argument passed to a Maybe parameter';
+is st('plain'), 'PROVEN', '--> Int (no :D) returning a defined Int';
+is st('bool-or'), 'PROVEN', 'Bool $b';
+is st('inc-wrong'), 'REFUTED', 'a type object refutes a law that assumed a defined value';
+like %r<Opt::inc-wrong>.counterexample<reproduction> // '', /^'confirmed against implementation' | ^'not attempted: no OS sandbox'/, '... reproduced with the type object Int';
+is st('num'), 'REFUTED', 'Num $x // 1e0: NaN (a defined Num) is not == itself';
+is st('bad'), 'UNKNOWN', 'arithmetic on a possible type object: never PROVEN (Raku warns and uses 0)';
+like why('bad'), /'defined'/, '... the obligation asks for a defined value';
+is st('what-it'), 'UNSUPPORTED', '.WHAT tells type objects of subclasses apart: not modelled';
+is st('str-empty'), 'UNSUPPORTED', 'Str without :D is not supported';
+is st('ret-undef'), 'UNSUPPORTED', '--> Int:U returning a defined value always dies';
+isnt st('with-zero'), 'PROVEN', 'with / else is not modelled';
+nok %r.values.grep({ .status eq 'PROVEN' && .identity eq any(<Opt::bad Opt::inc-wrong Opt::num Opt::what-it Opt::ret-undef>) }),
+    'nothing false or outside the subset is PROVEN';
+done-testing;
