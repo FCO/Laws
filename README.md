@@ -102,6 +102,7 @@ prove6 -Ilib -j1 t xt    # the test suite needs Z3; xt/ holds the slow tests
 | `laws graph LAW` | theorems and definitions a law depends on |
 | `laws dump-ir LAW` / `laws dump-smt LAW` | logical form / SMT-LIB queries |
 | `laws export-lean LAW [--check]` | the law in Lean 4, optionally checked by Lean ([docs/lean.md](docs/lean.md)) |
+| `proofs/*.lean` | optional proofs written in Lean of laws the solver does not prove (trust `lean`, [docs/lean.md](docs/lean.md)) |
 | `laws protect` | protect current laws against later weakening (`laws.lock`) |
 | `laws cache clear` / `laws watch` | cache maintenance / re-check on change |
 

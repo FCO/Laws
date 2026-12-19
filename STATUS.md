@@ -183,6 +183,10 @@ reported accurately. See [docs/objects.md](docs/objects.md) and
   SSA values; aliasing (slips, lazy maps, a second variable for an object)
   is rejected. Law bodies may contain statements. Array lemmas (store,
   init) are proved by induction. `xt/laws/94-containers.rakutest`.
+* **Lean proofs (D-043):** `proofs/*.lean` theorems of `«law».statement`
+  (generated), compiled in the sandbox and replayed by the Lean kernel;
+  standard axioms only; trust level `lean`, `--no-lean` to disable.
+  `t/laws/9c-lean-proofs.rakutest`.
 * **Type-object parameters (D-042, foundation 0.7.0):** `Int $x`,
   `Int:_ $x` and `Int:U $x` (and Bool, FatRat, Num) as `undef | some(v)`,
   with `.defined` and `//`; other uses require a defined value.

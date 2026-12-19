@@ -10,11 +10,12 @@ $ laws export-lean Stats::doubled-total --root=examples/06-lists --check
 Stats::doubled-total: LEAN-PROVED -- proved by Lean automation; axioms: propext, Classical.choice, Quot.sound
 ```
 
-Lean is **not** part of Laws' trusted verification path. Nothing Lean
-says changes a law's status: a law that Lean proves and Laws does not
+The export is **not** part of Laws' trusted verification path. Nothing
+`export-lean` says changes a law's status: a law that Lean proves and Laws does not
 stays UNKNOWN, and a PROVEN law stays PROVEN whatever Lean says. The
 export is for people who want an independent check in a proof assistant,
-or want to finish a proof there. See D-039.
+or want to finish a proof there. See D-039. To have a proof written in
+Lean count, put it in `proofs/*.lean`. See the last section.
 
 ## What is exported
 
@@ -94,3 +95,74 @@ premise that depends on another routine's return type is not proved.
 The export works without Lean. `--check` needs `lean` on `PATH` (or in
 `~/.elan/bin`). The test suite skips the Lean checks when it is missing.
 CI uses Lean 4.37.1, installed with elan.
+
+## Proofs written in Lean (`proofs/*.lean`)
+
+When the solver cannot prove a law, you can prove it in Lean. Laws writes
+the statements, and you write only the proofs. Files in `proofs/` with the
+extension `.lean` are used by `laws check`. Lean is needed only when such
+files exist.
+
+```lean
+import LawsSpec
+
+theorem rev_acc_gen : ∀ (xs acc : List Int), «Tri::rev-acc» xs acc = xs.reverse ++ acc := by
+  intro xs
+  induction xs with
+  | nil => intro acc; unfold «Tri::rev-acc»; simp
+  | cons h t ih => intro acc; unfold «Tri::rev-acc»; simp [Laws.drop, Laws.at, ih]; intro hc; omega
+
+theorem «Tri::rev-acc-reverse» : «Tri::rev-acc-reverse».statement := by
+  intro xs; simp [rev_acc_gen]
+
+-- a proof from another law: that law must be PROVEN (no cycles)
+theorem «Tri::rev-acc-twice» (h : «Tri::rev-acc-reverse».statement) : «Tri::rev-acc-twice».statement := by
+  intro xs; rw [h, h]; simp
+```
+
+```
+PROVEN      Tri::rev-acc-reverse   lean: theorem Tri::rev-acc-reverse in proofs/Tri.lean
+...
+Lean: 2 established laws rest on Lean proofs (proofs/*.lean), trusting the Lean kernel and Laws::Lean's translation of laws into Lean statements.
+```
+
+`LawsSpec` is generated from the project. It contains the prelude, every
+definition that the laws use, and `«law».statement` for each law that
+can be exported. `laws export-lean LAW` prints the same text for one law.
+A theorem proves law X when its type is exactly `«X».statement`, or
+`«A».statement → … → «X».statement`. Auxiliary lemmas can have any
+name and type.
+
+How a proof is checked:
+
+1. `LawsSpec` is compiled. Declarations that Lean cannot elaborate are
+   dropped together with the laws that use them.
+2. Your file is compiled against `LawsSpec` under the OS sandbox (no
+   network, writes only to a fresh directory, only the Lean toolchain may
+   run). Compiling runs your tactics and meta-programs, which is why the
+   sandbox is used. Without an OS sandbox, proofs are not compiled.
+3. A checker program that is part of Laws reads both compiled modules. It
+   refuses imports other than Init, Std, Lean and LawsSpec, and it refuses
+   any redeclaration. It **replays every declaration through the Lean
+   kernel**, so `set_option debug.skipKernelTC`, `addDecl` from
+   meta-code, or a forged `.olean` cannot introduce an unchecked theorem.
+   It matches theorem types against the statement constants, and it
+   accepts only the standard axioms (propext, Classical.choice,
+   Quot.sound). `sorry` and your own `axiom`s are rejected.
+
+**Trust.** A law proved this way is PROVEN with trust `lean`. Its
+dependents are PROVEN with trust `solver+lean`. Such a result rests on
+three things:
+
+* the Lean kernel;
+* Laws::Lean's translation of the law into a Lean statement. The
+  translation is differentially tested against Raku (t/laws/9a-lean),
+  but not verified;
+* Lean's reader for the `.olean` files compiled in the sandbox.
+
+These results are reported separately, not cached, and not certified
+(certificates hold SMT queries). `laws check --no-lean` ignores
+`proofs/*.lean`, for a policy of solver trust only. If the solver
+confirms a counterexample of a law that a Lean theorem proves, the law is
+ERROR: the translation or the foundation is wrong. See D-043 and
+`t/laws/9c-lean-proofs.rakutest`.

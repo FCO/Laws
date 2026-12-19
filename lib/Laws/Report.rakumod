@@ -70,5 +70,10 @@ our sub human-report(@results, @diag, %info --> Str) is export {
     with %info<trust> {
         @lines.push: "Trust: {.<level>} ({.<solver>}; foundation {.<foundation>}; Rakudo {.<rakudo>}); not independently checked.";
     }
+    my @lean = @results.grep({ .status eq 'PROVEN' && .trust ne 'solver' });
+    if @lean {
+        @lines.push: "Lean: {+@lean} established {@lean == 1 ?? 'law rests' !! 'laws rest'} on Lean proofs (proofs/*.lean), trusting the Lean kernel and "
+            ~ "Laws::Lean's translation of laws into Lean statements.";
+    }
     @lines.join("\n")
 }

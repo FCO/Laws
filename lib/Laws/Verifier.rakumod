@@ -17,6 +17,8 @@ use Laws::Eval;
 use Laws::ProofEngine;
 use Laws::Frontend;
 use Laws::Frontend::Source;
+use Laws::Lean;
+use Laws::LeanProofs;
 unit module Laws::Verifier;
 
 constant B = Laws::IR::BoolT;
@@ -174,6 +176,8 @@ class Verifier is export {
     has %!acc-lemmas;                 #= fold key => Fact or Nil (accumulator generalization)
     has %.admissible;                 #= definition identity => [status, outcomes, detail]
     has %!in-progress;
+    has $!lean-checked;               #= LeanProofs of proofs/*.lean, checked on first need
+    has Bool $.use-lean = True;       #= use proofs/*.lean (laws check --no-lean: solver trust only)
     has &.reproduce;                  #= optional: (TheoremInfo, %values --> Str) runs the real implementation
     has &.cache-lookup;               #= optional: (identity, key-material --> TheoremResult|Nil)
     has &.cache-store;
@@ -448,11 +452,76 @@ class Verifier is export {
                              ~ ($o.detail ?? " — {$o.detail}" !! '')));
             }
         }
+        # a user-written Lean proof (proofs/*.lean), when the solver did not prove the law
+        if $status ne 'PROVEN' && $!use-lean && self!lean-files {
+            my %l = self!lean-proof($ti);
+            if %l<proof> -> %p {
+                if $refuted {
+                    return TheoremResult.new(:identity($ti.identity), :kind($ti.kind), :status<ERROR>, :loc($ti.decl.loc), :@outcomes,
+                        :counterexample($refuted), :definitions(@deps), :exported($ti.decl.exported),
+                        :diagnostics(|@diag, Diagnostic.new(:code<lean-inconsistent>, :message(
+                            "the Lean theorem {%p<theorem>} ({%p<file>}) proves this law, but the counterexample is confirmed against "
+                            ~ "the implementation: Laws::Lean's translation of the law (or the semantic foundation) is wrong. Please report this."))));
+                }
+                return TheoremResult.new(:identity($ti.identity), :kind($ti.kind), :status<PROVEN>, :loc($ti.decl.loc),
+                    :strategy("lean: theorem {%p<theorem>} in proofs/{%p<file>}"), :trust<lean>, :definitions(@deps),
+                    :theorems(%p<hyps>.list.sort), :exported($ti.decl.exported),
+                    :diagnostics(Diagnostic.new(:severity<note>, :code<lean-proof>, :loc($ti.decl.loc), :message(
+                        "proved in Lean by {%p<theorem>} (proofs/{%p<file>}): every declaration was re-checked by the Lean kernel, "
+                        ~ "axioms are standard; the statement is Laws::Lean's translation of the law"
+                        ~ (%p<hyps> ?? ", assuming the PROVEN laws {%p<hyps>.join(', ')}" !! '')))));
+            }
+            @diag.push: Diagnostic.new(:severity<note>, :code<lean-proof>, :message($_), :loc($ti.decl.loc)) for %l<notes>.list;
+        }
+        my $trust = @used-theorems.unique.first({ (%!results{$_} // next).trust.contains('lean') }) ?? 'solver+lean' !! 'solver';
         my $res = TheoremResult.new(:identity($ti.identity), :kind($ti.kind), :$status, :$strategy, :loc($ti.decl.loc),
             :@outcomes, :counterexample($refuted // {}), :diagnostics(@diag), :definitions(@deps),
-            :theorems(@used-theorems.unique.sort), :exported($ti.decl.exported));
-        &!cache-store($ti.identity, $key, $res) if &!cache-store && $key.defined;
+            :theorems(@used-theorems.unique.sort), :exported($ti.decl.exported), :$trust);
+        # results resting on a Lean proof are not cached (the cache key does not cover proofs/*.lean)
+        &!cache-store($ti.identity, $key, $res) if &!cache-store && $key.defined && $trust eq 'solver';
         $res
+    }
+
+    # ------------------------------------------------- Lean proofs ----
+
+    #| The project's proofs/*.lean files.
+    method !lean-files(--> List) {
+        my $d = $!project.root.add('proofs');
+        $d.d ?? $d.dir(:test(*.ends-with('.lean'))).sort.List !! ()
+    }
+
+    #| A checked Lean proof of a law whose hypotheses (other laws) are all
+    #| PROVEN: %( proof => %(theorem, file, hyps) ) or %( notes => [why not] ).
+    method !lean-proof(TheoremInfo $ti --> Hash) {
+        my $id = $ti.identity;
+        without $!lean-checked {
+            my @ths = $!project.theorems.values.grep(*.theorem).map(*.theorem).sort(*.identity);
+            my $x = Exporter.new(:defs(self.defs), :measure(-> $d {
+                my %a = self.admissibility($d);
+                %a<status> eq 'PROVEN' ?? %a<measure> !! Nil
+            }));
+            $!lean-checked = check-lean-proofs($x, @ths, self!lean-files);
+        }
+        my $lp = $!lean-checked;
+        my @notes;
+        with $lp.unavailable { return %( notes => ["proofs/*.lean not checked: $_"] ) }
+        my @cands = ($lp.proves{$id} // ()).list;
+        unless @cands {
+            @notes.push: "no Lean statement for this law: {$_}" with $lp.unstated{$id};
+            @notes.push: "proofs/$_: {$lp.problems{$_}.join('; ')}" for $lp.problems.keys.sort;
+            return %( :@notes );
+        }
+        for @cands -> %c {
+            my @open;
+            for %c<hyps>.list -> $h {
+                if $h eq $id { @open.push: "$h (itself)"; next }
+                my $r = try self.verify($h);
+                @open.push: "$h ({$r ?? $r.status !! 'circular dependency'})" unless $r && $r.status eq 'PROVEN';
+            }
+            return %( proof => %c ) unless @open;
+            @notes.push: "the Lean theorem {%c<theorem>} ({%c<file>}) assumes laws that are not PROVEN: {@open.join(', ')}";
+        }
+        %( :@notes )
     }
 
     # ------------------------------------------------- counterexamples ----

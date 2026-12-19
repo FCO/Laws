@@ -9,6 +9,7 @@ All commands take `--root=DIR` (default `.`).
 | &nbsp;&nbsp;`--timeout=SECONDS` | per-query solver timeout (default 10) |
 | &nbsp;&nbsp;`--no-reproduce` | do not reproduce counterexamples in the sandbox |
 | &nbsp;&nbsp;`--no-cache` | ignore and do not write the cache |
+| &nbsp;&nbsp;`--no-lean` | ignore `proofs/*.lean` (accept only solver-trusted results; docs/lean.md) |
 | &nbsp;&nbsp;`--isolated` | run the whole verification under the OS sandbox (no network, no writes outside a private directory; no cache, no reproduction; SECURITY.md T1) |
 | `laws certify [UNIT] [--law=NAME]` | write `.rakucert` certificates under `certs/` (docs/certificates.md) |
 | `laws verify [FILE…] [--format=json]` | validate certificates against the current sources (schema `laws-verify/1`) |

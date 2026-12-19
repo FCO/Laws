@@ -436,3 +436,27 @@ are type objects accepted by `Int $x`). `.WHAT`, `===`, smartmatch and
 `Int $x` as `Int:D` (unsound: the law would be stated for fewer values
 than Raku passes), and modelling the warning value 0 (it makes laws about
 buggy code PROVEN). Tests: `t/laws/93-maybe.rakutest`.
+
+## D-043 — User-written Lean proofs (`proofs/*.lean`)
+
+A law the solver does not prove can be proved in Lean. Laws generates the
+statements (module `LawsSpec`, the same translation as `export-lean`).
+The user writes theorems whose type is exactly `«X».statement`, or
+`«A».statement → … → «X».statement`, where each A must be PROVEN. The
+user's file is compiled under the OS sandbox, because Lean meta-programs
+run during elaboration. Laws's own checker then replays both modules'
+declarations through the kernel (`Lean.Kernel.Environment.replay`, as
+lean4checker does). This was tested against `debug.skipKernelTC` with an
+ill-typed `addDecl`: the replay rejects it. The checker compares types
+syntactically and collects axioms (standard three only, so `sorry` and
+user axioms are rejected). This adds a trust level, `lean`, rather than
+reusing `solver`: the result trusts Laws::Lean's translation, which was
+outside the trusted path before. Reports name it. `--no-lean` turns it
+off, results are not cached (the key does not cover proofs/), and
+certificates refuse it. The alternatives were rejected:
+
+* Parsing the user's Lean text for forbidden words is unsound (meta-code).
+* Trusting the user's `.olean` without replay is unsound
+  (skipKernelTC).
+* Letting the user restate the law in Lean would need checking that the
+  statement means the law.

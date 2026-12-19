@@ -30,7 +30,7 @@ foundation. Current state: [STATUS.md](STATUS.md).
 | Programmatic agent integration | `Laws::API`, docs/agents.md |
 | NativeCall Z3 | done, opt-in: `--backend=z3-native` (D-035); the process stays the default |
 | E-graphs | done: `Laws::EGraph` chooses ground instances of equational facts; the solver proves from them (D-033) |
-| Lean feasibility | done: `laws export-lean` (D-039, docs/lean.md). Int, Bool and lists of them; Lean checks the definitions (termination included) and the statement, and its automation proves some laws. Outside the trusted path |
+| Lean feasibility | done: `laws export-lean` (D-039, docs/lean.md). Int, Bool and lists of them; Lean checks the definitions (termination included) and the statement, and its automation proves some laws. Outside the trusted path. User-written Lean proofs in `proofs/*.lean`, kernel-replayed, trust level `lean` (D-043) |
 | Concurrency | **not supported**: no formal semantics. Having a solver backend is not a reason to claim it |
 
 ## Next steps
