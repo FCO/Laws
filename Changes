@@ -7,3 +7,14 @@ Revision history for Laws
       Num,List}; FatRat, Num (IEEE binary64), read-only Arrays, Nat;
       structured induction, proof by contradiction, lexicographic
       termination, loops as folds; libz3 backend; sandboxed checking.
+    - Strings (AsciiStr) and hashes (IntHash, StrHash, BoolHash);
+      Laws::Core::{Str,Hash,Array}; 274 standard library laws.
+    - Local mutable Arrays and Hashes and `is rw` attributes of fresh
+      objects, as SSA values; aliasing is rejected (foundation 0.6.0).
+    - Parameters that admit a type object: Int $x, Int:_ $x, Int:U $x
+      (and Bool, FatRat, Num) with .defined and // (foundation 0.7.0).
+    - Lean 4: `laws export-lean`, and optional user-written proofs in
+      proofs/*.lean, replayed by the Lean kernel (trust level `lean`,
+      `--no-lean` to disable).
+    - Soundness fix: an element assignment inside an expression was read
+      as a read.

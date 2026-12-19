@@ -3,7 +3,7 @@
 Last updated 2026-12-18. Environment: Rakudo v2026.09-198 (MoarVM 2026.09),
 Z3 5.1.0, cvc5 1.5.0, macOS (`sandbox-exec` available; no `bwrap`).
 
-Test suite: `prove6 -Ilib -j1 t xt` (zef runs only `t/`; the six slowest files are in `xt/`). 36 files, 915 tests, all passing, all
+Test suite: `prove6 -Ilib -j1 t xt` (zef runs only `t/`; the six slowest files are in `xt/`). 41 files, 1056 tests, all passing, all
 end-to-end tests run against real Z3. Run serially (`-j1`): parallel runs
 can race on precompilation.
 
