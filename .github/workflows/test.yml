@@ -15,7 +15,14 @@ jobs:
       - name: Solvers and proof checker
         run: |
           T=${{ github.workspace }}/../tools; mkdir -p $T/dl $HOME/.local/share/cvc5-1.5.0
-          brew install z3
+          # z3 5.1.0, the version the standard library is developed with
+          # (newer releases time out on a few of its laws)
+          gh release download z3-5.1.0 -R Z3Prover/z3 -p z3-5.1.0-arm64-osx-13.3.zip -D $T/dl
+          unzip -q $T/dl/z3-5.1.0-arm64-osx-13.3.zip -d $T/dl
+          cp $T/dl/z3-5.1.0-arm64-osx-13.3/bin/z3 $T/z3
+          cp $T/dl/z3-5.1.0-arm64-osx-13.3/bin/libz3.dylib $T/libz3.dylib
+          chmod +x $T/z3
+          echo "LAWS_LIBZ3=$T/libz3.dylib" >> $GITHUB_ENV
           gh release download cvc5-1.5.0 -R cvc5/cvc5 -p cvc5-macOS-arm64-static.zip -D $T/dl
           unzip -q $T/dl/cvc5-macOS-arm64-static.zip -d $T/dl
           cp $T/dl/cvc5-macOS-arm64-static/bin/cvc5 $T/cvc5
@@ -29,6 +36,6 @@ jobs:
           echo "LAWS_ETHOS=$T/ethos" >> $GITHUB_ENV
       - run: zef install --deps-only --/test .
       - run: zef install --/test App::Prove6
-      - run: prove6 -Ilib -j2 t
+      - run: prove6 -Ilib -j1 t
       - name: Packaged certificates are up to date
         run: raku tools/package-certs.raku --check

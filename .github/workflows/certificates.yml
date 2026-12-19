@@ -30,7 +30,14 @@ jobs:
       - name: Solvers and proof checker (versions pinned together)
         run: |
           T=${{ github.workspace }}/../tools; mkdir -p $T/dl
-          brew install z3
+          # z3 5.1.0, the version the standard library is developed with
+          # (newer releases time out on a few of its laws)
+          gh release download z3-5.1.0 -R Z3Prover/z3 -p z3-5.1.0-arm64-osx-13.3.zip -D $T/dl
+          unzip -q $T/dl/z3-5.1.0-arm64-osx-13.3.zip -d $T/dl
+          cp $T/dl/z3-5.1.0-arm64-osx-13.3/bin/z3 $T/z3
+          cp $T/dl/z3-5.1.0-arm64-osx-13.3/bin/libz3.dylib $T/libz3.dylib
+          chmod +x $T/z3
+          echo "LAWS_LIBZ3=$T/libz3.dylib" >> $GITHUB_ENV
           # cvc5 1.5.0, Ethos 0.3.0 (the commit cvc5 1.5.0 pins), and the CPC
           # signature from the cvc5 1.5.0 sources
           gh release download cvc5-1.5.0 -R cvc5/cvc5 -p cvc5-macOS-arm64-static.zip -D $T/dl
