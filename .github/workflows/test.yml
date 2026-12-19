@@ -1,0 +1,33 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Raku/setup-raku@v1
+      - name: Solvers and proof checker
+        run: |
+          T=${{ github.workspace }}/../tools; mkdir -p $T/dl $HOME/.local/share/cvc5-1.5.0
+          brew install z3
+          gh release download cvc5-1.5.0 -R cvc5/cvc5 -p cvc5-macOS-arm64-static.zip -D $T/dl
+          unzip -q $T/dl/cvc5-macOS-arm64-static.zip -d $T/dl
+          cp $T/dl/cvc5-macOS-arm64-static/bin/cvc5 $T/cvc5
+          gh release download ethos-0.3.0 -R cvc5/ethos -p ethos-macOS-arm64.zip -D $T/dl
+          unzip -q $T/dl/ethos-macOS-arm64.zip -d $T/dl/ethos
+          cp "$(find $T/dl/ethos -name ethos -type f | head -1)" $T/ethos
+          chmod +x $T/cvc5 $T/ethos
+          curl -sL https://github.com/cvc5/cvc5/archive/refs/tags/cvc5-1.5.0.tar.gz | tar xz -C $T/dl
+          cp -R $T/dl/cvc5-cvc5-1.5.0/proofs/eo/cpc $HOME/.local/share/cvc5-1.5.0/cpc
+          echo "$T" >> $GITHUB_PATH
+          echo "LAWS_ETHOS=$T/ethos" >> $GITHUB_ENV
+      - run: zef install --deps-only --/test .
+      - run: prove6 -Ilib -j2 t
+      - name: Packaged certificates are up to date
+        run: raku tools/package-certs.raku --check

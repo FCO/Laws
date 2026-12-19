@@ -1,0 +1,17 @@
+unit laws Laws::Core::Bool;
+
+# Laws about CORE Bool operations (!, &&, ||, ===, ?? !!).
+
+law not-involutive(Bool:D $a) is export { !!$a === $a }
+law and-commutative(Bool:D $a, Bool:D $b) is export { ($a && $b) === ($b && $a) }
+law or-commutative(Bool:D $a, Bool:D $b) is export { ($a || $b) === ($b || $a) }
+law and-associative(Bool:D $a, Bool:D $b, Bool:D $c) is export { (($a && $b) && $c) === ($a && ($b && $c)) }
+law or-associative(Bool:D $a, Bool:D $b, Bool:D $c) is export { (($a || $b) || $c) === ($a || ($b || $c)) }
+law de-morgan-and(Bool:D $a, Bool:D $b) is export { !($a && $b) === (!$a || !$b) }
+law de-morgan-or(Bool:D $a, Bool:D $b) is export { !($a || $b) === (!$a && !$b) }
+law and-distributes(Bool:D $a, Bool:D $b, Bool:D $c) is export { ($a && ($b || $c)) === (($a && $b) || ($a && $c)) }
+law excluded-middle(Bool:D $a) is export { $a || !$a }
+law non-contradiction(Bool:D $a) is export { !($a && !$a) }
+law and-true(Bool:D $a) is export { ($a && True) === $a }
+law or-false(Bool:D $a) is export { ($a || False) === $a }
+law ternary-same(Bool:D $c, Int:D $x) is export { ($c ?? $x !! $x) == $x }

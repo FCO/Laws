@@ -1,0 +1,88 @@
+{
+  "meta-version": 1,
+  "raku": "6.d",
+  "name": "Laws",
+  "version": "0.1.0",
+  "description": "Formal verification and automated theorem proving for Raku: laws about Raku code, proved with SMT solvers",
+  "auth": "zef:FCO",
+  "license": "Artistic-2.0",
+  "depends": {
+    "runtime": {
+      "requires": [
+        "JSON::Fast",
+        "Digest::SHA256::Native",
+        "Digest::HMAC"
+      ]
+    },
+    "test": {
+      "requires": [
+        "Test"
+      ]
+    }
+  },
+  "provides": {
+    "Laws": "lib/Laws.rakumod",
+    "Laws::API": "lib/Laws/API.rakumod",
+    "Laws::CLI": "lib/Laws/CLI.rakumod",
+    "Laws::Cache": "lib/Laws/Cache.rakumod",
+    "Laws::Certificate": "lib/Laws/Certificate.rakumod",
+    "Laws::Diagnostic": "lib/Laws/Diagnostic.rakumod",
+    "Laws::Distribution": "lib/Laws/Distribution.rakumod",
+    "Laws::EGraph": "lib/Laws/EGraph.rakumod",
+    "Laws::Eval": "lib/Laws/Eval.rakumod",
+    "Laws::Evidence": "lib/Laws/Evidence.rakumod",
+    "Laws::Frontend": "lib/Laws/Frontend.rakumod",
+    "Laws::Frontend::Extract": "lib/Laws/Frontend/Extract.rakumod",
+    "Laws::Frontend::Lexer": "lib/Laws/Frontend/Lexer.rakumod",
+    "Laws::Frontend::Source": "lib/Laws/Frontend/Source.rakumod",
+    "Laws::IR": "lib/Laws/IR.rakumod",
+    "Laws::Isolation": "lib/Laws/Isolation.rakumod",
+    "Laws::Lower": "lib/Laws/Lower.rakumod",
+    "Laws::Manifest": "lib/Laws/Manifest.rakumod",
+    "Laws::ProofCheck": "lib/Laws/ProofCheck.rakumod",
+    "Laws::ProofEngine": "lib/Laws/ProofEngine.rakumod",
+    "Laws::Report": "lib/Laws/Report.rakumod",
+    "Laws::Reproduce": "lib/Laws/Reproduce.rakumod",
+    "Laws::Semantics": "lib/Laws/Semantics.rakumod",
+    "Laws::Types": "lib/Laws/Types.rakumod",
+    "Laws::Verifier": "lib/Laws/Verifier.rakumod",
+    "SExpression": "lib/SExpression.rakumod",
+    "SMT": "lib/SMT.rakumod",
+    "SMT::Backend": "lib/SMT/Backend.rakumod",
+    "SMT::Connectives": "lib/SMT/Connectives.rakumod",
+    "SMT::LIB": "lib/SMT/LIB.rakumod",
+    "SMT::Solver": "lib/SMT/Solver.rakumod",
+    "SMT::Solver::CVC5": "lib/SMT/Solver/CVC5.rakumod",
+    "SMT::Solver::Process": "lib/SMT/Solver/Process.rakumod",
+    "SMT::Solver::Z3": "lib/SMT/Solver/Z3.rakumod",
+    "SMT::Solver::Z3Native": "lib/SMT/Solver/Z3Native.rakumod"
+  },
+  "bin": {
+    "laws": "bin/laws"
+  },
+  "resources": [
+    "laws/Laws/Core/Bool.rakulaw",
+    "laws/Laws/Core/FatRat.rakulaw",
+    "laws/Laws/Core/Int.rakulaw",
+    "laws/Laws/Core/List.rakulaw",
+    "laws/Laws/Core/Num.rakulaw",
+    "laws/Laws/Core/Str.rakulaw",
+    "laws/Laws/Core/Hash.rakulaw"
+  ],
+  "provides-laws": {
+    "Laws::Core::Int": "resources/laws/Laws/Core/Int.rakulaw",
+    "Laws::Core::List": "resources/laws/Laws/Core/List.rakulaw",
+    "Laws::Core::Bool": "resources/laws/Laws/Core/Bool.rakulaw",
+    "Laws::Core::FatRat": "resources/laws/Laws/Core/FatRat.rakulaw",
+    "Laws::Core::Num": "resources/laws/Laws/Core/Num.rakulaw",
+    "Laws::Core::Str": "resources/laws/Laws/Core/Str.rakulaw",
+    "Laws::Core::Hash": "resources/laws/Laws/Core/Hash.rakulaw"
+  },
+  "tags": [
+    "verification",
+    "theorem-proving",
+    "smt",
+    "z3",
+    "formal-methods"
+  ]
+}

@@ -1,0 +1,67 @@
+#| Milestone 5: finite immutable collections and higher-order operations,
+#| end to end with the real solver and sandboxed reproduction.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+
+# ------------------------------------------------------- acceptance ----
+{
+    my $root = temp-project('fixtures/lists');
+    LEAVE remove-tree($root) if $root;
+    my %v = verify-project($root, :reproduce);
+    my %r = %v<results>;
+    sub st($n) { %r{"Lists::$n"} ?? %r{"Lists::$n"}.status !! 'missing' }
+
+    is st('total-is-sum'), 'PROVEN', 'a recursive list function (termination by elems) equals .sum, by structural induction';
+    is st('palindrome-reverses'), 'PROVEN', 'custom transformation: palindrome is its own reverse';
+    ok %r<Lists::palindrome-reverses>.theorems.grep(*.starts-with('Laws::Core::List::')),
+        '… established with automatically selected standard-library theorems'
+        or diag %r<Lists::palindrome-reverses>.theorems.raku;
+    is st('palindrome-length'), 'PROVEN', 'palindrome doubles the length (Core append-elems / reverse-elems)';
+    is st('increment-length'), 'PROVEN', 'map with a captured variable preserves the number of elements';
+    is st('increment-sum'), 'PROVEN', 'sum after map(+k) = sum + k * elems';
+    is st('positives-positive'), 'PROVEN', 'grep never adds elements';
+    is st('wrong-reverse'), 'REFUTED', 'reverse is not the identity';
+    like %r<Lists::wrong-reverse>.counterexample<reproduction>, /^confirmed/, '… confirmed against the implementation';
+    is st('seq-is-not-list'), 'REFUTED', 'a Seq is never eqv to a List (actual Raku semantics)';
+    like %r<Lists::seq-is-not-list>.counterexample<reproduction>, /^confirmed/, '… confirmed by running Raku';
+    nok %r.keys.grep(*.starts-with('Laws::Core::')), 'library laws are verified as needed but not reported as project laws';
+}
+
+# ---------------------------------------------- rejection and failures ----
+{
+    my $root = temp-project('fixtures/lists-edge');
+    LEAVE remove-tree($root) if $root;
+    my %v = verify-project($root, :reproduce);
+    my %r = %v<results>;
+    sub st($n) { %r{"Edge::$n"} ?? %r{"Edge::$n"}.status !! 'missing' }
+    sub why($n) { %r{"Edge::$n"}.diagnostics.map(*.message).join(' ') }
+
+    is st('lazy-ok'), 'UNSUPPORTED', 'lazy operations are rejected';
+    like why('lazy-ok'), /lazy/, '… with a reason';
+    is st('range-ok'), 'UNSUPPORTED', 'ranges are rejected (possibly lazy / infinite)';
+    is st('mutate-ok'), 'UNSUPPORTED', 'mutating methods are rejected';
+    is st('arr-ok'), 'UNSUPPORTED', 'Int:D @xs is rejected (it admits lazy arrays and holes)';
+    like why('arr-ok'), /IntList/, '… pointing to IntList';
+    is st('fake-ok'), 'UNSUPPORTED', 'a look-alike subset is not interpreted (identity check)';
+    is st('itemized'), 'UNSUPPORTED', '[+] $xs (an itemized list: its result is .elems) is rejected';
+    like why('itemized'), /itemized/, '… explaining itemization';
+    is st('keep-seq-ok'), 'UNSUPPORTED', 'a Seq stored in a variable is rejected (single iteration)';
+    is st('rev-seq-ok'), 'UNSUPPORTED', 'returning a Seq where IntList is declared is rejected';
+    like why('rev-seq-ok'), /TypeCheck/, '… explaining the return type check';
+    is st('same-size-ok'), 'UNSUPPORTED', '== on lists (compares lengths) is rejected';
+    is st('nested-ok'), 'UNSUPPORTED', 'nested lists are rejected';
+    is st('grep-int-truthiness'), 'UNSUPPORTED', 'grep with an Int-valued block (truthiness) is rejected';
+    is st('fold-diff-total'), 'REFUTED', 'reduce with a 2-ary block on a short list fails';
+    like %r<Edge::fold-diff-total>.counterexample<reproduction>, /^confirmed .* 'Too few positionals'/, '… and Raku agrees';
+    is st('index-in-law'), 'REFUTED', 'a negative index is an X::OutOfRange failure';
+    like %r<Edge::index-in-law>.counterexample<reproduction>, /^confirmed .* OutOfRange/, '… confirmed';
+    isnt st('first-total'), 'REFUTED', 'an index past the end yields Any (not a failure): never reported as a counterexample';
+    isnt st('first-total'), 'PROVEN', '… nor as proven';
+    is st('safe-first-ok'), 'PROVEN', 'a guarded index is proven safe';
+    is st('wrong-reverse'), 'REFUTED', 'reverse != identity';
+    is %r<Edge::wrong-reverse>.counterexample<values><xs>.elems, 2, '… counterexample is a list of 2 distinct elements'
+        or diag %r<Edge::wrong-reverse>.counterexample.raku;
+}
+
+done-testing;

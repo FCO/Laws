@@ -1,0 +1,25 @@
+unit laws Stats;
+use Laws::Types;
+use Stats;
+
+# Laws about lists are proved by structural induction (automatically when
+# needed), using the CORE list laws of Laws::Core::List where relevant.
+
+law doubled-keeps-length(IntList $xs) { doubled($xs).elems == $xs.elems }
+
+law doubled-total(IntList $xs) { total(doubled($xs)) == 2 * total($xs) }
+
+law positives-no-longer(IntList $xs) { positives($xs).elems <= $xs.elems }
+
+law positives-total-nonneg(IntList $xs) { total(positives($xs)) >= 0 }
+
+law prepend-zero-total(IntList $xs) { total(prepend-zero($xs)) == total($xs) }
+
+law concat-total(IntList $a, IntList $b) { total(concat($a, $b)) == total($a) + total($b) }
+
+law concat-length(IntList $a, IntList $b) { concat($a, $b).elems == $a.elems + $b.elems }
+
+law first-or-of-prepend(IntList $xs) { first-or(prepend-zero($xs), 7) == 0 }
+
+# Wrong: reversing changes the list (refuted with a two-element list).
+law reverse-is-identity(IntList $xs) { $xs.reverse.List eqv $xs }

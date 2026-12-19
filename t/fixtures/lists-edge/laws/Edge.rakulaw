@@ -1,0 +1,21 @@
+unit laws Edge;
+use Edge;
+use Laws::Types;
+
+law first-total(IntList $xs) { first($xs) == first($xs) }
+law fold-diff-total(IntList $xs) { fold-diff($xs) == fold-diff($xs) }
+law itemized(IntList $xs) { itemized-sum($xs) >= 0 }
+law rev-seq-ok(IntList $xs) { rev-seq($xs).elems == $xs.elems }
+law keep-seq-ok(IntList $xs) { keep-seq($xs) == $xs.elems }
+law mutate-ok(IntList $xs) { mutate($xs) == 0 }
+law lazy-ok(IntList $xs) { lazy-one($xs) == $xs.elems }
+law arr-ok(Int:D $n) { arr($n) == 0 }
+law fake-ok(Int:D $n) { use-fake($n) >= 0 }
+law range-ok(Int:D $n) { range-sum($n) >= 0 }
+law same-size-ok(IntList $xs) { same-size($xs, $xs) }
+law nested-ok(IntList $xs) { nested($xs) == 2 }
+law safe-first-ok(IntList $xs) { $xs.elems > 0 ?? safe-first($xs) == $xs[0] !! safe-first($xs) == 0 }
+law wrong-reverse(IntList $xs) { $xs.reverse.List eqv $xs }
+law seq-vs-list(IntList $xs) { $xs.reverse eqv $xs.reverse.List }
+law index-in-law(IntList $xs, Int:D $i) { $xs[$i] == $xs[$i] }
+law grep-int-truthiness(IntList $xs) { $xs.grep(-> $x { $x - 1 }).elems >= 0 }

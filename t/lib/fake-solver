@@ -1,0 +1,23 @@
+#!/bin/sh
+# Scripted stand-in for an SMT solver, used ONLY by infrastructure tests
+# (fragmentation, hangs, crashes).  Never used as verification evidence.
+# Behaviour is chosen by FAKE_SOLVER_MODE.
+mode="${FAKE_SOLVER_MODE:-fragment}"
+while IFS= read -r line; do
+  case "$line" in
+    *set-option*) printf 'success\n' ;;
+    *get-info*version*) printf '(:version "fake-0")\n' ;;
+    *check-sat*)
+      case "$mode" in
+        fragment) printf 'un'; sleep 0.2; printf 's'; sleep 0.2; printf 'at\n' ;;
+        hang) sleep 600 ;;
+        die) exit 3 ;;
+        garbage) printf ')))\n' ;;
+        desync) printf 'success\n' ;;
+      esac ;;
+    *get-model*)
+      printf '(\n  (define-fun x () Int\n'; sleep 0.2; printf '    (- 7))\n'; sleep 0.1; printf '  (define-fun b () Bool true))\n' ;;
+    *exit*) printf 'success\n'; exit 0 ;;
+    *) printf 'success\n' ;;
+  esac
+done

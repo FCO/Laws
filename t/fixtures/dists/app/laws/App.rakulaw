@@ -1,0 +1,5 @@
+unit laws App;
+use App;
+use Geo;
+use Tri;
+law area-plus-bound(Int:D $x, UInt:D $n) { area-plus($x, $n) >= $n * ($n + 1) }

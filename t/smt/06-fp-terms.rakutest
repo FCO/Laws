@@ -1,0 +1,8 @@
+#| Indexed floating-point terms in queries (regression: a certificate with
+#| ((_ to_fp 11 53) RNE x) used to be rejected as unparsable).
+use Test;
+use SMT::LIB;
+my @c = parse-script(q{(declare-const x Int)(assert (not (fp.eq ((_ to_fp 11 53) RNE (to_real x)) ((_ to_fp 11 53) RNE (to_real x)))))(check-sat)});
+is @c[0].commands.elems, 3, '(_ to_fp 11 53) parses';
+throws-like { parse-script(q{(declare-const x Real)(assert (fp.isNaN ((_ to_fp 8 24) RNE x)))}) }, Exception, 'other widths are refused';
+done-testing;

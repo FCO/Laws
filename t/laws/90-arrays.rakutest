@@ -1,0 +1,32 @@
+#| Milestone 9: read-only Arrays (Laws::Types::IntArray / BoolArray).
+#| Mutation is rejected; holes and lazy arrays are excluded by the type.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+use Laws::Types;
+
+ok is-int-array([1, 2, 3]), 'IntArray accepts an eager Array of Ints';
+nok is-int-array((1, 2, 3)), '... not a List';
+my @holes; @holes[2] = 1;
+nok is-int-array(@holes), '... not an Array with holes';
+nok is-int-array([1, Int]), '... not an undefined element';
+nok is-int-array((1..*).Array), '... not a lazy Array';
+nok is-int-array([1, True]), '... not a Bool element (Bool is not exactly Int)';
+
+my $root = temp-project('fixtures/arrays');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+sub st($id) { %r{$id} ?? %r{$id}.status !! 'missing' }
+is st('Scores::total-matches-list'), 'PROVEN', 'Array.sum agrees with its List';
+is st('Scores::list-same-length'), 'PROVEN', '.List keeps the elements';
+is st('Scores::first-default'), 'PROVEN', 'indexing and .elems';
+is st('Scores::first-is-first'), 'PROVEN', '... ';
+is st('Scores::count-nonneg'), 'PROVEN', 'a loop over an Array (bound invariant of the fold)';
+is st('Scores::total-positive'), 'REFUTED', 'a false law over Arrays is refuted';
+ok %r<Scores::total-positive>.counterexample<reproduction>.contains('confirmed'), '... reproduced with an Array argument';
+is st('Scores::bump-grows'), 'UNSUPPORTED', 'push (mutation) is rejected';
+is st('Scores::set-first-seven'), 'UNSUPPORTED', 'element assignment is rejected';
+done-testing;

@@ -1,0 +1,33 @@
+#| Structured induction (base and successor cases), proof by contradiction,
+#| Nat:D, and Raku's floored %.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+
+my $root = temp-project('fixtures/classic');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+sub st($id) { %r{$id} ?? %r{$id}.status !! 'missing' }
+
+is st('Classic::tri-closed'), 'PROVEN', 'Nat:D recursion, base and step cases given separately';
+like %r<Classic::tri-closed>.strategy, /'induction on $n'/, '... by induction';
+is st('Classic::pow2-grows'), 'PROVEN', 'pow2(n) > n by structured induction';
+is st('Classic::pigeonhole'), 'PROVEN', 'proof by contradiction with intermediate steps';
+like %r<Classic::pigeonhole>.strategy, /'by-contradiction'/, '... recorded as such';
+is st('Classic::no-cap'), 'PROVEN', 'by contradiction, then induction';
+isnt st('Classic::all-positive'), 'PROVEN', 'by-contradiction does not prove a false law';
+is st('Classic::percent-sign'), 'PROVEN', '% takes the sign of the divisor (floored modulo)';
+is st('Classic::percent-nonneg'), 'REFUTED', '% is not always >= 0';
+ok %r<Classic::percent-nonneg>.counterexample<reproduction>.contains('confirmed'), '... reproduced in Raku';
+
+my $fake = temp-project('fixtures/classic-fake');
+END remove-tree($fake) if $fake;
+my $s2 = Session.open($fake);
+LEAVE { $s2.close if $s2 }
+my $f = $s2.check.first(*.identity eq 'Fake::fake-nat');
+is $f.status, 'UNSUPPORTED', 'a look-alike Nat (not Laws::Types::Nat) is not interpreted';
+like $f.diagnostics.map(*.message).join, /'Laws::Types::Nat'/, '... with the reason';
+done-testing;

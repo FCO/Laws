@@ -1,0 +1,9 @@
+Revision history for Laws
+
+{{$NEXT}}
+    - First release: laws about Raku code, proved with SMT solvers (Z3,
+      cvc5); certificates (.rakucert) with independent proof checking
+      (Ethos, CPC proofs); standard library Laws::Core::{Int,Bool,FatRat,
+      Num,List}; FatRat, Num (IEEE binary64), read-only Arrays, Nat;
+      structured induction, proof by contradiction, lexicographic
+      termination, loops as folds; libz3 backend; sandboxed checking.

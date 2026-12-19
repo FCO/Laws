@@ -1,0 +1,15 @@
+#| The shipped standard library: every law of every Laws::Core unit is
+#| PROVEN (real Z3).
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+
+my $root = $?FILE.IO.parent.parent.parent;
+my %r = verify-project($root)<results>;
+for (Int => 24, Bool => 13, FatRat => 13, Num => 15, Str => 27, List => 14, Hash => 15) -> (:key($u), :value($n)) {
+    my @core = %r.keys.grep(*.starts-with("Laws::Core::{$u}::")).sort;
+    ok @core >= $n, "Laws::Core::$u discovered from resources/laws ({+@core} laws)";
+    my @bad = @core.grep({ %r{$_}.status ne 'PROVEN' });
+    ok !@bad, "every Laws::Core::$u law is PROVEN" or diag @bad.map({ "$_: {%r{$_}.status}" }).join("\n");
+}
+done-testing;

@@ -1,0 +1,8 @@
+{
+  "name": "Parity", "version": "0.1.0", "auth": "zef:example", "perl": "6.d",
+  "description": "A small library that publishes laws about its routines",
+  "provides": { "Parity": "lib/Parity.rakumod" },
+  "depends": [],
+  "resources": [ "laws/Parity.rakulaw" ],
+  "provides-laws": { "Parity": "resources/laws/Parity.rakulaw" }
+}

@@ -1,0 +1,16 @@
+unit laws Geometry;
+use Geometry;
+
+# A role law: instantiated for every analysed class doing Measured, as
+# size-nonnegative[Geometry::Segment], [Geometry::Box], [Geometry::Delta].
+law size-nonnegative(Measured:D $m) { $m.size >= 0 }
+
+law box-area(Int:D $w where * >= 0, Int:D $h where * >= 0) { Box.new(:$w, :$h).size == $w * $h }
+
+law grow-monotone(Box:D $b where { .WHAT === Box }, Int:D $d where * >= 0) {
+    $b.grow($d).size >= $b.size
+}
+
+law box-size-via-sub(Box:D $b where { .WHAT === Box }) { box-size($b) == $b.w * $b.h }
+
+law segment-end(Int:D $s, Int:D $l where * >= 0) { Segment.new(:start($s), :length($l)).end >= $s }

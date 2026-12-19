@@ -1,0 +1,6 @@
+unit laws Ledger;
+use Parity;
+use Ledger;
+
+law pair-total-even(Int:D $a, Int:D $b) { is-even(pair-total($a, $b)) }
+law handshakes-formula(UInt:D $n) { 2 * handshakes($n) == $n * $n + $n }

@@ -1,0 +1,53 @@
+use Test;
+use SMT;
+
+plan 17;
+
+my $solver = SMT::Solver.new(:backend<z3>);
+like $solver.identity, /^ 'z3 ' \d/, 'z3 identity discovered: ' ~ $solver.identity;
+ok $solver.capabilities.supports('NIA'), 'capability discovery';
+
+my $x = $solver.int('x');
+my $y = $solver.int('y');
+isa-ok $x + $y, SMT::LIB::App, 'operators on symbolic values build terms';
+is ($x + $y == 10).Str, '(= (+ x y) 10)', 'no eager evaluation';
+
+$solver.assert: $x + $y == 10;
+$solver.assert: $x > $y;
+$solver.assert: $y >= 0;
+is $solver.check, SAT, 'SAT';
+my $m = $solver.model;
+ok $m.raku-value('x') + $m.raku-value('y') == 10 && $m.raku-value('x') > $m.raku-value('y'), 'model satisfies constraints';
+
+$solver.scope: {
+    $solver.assert: $x < 0;
+    is $solver.check, UNSAT, 'UNSAT inside scope';
+    throws-like { $solver.model }, SMT::Solver::NoModelError, 'no model after UNSAT';
+};
+is $solver.check, SAT, 'scope restored';
+
+try $solver.scope: { $solver.assert: $x < 0; die "boom" };
+is $solver.depth, 0, 'scope restored after exception (depth)';
+is $solver.check, SAT, 'scope restored after exception (state)';
+
+# Multiple queries reuse the same process
+my $pid-before = $solver.backend.WHICH;
+for ^20 -> $i { $solver.scope: { $solver.assert: $x == $i; $solver.check } }
+is $solver.backend.WHICH, $pid-before, 'same session reused for many queries';
+ok $solver.alive, 'session alive after many queries';
+
+# Boolean coercion is refused
+throws-like { if $x > 1 { } }, SMT::LIB::BoolCoercionError, 'symbolic proposition does not coerce to Bool';
+is 1 + 2, 3, 'ordinary arithmetic unaffected';
+ok 3 == 3, 'ordinary comparison unaffected';
+
+# Soft timeout on a hard nonlinear problem
+{
+    my $s2 = SMT::Solver.new(:backend<z3>);
+    my ($a, $b, $c) = <a b c>.map({ $s2.int($_) });
+    $s2.assert: $a > 0; $s2.assert: $b > 0; $s2.assert: $c > 0;
+    $s2.assert: $a * $a * $a + $b * $b * $b == $c * $c * $c;
+    is $s2.check(:timeout(0.5)), TIMEOUT, 'timeout reported as TIMEOUT, not UNSAT/SAT';
+    $s2.close;
+}
+$solver.close;

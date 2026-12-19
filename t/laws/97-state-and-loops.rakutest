@@ -1,0 +1,59 @@
+#| Milestone 9: controlled mutable state (reassignment of local scalars),
+#| accumulating `for` loops (folds) with automatic accumulator
+#| generalization, and statement modifiers (which change meaning and were
+#| previously ignored).  Real Z3, real reproduction.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+
+my $root = temp-project('fixtures/mutable');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+sub st($id) { %r{$id} ?? %r{$id}.status !! 'missing' }
+sub why($id) { %r{$id}.diagnostics.map(*.message).join("\n") }
+
+# --- reassignment (SSA) ---
+is st('Mut::poly-square'), 'PROVEN', 'op= and ++ on locals: (x*x + 2x) + 1 == (x+1)^2';
+is st('Mut::swap'), 'PROVEN', 'swapping through a temporary';
+is st('Mut::wrong-swap'), 'REFUTED', 'a wrong law about reassigned locals is refuted';
+ok %r<Mut::wrong-swap>.counterexample<reproduction>.contains('confirmed'), '... and the counterexample is reproduced in Raku';
+is st('Mut::down'), 'PROVEN', 'postfix/prefix -- and -=';
+is st('Mut::retyped'), 'PROVEN', 'an untyped local may be reassigned a value of another type';
+is st('Mut::cap'), 'UNSUPPORTED', 'a reassigned variable captured by a closure';
+like why('Mut::cap'), /'closure sees the container'/, '... with the reason';
+is st('Mut::par'), 'UNSUPPORTED', 'assignment to a parameter';
+is st('Mut::binc'), 'UNSUPPORTED', '++ on a Bool (it calls .succ)';
+is st('Mut::short'), 'UNSUPPORTED', '||= is not interpreted';
+
+# --- loops ---
+is st('Loop::total-is-sum'), 'PROVEN', 'for loop summing: proved via the accumulator lemma';
+ok %r<Loop::total-is-sum>.theorems.first(*.starts-with('foundation::accumulator:')), '... which is a proved, recorded lemma';
+is st('Loop::count-bounded'), 'PROVEN', 'loop over the topic $_';
+is st('Loop::above-bounded'), 'PROVEN', 'loop capturing a parameter';
+is st('Loop::above-stmt-if'), 'PROVEN', '`$n += 1 if cond` inside a loop';
+is st('Loop::all-pos-cons'), 'PROVEN', 'Bool accumulator (&&)';
+is st('Loop::buggy'), 'REFUTED', 'a buggy loop is refuted';
+is st('Loop::wrong-clamp'), 'REFUTED', '`unless` modifier honoured: refuted with a real counterexample';
+is st('Loop::clamp-nonneg'), 'PROVEN', 'a running maximum: proved via a proved bound invariant (a >= 0 => fold(ys, a) >= 0)';
+ok %r<Loop::clamp-nonneg>.theorems.first(*.starts-with('foundation::fold-bound:')), '... which is recorded as a dependency';
+is st('Loop::item'), 'UNSUPPORTED', '`for $xs` (an item) is not mistaken for iteration';
+like why('Loop::item'), /'iterates once'/, '... with the reason';
+is st('Loop::hyper'), 'UNSUPPORTED', 'hyper for is not interpreted';
+
+# --- Int ** literal exponent (M9 numeric extension) ---
+is st('Mut::cube-expands'), 'PROVEN', '$x ** 3 is $x * $x * $x';
+is st('Mut::power-zero'), 'PROVEN', '$x ** 0 is 1 (also 0 ** 0)';
+is st('Mut::cube-nonneg'), 'REFUTED', 'a false law about ** is refuted';
+ok %r<Mut::cube-nonneg>.counterexample<reproduction>.contains('confirmed'), '... and reproduced against Raku\'s **';
+is st('Mut::pow-var-law'), 'UNSUPPORTED', 'a variable exponent is not interpreted';
+is st('Mut::pow-neg-law'), 'UNSUPPORTED', 'a negative exponent (a Rat) is not interpreted';
+
+# --- statement modifiers are never ignored ---
+is st('Loop::modified'), 'UNSUPPORTED', 'a routine result with an `if` modifier';
+is st('Loop::law-modifier'), 'UNSUPPORTED', 'a law body with an `if` modifier';
+like why('Loop::law-modifier'), /'statement modifier'/, '... with the reason';
+
+done-testing;

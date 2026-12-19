@@ -1,0 +1,31 @@
+unit laws Laws::Core::Hash;
+use Laws::Types;
+
+# Laws about CORE Hash operations on Laws::Types::IntHash (AsciiStr keys):
+# lookup, :exists, .elems, .keys.sort, eqv, and %( |$h, $k => $v ).
+
+law store-lookup(IntHash $h, AsciiStr $k, Int:D $v) is export { %(|$h, $k => $v){$k} == $v }
+law store-exists(IntHash $h, AsciiStr $k, Int:D $v) is export { %(|$h, $k => $v){$k}:exists }
+law store-other(IntHash $h, AsciiStr $k, AsciiStr $j, Int:D $v) is export {
+    $j eq $k || (%(|$h, $k => $v){$j}:exists) == ($h{$j}:exists)
+}
+law store-other-value(IntHash $h, AsciiStr $k, AsciiStr $j, Int:D $v) is export {
+    $j eq $k || !($h{$j}:exists) || %(|$h, $k => $v){$j} == $h{$j}
+}
+law store-twice(IntHash $h, AsciiStr $k, Int:D $v, Int:D $w) is export { %(|$h, $k => $v, $k => $w) eqv %(|$h, $k => $w) }
+law store-same(IntHash $h, AsciiStr $k) is export { !($h{$k}:exists) || %(|$h, $k => $h{$k}) eqv $h }
+law store-elems(IntHash $h, AsciiStr $k, Int:D $v) is export {
+    %(|$h, $k => $v).elems == ($h{$k}:exists ?? $h.elems !! $h.elems + 1)
+}
+law elems-nonnegative(IntHash $h) is export { $h.elems >= 0 }
+law copy-eqv(IntHash $h) is export { %(|$h) eqv $h }
+law eqv-reflexive(IntHash $h) is export { $h eqv $h }
+law keys-count(IntHash $h) is export { $h.keys.sort.List.elems == $h.elems }
+law merge-exists(IntHash $a, IntHash $b, AsciiStr $k) is export {
+    (%(|$a, |$b){$k}:exists) == (($a{$k}:exists) || ($b{$k}:exists))
+}
+law merge-right-wins(IntHash $a, IntHash $b, AsciiStr $k) is export { !($b{$k}:exists) || %(|$a, |$b){$k} == $b{$k} }
+law merge-left-kept(IntHash $a, IntHash $b, AsciiStr $k) is export {
+    ($b{$k}:exists) || !($a{$k}:exists) || %(|$a, |$b){$k} == $a{$k}
+}
+law literal-lookup(Int:D $x, Int:D $y) is export { %(a => $x, b => $y){"b"} == $y }

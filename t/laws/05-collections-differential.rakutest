@@ -1,0 +1,173 @@
+#| Differential tests of the collection part of the trusted foundation
+#| (laws-foundation-0.3.0: Milestone 5, and the fold of Milestone 9).
+#|
+#| For every list primitive, on a set of concrete IntList / BoolList
+#| values, three computations must agree:
+#|   1. the actual Raku CORE operation (method, operator, slice), written
+#|      out here independently of the foundation;
+#|   2. the foundation's evaluator (Laws::Eval) on the IR term;
+#|   3. Z3 evaluating the foundation's SMT lowering (ADT + define-fun-rec,
+#|      defunctionalized lambdas).
+#| Preconditions (index range, slice start, reduce arity) are checked
+#| against Raku's actual failure behaviour, and Laws::Types against
+#| real binding behaviour.
+use Test;
+use SMT::LIB;
+use SMT::Solver;
+use SMT::Backend;
+use Laws::IR;
+use Laws::Semantics;
+use Laws::Lower;
+use Laws::Eval;
+use Laws::Types;
+
+constant I = Laws::IR::IntT;
+constant B = Laws::IR::BoolT;
+my $LI = ListT(I);
+
+my @lists = (), (0,), (1,), (-3,), (1, 2), (2, 1), (5, 5), (1, 2, 3), (3, -1, 4, -1, 5), (2**70, -2**65, 7),
+            (0, 0, 0, 0), (9, 8, 7, 6, 5, 4, 3, 2, 1);
+my @bools = (), (True,), (False,), (True, False), (False, False, True);
+
+my $solver = SMT::Solver.new(:backend<z3>);
+LEAVE $solver.close;
+
+# IR constructors for concrete lists
+sub ir-list(@v, $e = I) {
+    my $acc = ir-prim(list-op('nil', $e), ListT($e));
+    for @v.reverse -> $x {
+        my $c = $x ~~ Bool ?? ir-bool($x) !! ir-int($x);
+        $acc = ir-prim(list-op('cons', $e), ListT($e), $c, $acc);
+    }
+    $acc
+}
+
+#| Value of a closed IR expression according to Z3 (via the lowering).
+sub z3-value(Laws::IR::Expr $e) {
+    my $low = Laws::Lower::Lowering.new;
+    my $t = $low.expr($e);
+    my $v;
+    $solver.reset;
+    for $low.datatypes([$t], :sorts([sort-of($e.type)])) -> $c { $solver.command($c) }
+    for $low.recursive-definitions([$t]) -> $c { $solver.command($c) }
+    my $st = $solver.check(:timeout(10));
+    return "z3: $st" unless $st ~~ SAT;
+    my $r = $solver.values($t);
+    $low.decode($r[0].value, $e.type)
+}
+sub eval-value(Laws::IR::Expr $e) {
+    my $ev = Evaluator.new;
+    my $r = $ev.run({ $ev.expr($e, {}) });
+    $r ~~ Fail ?? Nil !! $r
+}
+sub actual(&code) { my $r; { $r := code(); CATCH { default { $r := Nil } } }; $r.defined ?? ($r ~~ Seq ?? $r.List !! $r) !! Nil }
+
+sub agree(Str $what, @cases, &raku, &ir) {
+    my @bad;
+    for @cases -> $c {
+        my $a = actual({ raku(|$c) });
+        my $ir = ir(|$c);
+        my $ev = eval-value($ir);
+        my $z = $a.defined ?? z3-value($ir) !! Nil;    # only defined results have a meaning to compare
+        my sub same($x, $y) { ($x ~~ Positional && $y ~~ Positional) ?? ($x.List eqv $y.List) !! ($x eqv $y) }
+        unless ($a.defined ?? (same($a, $ev) && same($a, $z)) !! !$ev.defined) {
+            @bad.push: "{$c.raku}: raku={$a.raku} eval={$ev.raku} z3={$z.raku}";
+        }
+    }
+    ok !@bad, "$what agrees with Raku on {@cases.elems} cases" or diag @bad.head(5).join("\n");
+}
+
+agree 'elems', @lists.map({ ($_,) }), -> $l { $l.elems }, -> $l { ir-prim(list-op('elems', I), I, ir-list($l)) };
+agree 'prefix +', @lists.map({ ($_,) }), -> $l { +$l }, -> $l { ir-prim(list-op('elems', I), I, ir-list($l)) };
+agree 'append (|a, |b)', (@lists X @lists.head(6)).map({ (.[0], .[1]) }), -> $a, $b { (|$a, |$b) },
+    -> $a, $b { ir-prim(list-op('append', I), $LI, ir-list($a), ir-list($b)) };
+agree 'cons ($x, |a)', (@lists X (0, -4, 2**66)).map({ (.[0], .[1]) }), -> $a, $x { ($x, |$a) },
+    -> $a, $x { ir-prim(list-op('cons', I), $LI, ir-int($x), ir-list($a)) };
+agree 'reverse', @lists.map({ ($_,) }), -> $l { $l.reverse }, -> $l { ir-prim(list-op('reverse', I), SeqT(I), ir-list($l)) };
+agree 'reverse (Bool)', @bools.map({ ($_,) }), -> $l { $l.reverse }, -> $l { ir-prim(list-op('reverse', B), SeqT(B), ir-list($l, B)) };
+agree 'sum / [+]', @lists.map({ ($_,) }), -> $l { [+] |$l }, -> $l { ir-prim('list.sum:Int', I, ir-list($l)) };
+agree '.sum', @lists.map({ ($_,) }), -> $l { $l.sum }, -> $l { ir-prim('list.sum:Int', I, ir-list($l)) };
+agree 'product [*]', @lists.map({ ($_,) }), -> $l { [*] |$l }, -> $l { ir-prim('list.product:Int', I, ir-list($l)) };
+agree 'eqv', (@lists X @lists).map({ (.[0], .[1]) }), -> $a, $b { $a eqv $b },
+    -> $a, $b { ir-prim(list-op('eq', I), B, ir-list($a), ir-list($b)) };
+agree 'index [$i] (with range precondition)', (@lists X (-2, -1, 0, 1, 2, 5)).map({ (.[0], .[1]) }),
+    -> $l, $i { $i < $l.elems ?? $l[$i] !! Nil },     # past the end Raku gives Any: not a value (precondition)
+    -> $l, $i { ir-prim(list-op('at', I), I, ir-list($l), ir-int($i)) };
+agree 'slice [$k..*]', (@lists X (-1, 0, 1, 2, 7)).map({ (.[0], .[1]) }), -> $l, $k { $l[$k..*] },
+    -> $l, $k { ir-prim(list-op('drop', I), $LI, ir-list($l), ir-int($k)) };
+
+# lambdas: map / grep / reduce, including a captured variable
+my $x = Laws::IR::Var.new(:name<x>, :type(I));
+my $y = Laws::IR::Var.new(:name<y>, :type(I));
+sub lam(@p, $body) { Laws::IR::Lambda.new(:params(@p), :$body, :type(FnT(|@p.map(*.type), $body.type))) }
+agree 'map -> $x { $x * 3 - 1 }', @lists.map({ ($_,) }), -> $l { $l.map(-> $v { $v * 3 - 1 }) },
+    -> $l { ir-prim(list-op('map', I, I), SeqT(I), lam([$x], ir-prim('int.sub', I, ir-prim('int.mul', I, $x, ir-int(3)), ir-int(1))), ir-list($l)) };
+agree 'map to Bool', @lists.map({ ($_,) }), -> $l { $l.map(-> $v { $v > 1 }) },
+    -> $l { ir-prim(list-op('map', I, B), SeqT(B), lam([$x], ir-prim('int.gt', B, $x, ir-int(1))), ir-list($l)) };
+agree 'grep -> $x { $x %% 2 }', @lists.map({ ($_,) }), -> $l { $l.grep(-> $v { $v %% 2 }) },
+    -> $l { ir-prim(list-op('grep', I), SeqT(I), lam([$x], ir-prim('int.divisible', B, $x, ir-int(2))), ir-list($l)) };
+agree 'reduce -> $x, $y { $x - $y } (dies below 2 elements)', @lists.map({ ($_,) }), -> $l { $l.reduce(-> $a, $b { $a - $b }) },
+    -> $l { ir-prim(list-op('reduce', I), I, lam([$x, $y], ir-prim('int.sub', I, $x, $y)), ir-list($l)) };
+# fold: a for loop updating one accumulator (M9), compared with real loops
+{
+    my $acc = Laws::IR::Var.new(:name<acc>, :type(I));
+    my $ab = Laws::IR::Var.new(:name<ab>, :type(B));
+    agree 'for -> $x { $acc = $acc * 2 + $x } (from 7)', @lists.map({ ($_,) }),
+        -> $l { my $a = 7; for $l.List -> $v { $a = $a * 2 + $v }; $a },
+        -> $l { ir-prim(list-op('fold', I, I), I, lam([$acc, $x], ir-prim('int.add', I, ir-prim('int.mul', I, $acc, ir-int(2)), $x)), ir-list($l), ir-int(7)) };
+    agree 'for -> $x { $acc -= $x } (order matters)', @lists.map({ ($_,) }),
+        -> $l { my $a = 0; for $l.List -> $v { $a = $v - $a }; $a },
+        -> $l { ir-prim(list-op('fold', I, I), I, lam([$acc, $x], ir-prim('int.sub', I, $x, $acc)), ir-list($l), ir-int(0)) };
+    agree 'for -> $x { $ok = $ok && $x > 0 } (Bool accumulator)', @lists.map({ ($_,) }),
+        -> $l { my $ok = True; for $l.List -> $v { $ok = $ok && $v > 0 }; $ok },
+        -> $l { ir-prim(list-op('fold', I, B), B, lam([$ab, $x], ir-prim('bool.and', B, $ab, ir-prim('int.gt', B, $x, ir-int(0)))), ir-list($l), ir-bool(True)) };
+    agree 'for over Bools, counting', @bools.map({ ($_,) }),
+        -> $l { my $n = 0; for $l.List -> $v { $n = $v ?? $n + 1 !! $n }; $n },
+        -> $l { my $b = Laws::IR::Var.new(:name<b>, :type(B));
+                ir-prim(list-op('fold', B, I), I, lam([$acc, $b], Laws::IR::If.new(:cond($b), :then(ir-prim('int.add', I, $acc, ir-int(1))), :else($acc), :type(I))),
+                    ir-list($l, B), ir-int(0)) };
+}
+{
+    # a lambda capturing a variable: the captured value is a parameter of
+    # the defunctionalized function; bound here with a let
+    my $k = Laws::IR::Var.new(:name<k>, :type(I));
+    agree 'map with captured $k', (@lists X (-2, 0, 9)).map({ (.[0], .[1]) }), -> $l, $kv { $l.map(-> $v { $v + $kv }) },
+        -> $l, $kv { Laws::IR::Let.new(:var($k), :value(ir-int($kv)), :type(SeqT(I)),
+            :body(ir-prim(list-op('map', I, I), SeqT(I), lam([$x], ir-prim('int.add', I, $x, $k)), ir-list($l)))) };
+}
+
+# preconditions agree with Raku's failure behaviour
+for @lists -> $l {
+    for -1, 0, $l.elems - 1, $l.elems -> $i {
+        my $raku-ok = actual({ $l[$i] }).defined && $i < $l.elems;
+        my $p = precondition(ir-prim(list-op('at', I), I, ir-list($l), ir-int($i)));
+        my $ev = Evaluator.new.prop($p, {});
+        is $ev, $raku-ok, "index precondition for {$l.raku}[$i] matches Raku";
+    }
+    my $red-ok = actual({ $l.reduce(-> $a, $b { $a + $b }) }).defined;
+    my $p = precondition(ir-prim(list-op('reduce', I), I, lam([$x, $y], ir-prim('int.add', I, $x, $y)), ir-list($l)));
+    is Evaluator.new.prop($p, {}), $red-ok, "reduce precondition for {$l.raku} matches Raku";
+}
+
+# Laws::Types: the domain the verifier assumes is what Raku enforces
+{
+    my sub binds(Mu \v) { my $ok = False; { (sub (IntList $x) { $ok = True })(v); CATCH { default { } } }; $ok }
+    ok binds((1, 2, 3)), 'IntList accepts a List of Ints';
+    ok binds(()), 'IntList accepts ()';
+    nok binds([1, 2]), 'IntList rejects an Array (eqv would differ)';
+    nok binds((1, True)), 'IntList rejects a Bool element (True eqv 1 is False)';
+    nok binds(<1 2>.List), 'IntList rejects allomorphs (IntStr)';
+    nok binds((1, 2).reverse), 'IntList rejects a Seq';
+    nok binds((1..*).List), 'IntList rejects a lazy List';
+    nok binds(List), 'IntList rejects the type object';
+    nok binds((1, Int)), 'IntList rejects an undefined element';
+    my Int:D @holes; @holes[2] = 1;
+    nok binds(@holes.List), 'IntList rejects a list with holes';
+    ok (sub (BoolList $b) { True })((True, False)), 'BoolList accepts a List of Bools';
+}
+
+# CORE method provenance check
+ok core-method-intact('List', $_), "List.$_ is the CORE method" for <elems reverse map grep reduce sum List>;
+ok core-method-intact('Seq', 'List'), 'Seq.List is the CORE method';
+
+done-testing;

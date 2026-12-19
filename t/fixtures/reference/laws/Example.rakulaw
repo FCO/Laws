@@ -1,0 +1,22 @@
+unit laws Example;
+
+use Example;
+
+law double-is-correct(Int:D $x) is export {
+    double($x) == $x * 2
+}
+
+law double-is-even(Int:D $x) is export {
+    double($x) %% 2
+}
+
+law double-is-additive(
+    Int:D $x,
+    Int:D $y
+) is export {
+    double($x + $y) == double($x) + double($y)
+}
+
+law sum-formula(UInt:D $n) is export {
+    sum-to($n) == $n * ($n + 1) div 2
+}

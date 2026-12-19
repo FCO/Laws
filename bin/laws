@@ -1,0 +1,93 @@
+#!/usr/bin/env raku
+#| laws — formal verification for Raku
+use Laws::CLI;
+
+my %*SUB-MAIN-OPTS = :named-anywhere;
+
+sub session(Str $root, *%o) { Session.open($root.IO, |%o) }
+
+#| Verify laws (all, one unit, or one law).  Exit 0 only if every law is PROVEN.
+multi MAIN('check', Str $unit?, Str :$law, Str :$root = '.', Str :$format = 'human',
+           Real :$timeout, Bool :$no-reproduce, Bool :$no-cache, Bool :$isolated, Str :$backend, *@I) {
+    if $backend {
+        # z3 (a process, default) or z3-native (libz3 through NativeCall)
+        unless $backend eq 'z3' | 'z3-native' { note "unknown backend '$backend' (z3, z3-native)"; exit 2 }
+        %*ENV<LAWS_BACKEND> = $backend;
+    }
+    if $isolated && !%*ENV<LAWS_IN_SANDBOX> {
+        # re-run this command under the OS sandbox (no cache: its secret is
+        # not readable there; no reproduction: sandboxes do not nest)
+        use Laws::Isolation;
+        my @argv = $*PROGRAM.resolve.Str, 'check', |($unit // ()), |("--law=$law" if $law), "--root={$root.IO.resolve}",
+                   "--format=$format", |("--timeout=$timeout" if $timeout), '--no-cache', '--no-reproduce';
+        my @inc = $*REPO.repo-chain.grep(CompUnit::Repository::FileSystem).map(*.prefix);
+        my @repos = $*REPO.repo-chain.grep({ .can('prefix') }).map(*.prefix).grep(*.e);
+        my ($cmd, $env, $tmp) = isolated-command(@argv.List, $root.IO, (|@repos, $*PROGRAM.resolve.parent)) // do {
+            note "laws: --isolated needs an OS sandbox (sandbox-exec); none is available, nothing was run";
+            exit 2;
+        };
+        my %env = $env.Hash;
+        # a private copy of the library directories: precompilation writes
+        # lock and cache files, and sandboxed code must not be able to
+        # write the verifier's own precompiled modules
+        my @copies;
+        for @inc.kv -> $i, $d {
+            my $c = $tmp.add("lib$i");
+            run 'cp', '-R', $d.resolve.Str, $c.Str;
+            run 'rm', '-rf', $c.add('.precomp').Str;
+            @copies.push: $c;
+            # the standard law library sits next to lib/ in a checkout
+            my $res = $d.resolve.parent.add('resources');
+            run 'cp', '-R', $res.Str, $tmp.add('resources').Str if $i == 0 && $res.d && !$tmp.add('resources').e;
+        }
+        %env<RAKULIB> = (|@copies.map(*.Str), |(%env<RAKULIB> // ())).join(',');
+        my $p = run |$cmd, :%env, :cwd($tmp.Str);
+        run 'rm', '-rf', $tmp.Str;
+        exit $p.exitcode;
+    }
+    my $s = session($root, :$timeout, :reproduce(!$no-reproduce), :cache(cache($root, $no-cache)));
+    LEAVE { $s.close if $s }
+    exit cmd-check($s, :$unit, :$law, :$format);
+}
+#| Write EVIDENCE.json for the project's exported, established theorems.
+multi MAIN('evidence', Str :$root = '.', Str :$output) {
+    my $s = session($root, :!reproduce, :cache(cache($root, False)));
+    LEAVE { $s.close if $s }
+    exit cmd-evidence($s, :$output);
+}
+#| Write .rakucert certificates for established theorems (under certs/).
+multi MAIN('certify', Str $unit?, Str :$law, Str :$root = '.', Real :$timeout) {
+    my $s = session($root, :$timeout, :!reproduce, :keep-smt);
+    LEAVE { $s.close if $s }
+    exit cmd-certify($s, :$unit, :$law);
+}
+#| Validate certificates against the current sources (all under certs/, or the given files).
+multi MAIN('verify', *@files, Str :$root = '.', Real :$timeout, Str :$format = 'human') {
+    my $s = session($root, :$timeout, :!reproduce, :keep-smt);
+    LEAVE { $s.close if $s }
+    exit cmd-verify($s, @files, :$format);
+}
+#| List discovered laws and lemmas.
+multi MAIN('list', Str :$root = '.', Str :$format = 'human') { exit cmd-list(session($root, :!reproduce), :$format) }
+#| Search laws by name or statement text.
+multi MAIN('search', Str $term, Str :$root = '.') { exit cmd-search(session($root, :!reproduce), $term) }
+#| Explain how a law was (or was not) established.
+multi MAIN('explain', Str $law, Str :$root = '.', Real :$timeout) {
+    my $s = session($root, :$timeout, :!reproduce); LEAVE $s.close; exit cmd-explain($s, $law)
+}
+#| Show the dependency graph of a law.
+multi MAIN('graph', Str $law, Str :$root = '.') {
+    my $s = session($root, :!reproduce, :cache(cache($root, False))); LEAVE $s.close; exit cmd-graph($s, $law)
+}
+#| Print the logical IR of a law and the definitions it uses.
+multi MAIN('dump-ir', Str $law, Str :$root = '.') { exit cmd-dump-ir(session($root, :!reproduce), $law) }
+#| Print the SMT-LIB queries issued for a law.
+multi MAIN('dump-smt', Str $law, Str :$root = '.', Real :$timeout) {
+    my $s = session($root, :$timeout, :!reproduce, :keep-smt); LEAVE $s.close; exit cmd-dump-smt($s, $law)
+}
+#| Protect the current laws: later changes to them make `laws check` fail.
+multi MAIN('protect', Str :$root = '.') { exit cmd-protect($root.IO) }
+#| Remove cached verification results.
+multi MAIN('cache', 'clear', Str :$root = '.') { exit cmd-cache-clear($root.IO) }
+#| Re-run `laws check` whenever a source file changes.
+multi MAIN('watch', Str :$root = '.', Real :$timeout, Real :$interval = 1) { exit cmd-watch($root.IO, :$timeout, :$interval) }

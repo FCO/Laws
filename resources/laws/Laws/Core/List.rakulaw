@@ -1,0 +1,63 @@
+unit laws Laws::Core::List;
+use Laws::Types;
+
+# Laws of the CORE List operations, as interpreted by the semantic
+# foundation (laws-foundation-0.2.0) for Laws::Types::IntList values.
+# Each law is established by the verifier itself (structural induction
+# and the earlier laws of this unit); none is assumed.
+
+law elems-nonnegative(IntList $xs) is export {
+    $xs.elems >= 0
+}
+
+law append-nil(IntList $xs) is export {
+    (|$xs, |()) eqv $xs
+}
+
+law append-elems(IntList $xs, IntList $ys) is export {
+    (|$xs, |$ys).elems == $xs.elems + $ys.elems
+}
+
+law append-assoc(IntList $xs, IntList $ys, IntList $zs) is export {
+    (|(|$xs, |$ys), |$zs) eqv (|$xs, |(|$ys, |$zs))
+}
+
+law reverse-elems(IntList $xs) is export {
+    $xs.reverse.elems == $xs.elems
+}
+
+law reverse-append(IntList $xs, IntList $ys) is export {
+    (|$xs, |$ys).reverse.List eqv (|$ys.reverse, |$xs.reverse)
+}
+
+law reverse-reverse(IntList $xs) is export {
+    $xs.reverse.List.reverse.List eqv $xs
+}
+
+law sum-append(IntList $xs, IntList $ys) is export {
+    ([+] (|$xs, |$ys)) == $xs.sum + $ys.sum
+}
+
+law sum-reverse(IntList $xs) is export {
+    ([+] $xs.reverse) == $xs.sum
+}
+
+law product-append(IntList $xs, IntList $ys) is export {
+    ([*] (|$xs, |$ys)) == ([*] |$xs) * ([*] |$ys)
+}
+
+law sum-method(IntList $xs) is export {
+    $xs.sum == [+] |$xs
+}
+
+law drop-zero(IntList $xs) is export {
+    $xs[0..*] eqv $xs
+}
+
+law drop-elems(IntList $xs, Int:D $k where * >= 0) is export {
+    $xs[$k..*].elems == (($xs.elems - $k) max 0)
+}
+
+law index-append-left(IntList $xs, IntList $ys, Int:D $i where 0 <= * < $xs.elems) is export {
+    (|$xs, |$ys)[$i] == $xs[$i]
+}

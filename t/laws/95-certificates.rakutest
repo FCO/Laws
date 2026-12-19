@@ -1,0 +1,185 @@
+#| Milestone 8: certificates (.rakucert), their binding to the proposition
+#| and the implementation, independent re-solving, trust levels, and the
+#| cvc5 backend.  Real solvers throughout; nothing is mocked.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use JSON::Fast;
+use Digest::SHA256::Native;
+use LawsTest;
+use SMT::Solver;
+use SMT::Backend;
+use SMT::LIB;
+
+my $bin = $?FILE.IO.parent.parent.parent.add('bin/laws').absolute;
+my $lib = $?FILE.IO.parent.parent.parent.add('lib').absolute;
+
+sub laws(IO::Path $root, *@args, :%env) {
+    my $p = run($*EXECUTABLE.absolute, "-I$lib", $bin, |@args, "--root={$root.absolute}", :out, :err, :env(%(|%*ENV, |%env)));
+    %( out => $p.out.slurp(:close), err => $p.err.slurp(:close), code => $p.exitcode )
+}
+sub redigest(%d) {
+    my %e = %d; %e<digest>:delete;
+    %d<digest> = sha256-hex(to-json(%e, :sorted-keys, :!pretty));
+    %d
+}
+sub edit-cert(IO::Path $f, &change, :$redigest = True) {
+    my %d = from-json($f.slurp);
+    change(%d);
+    redigest(%d) if $redigest;
+    $f.spurt(to-json(%d));
+}
+
+# ------------------------------------------------------------------ cvc5 --
+
+my $cvc5 = try SMT::Solver.new(:backend<cvc5>, :timeout(10));
+if $cvc5 {
+    ok $cvc5.identity.starts-with('cvc5 '), "cvc5 backend identity ({$cvc5.identity})";
+    is $cvc5.capabilities.proof-format, 'cpc', 'cvc5 reports CPC proofs';
+    my $x = $cvc5.int('x');
+    $cvc5.assert(SMT::LIB::smt-app('>', $x, SMT::LIB::IntLit.new(:value(3))));
+    is $cvc5.check, SMT::Backend::SAT, 'cvc5: sat';
+    ok $cvc5.values($x)[0].value.value > 3, 'cvc5: model value';
+    $cvc5.reset;
+    my $y = $cvc5.int('y');
+    $cvc5.assert(SMT::LIB::smt-app('<', $y, $y));
+    is $cvc5.check, SMT::Backend::UNSAT, 'cvc5: reset gives a fresh session';
+    throws-like { $cvc5.command(SMT::LIB::GetUnsatCore.new) }, SMT::Solver::CommandError, 'cvc5: errors are reported';
+    ok $cvc5.alive, 'cvc5: the session survives an error reply';
+    $cvc5.close;
+} else {
+    skip 'cvc5 is not installed', 7;
+}
+
+# ----------------------------------------------------------- certificates --
+
+my $root = temp-project('fixtures/reference');
+END remove-tree($root) if $root;
+my $certs = $root.add('certs');
+
+my %r = laws($root, 'certify');
+diag %r<err> if %r<code>;
+is %r<code>, 0, 'certify exits 0';
+my @files = $certs.dir(:test(*.ends-with('.rakucert'))).sort;
+is @files.elems, 4, 'one certificate per established law';
+my %c = from-json($certs.add('Example.sum-formula.rakucert').slurp);
+is %c<format>, 'laws-cert/1', 'versioned certificate format';
+ok %c<proposition-digest> && %c<definitions><Example::sum-to>, 'bound to the proposition and the definitions';
+ok %c<obligations>.grep(*.<id>.contains('induction-step')), 'records every obligation of the proof';
+ok %c<obligations>.grep(*.<method> eq 'smt').all.<query>.contains('check-sat'), 'records the exact queries';
+
+%r = laws($root, 'verify', '--format=json');
+is %r<code>, 0, 'verify exits 0 for untouched certificates';
+my %v = from-json(%r<out>);
+is %v<schema>, 'laws-verify/1', 'versioned verify report';
+ok %v<certificates>.all.<status> eq 'VALID', 'all VALID';
+use Laws::ProofCheck;
+my $ethos = so Laws::ProofCheck::checker();
+my $levels = $ethos ?? 'proof-checked' !! $cvc5 ?? 'cross-checked' !! 'solver-trusted';
+ok %v<certificates>.all.<trust> eq $levels, "trust level $levels" or diag %v<certificates>.map(*.<trust>).raku;
+if $ethos {
+    is %v<checkers>[0]<format>, 'cpc', 'Ethos is reported as the independent checker of CPC proofs';
+    ok %c<obligations>.grep(*.<method> eq 'smt').all.<proof><text>, 'every query has a proof object';
+} else {
+    is-deeply %v<checkers>, [], 'no independent proof checker is claimed';
+    skip 'Ethos is not installed', 1;
+}
+
+my $even = $certs.add('Example.double-is-even.rakucert');
+my $add  = $certs.add('Example.double-is-additive.rakucert');
+my $saved-even = $even.slurp;
+my $saved-add = $add.slurp;
+sub verdict(IO::Path $f) { my %x = laws($root, 'verify', $f.absolute, '--format=json'); (from-json(%x<out>)<certificates>[0], %x<code>) }
+
+# a modified certificate (digest not updated)
+edit-cert($even, { .<obligations>[0]<description> ~= ' (edited)' }, :!redigest);
+my ($res, $code) = verdict($even);
+is $res<status>, 'REJECTED', 'modified certificate rejected';
+like $res<reasons>[*-1], /'modified'/, '... as modified';
+is $code, 1, '... verify exits 1';
+
+# a modified query, digest recomputed: not the query derived from the sources
+edit-cert($even, { for .<obligations>.list { if .<query> { .<query> = .<query>.subst('(check-sat)', "(assert false)\n(check-sat)"); .<query-digest> = sha256-hex(.<query>) } } });
+($res, $code) = verdict($even);
+is $res<status>, 'REJECTED', 'certificate with a weakened query rejected';
+like $res<reasons>[*-1], /'differs from the one derived'/, '... the query is not the one derived from the sources';
+$even.spurt($saved-even);
+
+# a certificate relabelled as another law
+edit-cert($even, { .<identity> = 'Example::double-is-additive' });
+($res, $code) = verdict($even);
+is $res<status>, 'REJECTED', 'certificate of another law rejected';
+$even.spurt($saved-even);
+
+# an unsupported proof object never validates
+edit-cert($add, { .<obligations>[0]<proof> = %( format => 'lfsc', text => '(check)' ) });
+($res, $code) = verdict($add);
+is $res<status>, 'REJECTED', 'proof object without an available checker rejected';
+like $res<reasons>[*-1], /'cannot be checked'/, '... with the reason';
+$add.spurt($saved-add);
+edit-cert($add, { .<obligations>[0]<proof> = %( format => 'cpc', text => '(check)' ) });
+($res, $code) = verdict($add);
+is $res<status>, 'REJECTED', 'a malformed CPC proof object is rejected';
+$add.spurt($saved-add);
+
+# proof objects (Ethos): tampered, swapped, or without the checker
+if $ethos {
+    my $sum = $certs.add('Example.sum-formula.rakucert');
+    my $saved-sum = $sum.slurp;
+    edit-cert($sum, { my $o = .<obligations>.first(*.<proof>); $o<proof><text> = $o<proof><text>.subst(/':rule ' \w+/, ':rule refl') });
+    ($res, $code) = verdict($sum);
+    is $res<status>, 'REJECTED', 'a tampered proof object is rejected';
+    like $res<reasons>[*-1], /'does not check'/, '... Ethos does not accept it';
+    $sum.spurt($saved-sum);
+    edit-cert($sum, { my @p = .<obligations>.grep(*.<proof>); (@p[0]<proof>, @p[1]<proof>) = (@p[1]<proof>, @p[0]<proof>) });
+    ($res, $code) = verdict($sum);
+    is $res<status>, 'REJECTED', "a proof of another obligation's query is rejected (bound by --reference)";
+    $sum.spurt($saved-sum);
+    my %x = laws($root, 'verify', $sum.absolute, '--format=json', :env(%( LAWS_ETHOS => '/nonexistent/ethos' )));
+    my $v2 = from-json(%x<out>)<certificates>[0];
+    is $v2<status>, 'REJECTED', 'without the checker, a certificate with proof objects is not accepted';
+    like $v2<reasons>[*-1], /'cannot be checked'/, '... with the reason';
+    my $plain = temp-project('fixtures/reference');
+    LEAVE remove-tree($plain) if $plain;
+    laws($plain, 'certify', 'Example', '--law=double-is-even', :env(%( LAWS_ETHOS => '/nonexistent/ethos' )));
+    %x = laws($plain, 'verify', '--format=json', :env(%( LAWS_ETHOS => '/nonexistent/ethos' )));
+    is from-json(%x<out>)<certificates>[0]<trust>, ($cvc5 ?? 'cross-checked' !! 'solver-trusted'),
+        'without the checker the level is at most cross-checked';
+} else {
+    skip 'Ethos is not installed', 5;
+}
+
+# the implementation changes
+my $src = $root.add('lib/Example.rakumod');
+my $saved-src = $src.slurp;
+$src.spurt($saved-src.subst('$x + $x', '2 * $x'));
+($res, $code) = verdict($even);
+is $res<status>, 'REJECTED', 'certificate rejected after the implementation changed';
+like $res<reasons>[*-1], /'implementation'/, '... bound to the implementation';
+$src.spurt($saved-src);
+
+# the law changes
+my $law = $root.add('laws/Example.rakulaw');
+my $saved-law = $law.slurp;
+$law.spurt($saved-law.subst('double($x + $y) == double($x) + double($y)', 'double($x + $y) == double($x + $y)'));
+($res, $code) = verdict($add);
+is $res<status>, 'REJECTED', 'certificate rejected after the law was weakened';
+like $res<reasons>[*-1], /'proposition'/, '... bound to the proposition';
+$law.spurt($saved-law);
+
+($res, $code) = verdict($even);
+is $res<status>, 'VALID', 'restored sources validate again';
+
+$root.add('bad.rakucert').spurt('not json');
+($res, $code) = verdict($root.add('bad.rakucert'));
+is $res<status>, 'REJECTED', 'malformed certificate rejected';
+
+# an unestablished law gets no certificate
+my $bad = temp-project('fixtures/reference');
+END remove-tree($bad) if $bad;
+$bad.add('lib/Example.rakumod').spurt($saved-src.subst('$x + $x', '$x + $x + 1'));
+%r = laws($bad, 'certify', 'Example', '--law=double-is-even');
+isnt %r<code>, 0, 'certify fails for a REFUTED law';
+like %r<err>, /'not established'/, '... and explains why';
+nok $bad.add('certs/Example.double-is-even.rakucert').e, '... and writes no certificate';
+
+done-testing;

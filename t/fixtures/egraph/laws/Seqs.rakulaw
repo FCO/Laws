@@ -1,0 +1,11 @@
+unit laws Seqs;
+use Laws::Types;
+use Laws::Core::List;
+use Seqs;
+
+# equational consequences of Laws::Core::List (reverse-append,
+# reverse-reverse, append-assoc): chains of rewrites
+law rev-cat3(IntList $a, IntList $b, IntList $c) { rev(cat(cat($a, $b), $c)) eqv cat(rev($c), cat(rev($b), rev($a))) }
+law rev-rev-cat(IntList $a, IntList $b) { rev(rev(cat($a, $b))) eqv cat(rev(rev($a)), rev(rev($b))) }
+law rev-cat-rev(IntList $a, IntList $b) { rev(cat(rev($a), rev($b))) eqv cat($b, $a) }
+law cat4(IntList $a, IntList $b, IntList $c, IntList $d) { cat(cat(cat($a, $b), $c), $d) eqv cat($a, cat($b, cat($c, $d))) }

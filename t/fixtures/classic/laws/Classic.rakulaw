@@ -1,0 +1,19 @@
+unit laws Classic;
+use Laws::Types;
+use Classic;
+
+# explicit base case and successor case (structured induction)
+law tri-closed(Nat:D $n) { 2 * tri($n) == $n * ($n + 1) }
+law pow2-grows(Nat:D $n) { pow2($n) > $n }
+
+# proof by contradiction
+law pigeonhole(Int:D $a, Int:D $b where $a + * > 10) { $a > 5 || $b > 5 }
+law no-cap(Nat:D $n) { tri($n) >= $n }
+
+# Raku's % is floored modulo: the result takes the sign of the divisor
+law percent-sign(Int:D $a, Int:D $b where * < 0) { $b < $a % $b <= 0 }
+# wrong: with a negative divisor the result is not >= 0
+law percent-nonneg(Int:D $a, Int:D $b where * != 0) { $a % $b >= 0 }
+
+# a false law stays false under by-contradiction
+law all-positive(Int:D $x) { $x > 0 }

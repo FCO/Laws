@@ -1,0 +1,106 @@
+#| Frontend: lexical pre-screen, law/proof file syntax, and semantic
+#| extraction of the supported subset from RakuAST (no solver needed).
+use Test;
+use Laws::Frontend::Lexer;
+use Laws::Frontend::Source;
+use Laws::Frontend;
+
+sub prescreen-ok(Str $src) { my @t = tokenize($src, :file<t>); prescreen(@t, :file<t>); True }
+
+# ---------------------------------------------------------- pre-screen ----
+for 'BEGIN { 1 }', 'my $x = BEGIN 1;', 'CHECK { 1 }', 'EVAL "1"', 'EVALFILE "x"', 'constant X = 1;',
+    'enum E <a b>;', 'use MONKEY;', 'use MONKEY-SEE-NO-EVAL;', 'use lib "x";', 'use nqp;', 'no strict;',
+    'need Foo;', 'require Foo;', 'sub f() is pure { 1 }', 'role R { say 1 }', 'role R { my $x = 1; method m() { $x } }',
+    'role R { has $.x; run "x" }', 'class C is export(:DEFAULT) { }', 'my $x = 1 does R;', 'my $b = !m(x);', 'grammar G { }',
+    'augment class Int { }', 'my $x = CORE::<&run>;', 'my &f = ::("&run");', 'my $r = rx/a/;',
+    'my $s = "a{run 1}b";', 'my $q = qq{x};', 'my $h = q:to/X/;', 'slang Foo { }', 'macro m() { }',
+    'my $x = 1 but True;', 'use experimental :macros;' -> $src {
+    dies-ok { prescreen-ok($src) }, "pre-screen rejects: $src";
+}
+# a role body runs when the role is composed (at compile time): declarations only
+ok prescreen-ok('class C { }'), 'pre-screen accepts: class C { }';
+ok prescreen-ok('role R { method m(--> Int:D) { 1 }; has $.x; }'), 'pre-screen accepts: a role with only declarations';
+ok prescreen-ok('role R { method m { ... } }; class C does R is export { has Int:D $.x is required; method m { 1 } }'),
+    'pre-screen accepts: class C does R is export, attribute traits';
+for "unit module M;\n# BEGIN in a comment\nsub f(Int:D \$x) \{ \$x \}",
+    "unit module M;\n=begin pod\nBEGIN EVAL\n=end pod\nsub f(Int:D \$x) \{ \$x \}",
+    "unit module M;\nsub f(Int:D \$x where * < 5) is export \{ \$x <= 3 ?? 1 !! 2 \}",
+    "unit module M;\nsub f(Int:D \$x) \{ my \$s = 'BEGIN'; \$x \}",
+    "unit module M;\nuse v6.d;\nuse Other;\nsub f(Int:D \$x) \{ \$x \}" -> $src {
+    lives-ok { prescreen-ok($src) }, "pre-screen accepts: {$src.lines[1]}";
+}
+is-deeply prescreen(tokenize("unit module M;\nuse A;\nuse B::C;\n", :file<t>), :file<t>).map(*.module).List, <A B::C>,
+    'use statements are reported, not executed';
+
+# ---------------------------------------------------- law/proof syntax ----
+my $lf = parse-law-file(q:to/L/, :file<x.rakulaw>);
+    unit laws X;
+    use X;
+    law a(Int:D $x) is export { $x == $x }
+    lemma b(Int:D $x, Int:D $y where * > $x) { $y > $x }
+    law c(Int:D $x) { exists Int:D $y { $y > $x } }
+    L
+is $lf.name, 'X', 'unit name';
+is-deeply $lf.uses.map(*<module>).List, ('X',), 'imports';
+is-deeply $lf.decls.map(*.kind).List, <law lemma law>, 'laws and lemmas';
+ok $lf.decls[0].exported, 'is export';
+nok $lf.decls[1].exported, 'not exported by default';
+is $lf.decls[0].loc.line, 3, 'source location of a law';
+
+throws-like { parse-law-file("unit laws X;\nuse Laws;\n", :file<x>) }, Exception, message => /'not needed'/, "'use Laws' is redundant";
+throws-like { parse-law-file("law a(Int:D \$x) \{ True \}\n", :file<x>) }, Exception, 'unit declaration required';
+throws-like { parse-law-file("unit laws X;\nlaw a \{ True \}\n", :file<x>) }, Exception, 'a law needs a signature';
+throws-like { parse-law-file("unit laws X;\nlaw a(Int:D \$x) is pure \{ True \}\n", :file<x>) }, Exception, 'unknown traits rejected';
+
+my $pf = parse-proof-file(q:to/P/, :file<x.rakuproof>);
+    unit proofs X;
+    lemma helper(Int:D $x) { $x + 0 == $x }
+    proof a { using &helper; }
+    proof c {
+        induction $x {
+            base { simplify; }
+            step { unfold &f; have $x > 0; }
+        }
+    }
+    proof d { cases $x > 0, $x <= 0; witness $x + 1; contradiction; rewrite &helper; }
+    P
+is-deeply $pf.proofs.map(*.name).sort.List, <a c d>, 'proofs';
+is $pf.decls[0].kind, 'lemma', 'lemmas in proof files';
+my $c = $pf.proofs.first(*.name eq 'c');
+ok $c.steps[0].structured, 'structured induction';
+is-deeply $c.steps[0].step.map(*.tactic).List, <unfold have>, 'step block tactics';
+is-deeply $pf.proofs.first(*.name eq 'd').steps.map(*.tactic).List, <cases witness contradiction rewrite>, 'tactic sequence';
+throws-like { parse-proof-file("unit proofs X;\nproof a \{ using &x; \}\nproof a \{ simplify; \}\n", :file<x>) },
+    Exception, 'duplicate proofs rejected';
+throws-like { parse-proof-file("unit proofs X;\nproof a \{ frobnicate; \}\n", :file<x>) }, Exception, 'unknown tactics rejected';
+
+# ---------------------------------------------------------- extraction ----
+sub project(Str $module, Str $laws) {
+    my $root = $*TMPDIR.add("laws-test-fe-{$*PID}-{(^1_000_000_000).pick}");
+    $root.add('lib').mkdir; $root.add('laws').mkdir;
+    $root.add('lib/M.rakumod').spurt($module);
+    $root.add('laws/M.rakulaw').spurt("unit laws M;\nuse M;\n$laws");
+    LEAVE run 'rm', '-rf', $root.absolute;
+    Project.load($root)
+}
+my $p = project(q:to/M/, "law l(Int:D \$x) \{ f(\$x) >= 0 \}\n");
+    unit module M;
+    sub g(Int:D $a, Int:D $b --> Int:D) { my $s = $a + $b; $s * $s }
+    sub f(Int:D $x --> Int:D) is export { $x < 0 ?? g(-$x, 0) !! ($x max 1) div 2 }
+    sub h(Int:D $x) { $x.is-prime }
+    sub k(Int:D $x) is export { my $y = $x; ($y = 2) + $y }
+    sub k2(Int:D $x) is export { my $y = $x; $y = 2; $y }
+    M
+my %d = $p.definitions;
+ok %d<M::f>, 'exported routine extracted';
+ok %d<M::g>, 'private helper extracted';
+is %d<M::f>.callees.List, ('M::g',), 'static call graph';
+like %d<M::g>.Str, /'int.mul'/, 'let-bound local';
+ok $p.unsupported-definitions<M::h>, 'method call: unsupported';
+ok $p.unsupported-definitions<M::k>, 'mutation inside an expression: unsupported';
+ok %d<M::k2> && %d<M::k2>.Str.contains('let'), 'statement-level reassignment of a local: a new binding (M9)';
+ok $p.theorems<M::l>.theorem, 'law extracted';
+is $p.theorems<M::l>.theorem.proposition.Str,
+    '(forall ((var x Int)) (holds (int.ge (call |M::f| (var x Int)) 0)))', 'law IR';
+
+done-testing;

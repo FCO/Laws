@@ -1,0 +1,13 @@
+unit laws Term;
+use Laws::Types;
+use Term;
+
+law ack-one(UInt:D $n) { ack(1, $n) == $n + 2 }
+# true, but needs nested induction (on $m, then $n): not claimed
+law ack-positive(UInt:D $m, UInt:D $n) { ack($m, $n) > $n }
+law ack-zero(UInt:D $n) { ack(0, $n) == $n + 1 }
+law grid-zero(UInt:D $b) { grid(0, $b) == 0 }
+law grid-positive(UInt:D $a where * > 0, UInt:D $b) { grid($a, $b) >= 1 }
+law drain-nonneg(IntList $xs, UInt:D $k) { drain($xs, $k) >= 0 }
+law drain-empty(UInt:D $k) { drain((), $k) == 0 }
+law spin-zero(UInt:D $b) { spin(0, $b) == 0 }

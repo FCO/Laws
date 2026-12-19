@@ -1,0 +1,55 @@
+#| Milestone 7: classes, immutable attributes, the default constructor,
+#| methods, attribute invariants, role laws and exact-class dispatch, end to
+#| end with the real solver and sandboxed reproduction.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+
+my $root = temp-project('fixtures/objects');
+LEAVE remove-tree($root) if $root;
+my %v = verify-project($root, :reproduce);
+my %r = %v<results>;
+sub st($n) { %r{"Shapes::$n"} ?? %r{"Shapes::$n"}.status !! 'missing' }
+sub why($n) { %r{"Shapes::$n"} ?? %r{"Shapes::$n"}.diagnostics.map(*.message).join("\n") !! '' }
+
+# --------------------------------------------------- valid implementations ----
+is st('rect-area'), 'PROVEN', 'a method over attributes of a constructed object';
+is st('scaled-area'), 'PROVEN', 'a method constructing a new object (its constructor obligations are proved)';
+is st('square-is-rect'), 'PROVEN', 'methods across classes';
+is st('norm-nonnegative'), 'PROVEN', 'a law over every object of an exact class (attribute invariants as premises)';
+is st('moved-x'), 'PROVEN', 'accessor of a returned object';
+is st('sum-twice'), 'PROVEN', 'private methods and $.attr (a method call on self)';
+is st('norm-via-sub'), 'PROVEN', 'a subroutine using a class';
+
+# ------------------------------------------------------------ role laws ----
+is st('area-nonnegative[Shapes::Rect]'), 'PROVEN', 'role law established for a valid class (Rect)';
+is st('area-nonnegative[Shapes::Square]'), 'PROVEN', 'role law established for a valid class (Square)';
+is st('area-nonnegative[Shapes::Strip]'), 'REFUTED', 'role law rejected for an invalid class (Strip)';
+like %r<Shapes::area-nonnegative[Shapes::Strip]>.counterexample<reproduction>, /^confirmed/, '… confirmed against the implementation';
+is st('double-area[Shapes::Strip]'), 'PROVEN', 'a role method dispatches to the composing class (self.area)';
+nok %r<Shapes::area-nonnegative>:exists, 'a role law is reported per class, never as one unqualified result';
+
+# ------------------------------------------------------------- refutations ----
+is st('wrong-moved'), 'REFUTED', 'a false law about a method';
+like %r<Shapes::wrong-moved>.counterexample<reproduction>, /^confirmed/, '… confirmed (the counterexample object is constructed for real)';
+is st('bad-rect'), 'REFUTED', 'constructing an object that violates an attribute where clause fails';
+like %r<Shapes::bad-rect>.counterexample<reproduction>, /'X::TypeCheck::Assignment'/, '… with the real exception';
+
+# --------------------------------------------- outside the subset (accurately) ----
+is st('open-world'), 'UNSUPPORTED', 'a Point:D parameter may hold a subclass instance';
+like why('open-world'), /subclass .* '.WHAT === Point'/, '… explaining subclass overriding and how to state the exact class';
+is st('curried-what'), 'UNSUPPORTED', '*.WHAT === C is recognised as a mistake';
+like why('curried-what'), /'not curried'/, '… which rejects every value';
+is st('mutable'), 'UNSUPPORTED', 'mutable attributes (is rw)';
+is st('inherited'), 'UNSUPPORTED', 'inheritance';
+like why('inherited'), /inheritance/, '… with the reason';
+is st('tweaked'), 'UNSUPPORTED', 'custom construction (TWEAK)';
+is st('unknown-attr'), 'UNSUPPORTED', 'an unknown named argument (silently ignored by Raku) is rejected';
+is st('missing-required'), 'UNSUPPORTED', 'a missing required attribute (always dies)';
+like why('missing-required'), /'X::Attribute::Required'/, '… naming the exception';
+is st('any-method'), 'UNSUPPORTED', 'methods inherited from Any/Mu are not interpreted';
+
+nok %r.values.grep({ .identity.starts-with('Shapes::') && .status eq 'PROVEN' && .identity eq any(<Shapes::open-world Shapes::mutable Shapes::inherited>) }),
+    'nothing outside the subset is PROVEN';
+
+done-testing;

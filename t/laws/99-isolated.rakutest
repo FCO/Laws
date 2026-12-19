@@ -1,0 +1,53 @@
+#| Milestone 9 hardening: `laws check --isolated` runs the verifier (and so
+#| the compilation of analysed sources, which executes BEGIN-time code)
+#| under the OS sandbox.  The profile's denials are tested directly.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use JSON::Fast;
+use LawsTest;
+use Laws::Isolation;
+
+if isolation-method() ne 'sandbox-exec' {
+    plan :skip-all('--isolated is implemented with sandbox-exec (macOS); none here');
+}
+
+my $top = $?FILE.IO.parent.parent.parent;
+my $root = temp-project('fixtures/reference');
+END remove-tree($root) if $root;
+
+# the profile, applied to a probe program
+my ($cmd, $env, $tmp) = isolated-command(['-e', q:to/P/], $root, ($top,));
+    my %r;
+    %r<write-project> = (try { "{@*ARGS[0]}/evil.txt".IO.spurt('x'); True }) // False;
+    %r<write-home>    = (try { "{@*ARGS[1]}/laws-evil.txt".IO.spurt('x'); True }) // False;
+    %r<read-secret>   = (try { "{@*ARGS[1]}/.config/laws/cache-secret".IO.slurp; True }) // False;
+    %r<read-ssh>      = (try { "{@*ARGS[1]}/.ssh".IO.dir; True }) // False;
+    %r<network>       = (try { IO::Socket::INET.new(:host<1.1.1.1>, :port(80)); True }) // False;
+    %r<spawn>         = (try { run('/bin/sh', '-c', 'true').exitcode == 0 }) // False;
+    %r<write-private> = (try { "{%*ENV<TMPDIR>}x".IO.spurt('x'); True }) // False;
+    %r<read-project>  = (try { "{@*ARGS[0]}/lib/Example.rakumod".IO.slurp.chars > 0 }) // False;
+    say %r.sort.map({ "{.key}={.value ?? 1 !! 0}" }).join(' ');
+    P
+my $p = run |$cmd, $root.absolute, %*ENV<HOME>, :env($env.Hash), :cwd($tmp.Str), :out, :err;
+my %got = $p.out.slurp(:close).words.map({ .split('=') }).map({ .[0] => .[1] eq '1' });
+run 'rm', '-rf', $tmp.Str;
+nok %got<write-project>, 'sandboxed code cannot write into the project';
+nok %got<write-home>, '... nor into the home directory';
+nok %got<read-secret>, '... nor read the cache secret';
+nok %got<read-ssh>, '... nor read ~/.ssh';
+nok %got<network>, '... nor open network connections';
+nok %got<spawn>, '... nor start other programs';
+ok %got<write-private>, 'it can write its private temporary directory';
+ok %got<read-project>, 'it can read the project';
+nok $root.add('evil.txt').e, 'nothing was written';
+
+# the whole verifier under the sandbox
+my $r = run $*EXECUTABLE, '-I', $top.add('lib').absolute, $top.add('bin/laws').absolute, 'check', '--isolated',
+    "--root={$root.absolute}", '--format=json', :out, :err;
+my $out = $r.out.slurp(:close);
+my $err = $r.err.slurp(:close);
+is $r.exitcode, 0, 'laws check --isolated passes on the reference example' or diag $err.substr(0, 1500);
+my %j = (try from-json($out)) // {};
+is %j<status>, 'PASS', '... with the same result';
+is %j<summary><PROVEN>, 4, '... all four laws PROVEN inside the sandbox';
+done-testing;

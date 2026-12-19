@@ -1,0 +1,13 @@
+unit proofs Arith;
+proof sgn-abs { cases $x > 0, $x < 0, $x == 0; }
+proof tri-closed {
+    induction $n {
+        base { simplify; }
+        step { unfold &tri; }
+    }
+}
+proof nicomachus { induction $n; using &tri-closed; }
+proof has-double { witness $x div 2; }
+lemma sq-is-mul(Int:D $x) { sq($x) == $x * $x }
+proof twice-sq { have sq($x) == $x * $x; rewrite &sq-is-mul; }
+proof no-square-between { contradiction; }

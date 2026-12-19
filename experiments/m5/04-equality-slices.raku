@@ -1,0 +1,20 @@
+# Q: eqv between Seqs, slices and other operations the subset needs.
+say 'Seq eqv Seq -> ', (1,2).map(*+0) eqv (1,2).map(*+0);
+say 'Seq eqv Seq (different) -> ', (1,2).map(*+0) eqv (2,1).map(*+0);
+say 'List eqv List nested types -> ', (1,2) eqv (1,2);
+say 'True eqv 1 -> ', True eqv 1;
+say 'slice [1..*] -> ', (1,2,3)[1..*].raku, ' ', (1,2,3)[1..*].^name;
+say 'slice [5..*] -> ', (1,2,3)[5..*].raku;
+say 'slice empty [1..*] -> ', ()[1..*].raku;
+say 'skip -> ', (1,2,3).skip(1).raku;
+say 'cons ($h, |@t) -> ', (0, |(1,2)).raku, ' ', (0, |(1,2)).^name;
+say 'empty () type -> ', ().^name;
+say 'reverse.List -> ', (1,2,3).reverse.List.raku;
+say 'grep with block -> ', (1,2,3,4).grep(-> $x { $x %% 2 }).List.raku;
+say 'map with WhateverCode -> ', (1,2,3).map(* * 2).List.raku;
+say '+@xs -> ', +(1,2,3);
+say '[+] -> ', [+] (1,2,3);
+say 'sum -> ', (1,2,3).sum;
+say 'elems -> ', (1,2,3).elems;
+say 'map on Seq consumed twice -> ', (try { my $s = (1,2).map(*+1); $s.elems; $s.elems }) // "fails: {$!.^name}";
+say 'head(n) -> ', (1,2,3).head(2).List.raku;

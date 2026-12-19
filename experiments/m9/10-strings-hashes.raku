@@ -1,0 +1,23 @@
+# Experiment: which parts of Raku Str and Hash semantics agree with SMT-LIB strings.
+say "1 grapheme clustering:   ", ("e" ~ "\x[301]").chars, " (SMT str.len would say 2)";
+say "2 CRLF is one grapheme:  ", ("\r" ~ "\n").chars;
+say "3 ASCII concat chars:    ", ("ab" ~ "cd").chars;
+say "4 lt is codepoint order: ", ("B" lt "a"), " ", ("a" lt "ab"), " ", ("" lt "a");
+say "5 substr past end:       ", (try "abc".substr(4)).^name, " / ", "abc".substr(3).raku, " / ", "abc".substr(1, 10).raku;
+say "6 substr negative from:  ", (try "abc".substr(-1)).^name, " ", ("abc".substr(-1) // 'Failure');
+say "7 substr negative len:   ", (try "abc".substr(0, -1)).raku;
+say "8 starts/ends/contains:  ", "abc".starts-with(""), " ", "abc".ends-with("bc"), " ", "abc".contains("");
+say "9 Int.Str:               ", (-42).Str.raku, " ", 0.Str.raku;
+say "10 x repetition:         ", ("ab" x 3).raku, " ", ("ab" x 0).raku, " ", ("ab" x -1).raku;
+say "11 index:                ", "abc".index("c"), " ", "abc".index("z").raku;
+say "12 uc/lc ASCII:          ", "aZ1".uc, " ", "aZ1".lc;
+say "13 eq on Str vs Int:     ", ("1" eq 1);
+my %h = a => 1, b => 2;
+say "14 missing key:          ", %h<z>.raku, "  exists: ", %h<z>:exists;
+say "15 hash eqv order-free:  ", ({a=>1,b=>2} eqv {b=>2,a=>1});
+say "16 keys coerced to Str:  ", do { my %k; %k{1} = 'x'; %k{"1"}:exists };
+say "17 later pair overrides: ", {a=>1, a=>2}<a>;
+say "18 elems:                ", %h.elems, " ", {}.elems;
+say "19 delete returns value: ", do { my %d = a=>1; (%d<a>:delete, %d.elems) };
+say "20 Hash vs Map eqv:      ", ({a=>1} eqv Map.new((a=>1)));
+say "21 Int key hash:         ", (my %o{Int} = 1 => 2).keys[0].^name;

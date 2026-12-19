@@ -1,0 +1,5 @@
+unit proofs Example;
+
+proof sum-formula {
+    induction $n;
+}

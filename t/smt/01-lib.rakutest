@@ -1,0 +1,26 @@
+use Test;
+use SMT::LIB;
+
+plan 14;
+
+my $ctx = SMT::LIB::Context.new;
+my $s = parse-script(q{(declare-const x Int) (declare-fun f (Int) Int) (assert (forall ((y Int)) (> (f y) (- 3)))) (check-sat)}, :$ctx);
+is $s.commands.elems, 4, 'parsed four commands';
+is $s.commands[2].Str, '(assert (forall ((y Int)) (> (f y) (- 3))))', 'serialization is structural and deterministic';
+ok $ctx.lookup-const('x').same(SMT::LIB::IntSort), 'context tracks declarations';
+
+throws-like { parse-script(q{(declare-const x Int) (assert (+ x 1))}) }, SMT::LIB::SortError, 'assert of non-Bool rejected before submission';
+throws-like { parse-script(q{(declare-const b Bool) (assert (> b 1))}) }, SMT::LIB::SortError, 'sort mismatch detected';
+throws-like { parse-script(q{(assert (> y 1))}) }, SMT::LIB::SyntaxError, 'undeclared symbol rejected';
+throws-like { parse-script(q{(declare-fun f (Int) Int) (assert (= (f true) 1))}) }, SMT::LIB::SortError, 'function argument sort checked';
+throws-like { smt-app('ite', SMT::LIB::IntLit.new(:value(1)), 2, 3) }, SMT::LIB::SortError, 'ite condition must be Bool';
+
+is SMT::LIB::IntLit.new(:value(-5)).Str, '(- 5)', 'negative integers are (- n)';
+is SMT::LIB::RealLit.new(:value(-1/4)).Str, '(- (/ 1.0 4.0))', 'rationals';
+is SMT::LIB::StrLit.new(:value('a"b')).Str, '"a""b"', 'string literal escaping';
+throws-like { SMT::LIB::Var.new(:name('x|y'), :sort(SMT::LIB::IntSort)).Str }, SMT::LIB::SyntaxError, 'symbol with | rejected';
+
+my $ctx2 = SMT::LIB::Context.new;
+parse-script(q{(push 1) (declare-const z Int) (pop 1)}, :ctx($ctx2));
+nok $ctx2.lookup-const('z').defined, 'declarations are scoped by push/pop';
+throws-like { ?SMT::LIB::IntLit.new(:value(1)) }, SMT::LIB::BoolCoercionError, 'terms refuse Bool coercion';

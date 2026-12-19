@@ -1,0 +1,21 @@
+unit laws Rec;
+use Rec;
+law forever(UInt:D $n) { loop-forever($n) == 0 }
+law negloop(Int:D $n) { neg-loop($n) == 0 }
+law half-ok(Int:D $a) { half($a, 2) * 2 <= $a }
+law half-bad(Int:D $a, Int:D $b) { half($a, $b) * $b <= $a }
+law safe-half-ok(Int:D $a, Int:D $b where * > 0) { safe-half($a, $b) * $b <= $a }
+law to-uint-bad(Int:D $a) { to-uint($a) >= 0 }
+law add-zero(Int:D $x) { add-zero($x) == $x }
+law contradictory(Int:D $x where * > 5, Int:D $y where * < $x where * > 10) { $x == $y }
+law vac(Int:D $x where 0 < * < 0) { $x == 1 }
+law false-arith(Int:D $x) { $x + 1 == $x }
+law even-has-half(Int:D $x where * %% 2) { exists Int:D $y { $y * 2 == $x } }
+law short-circuit(Int:D $a, Int:D $b) { $b == 0 || $a div $b * $b <= $a + $b.abs }
+law short-circuit2(Int:D $a, Int:D $b) { $b == 0 || ($a div $b) * $b <= $a }
+law method-call(Int:D $x) { meth($x) >= 0 }
+law lemma-user(Int:D $x) { $x * $x >= 0 }
+lemma sq-nonneg(Int:D $x) { $x * $x >= 0 }
+law circ-a(Int:D $x) { $x == $x }
+law circ-b(Int:D $x) { $x == $x }
+law selfref(Int:D $x) { $x == $x }

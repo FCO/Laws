@@ -1,0 +1,14 @@
+unit laws Scores;
+use Laws::Types;
+use Scores;
+
+law total-matches-list(IntArray $a) { total($a) == as-list($a).sum }
+law first-default(IntArray $a where *.elems == 0, Int:D $d) { first-or($a, $d) == $d }
+law count-nonneg(IntArray $a, Int:D $m) { count-pass($a, $m) >= 0 }
+law list-same-length(IntArray $a) { as-list($a).elems == $a.elems }
+# wrong
+law total-positive(IntArray $a) { total($a) > 0 }
+# mutation is not supported
+law bump-grows(IntArray $a) { bump($a).elems > $a.elems }
+law set-first-seven(IntArray $a where *.elems > 0) { set-first($a) == 7 }
+law first-is-first(IntArray $a where *.elems > 0, Int:D $d) { first-or($a, $d) == $a[0] }

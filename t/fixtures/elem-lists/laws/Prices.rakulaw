@@ -1,0 +1,11 @@
+unit laws Prices;
+use Laws::Types;
+use Prices;
+
+law doubled-length(FatRatList $xs) { doubled($xs).elems == $xs.elems }
+law halves-length(NumList $xs) { halves($xs).elems == $xs.elems }
+law positive-shrinks(FatRatList $xs) { positive($xs).elems <= $xs.elems }
+law doubled-first(FatRatList $xs where *.elems > 0) { doubled($xs)[0] == $xs[0] * 2 }
+# wrong: halving twice is not always the original (subnormals, NaN)
+law halves-eqv(NumList $xs) { halves($xs) eqv $xs }
+law nan-list-eqv(NumList $xs) { $xs eqv $xs }

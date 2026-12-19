@@ -1,0 +1,48 @@
+# Roadmap
+
+Milestones are worked in order. Advanced features do not delay the
+foundation. Current state: [STATUS.md](STATUS.md).
+
+| # | milestone | state |
+|---|---|---|
+| 0 | Technical feasibility | done |
+| 1 | Independent SMT infrastructure | done (z3 and cvc5 adapters) |
+| 2 | Minimal formal verifier | done |
+| 3 | Theorem infrastructure | done |
+| 4 | Assisted proofs | done |
+| 5 | Collections and higher-order reasoning | done |
+| 6 | Ecosystem integration | done |
+| 7 | Object-oriented verification | done |
+| 8 | Independent verification evidence | done, including `proof-checked` (Ethos 0.3.0 on cvc5 CPC proofs) |
+| 9 | Advanced verification | done for the items below; the rest investigated with decisions recorded |
+
+## M9 items
+
+| Item | State |
+|---|---|
+| Controlled mutable state | done: SSA over statement-level reassignment (D-024) |
+| Loop invariants | done for accumulating `for` loops: proved accumulator-generalization lemmas and bound invariants (D-025, D-027). Other invariants: not inferred, no annotation language |
+| Termination measures | integer parameters, list `.elems`, and lexicographic pairs of them (automatic; D-028) |
+| More numeric theories | `Int ** literal`; FatRat (SMT Real, 0.4.0); Num as IEEE binary64 (SMT Float64, 0.5.0, D-034); `Nat`. Rat: rejected by design (degrades to Num, §08) |
+| More collection semantics | `fold`; lists of Int, Bool, FatRat, Num; read-only `IntArray`/`BoolArray` (D-034). Hashes: not modelled (Str keys need a string theory; mutable containers) |
+| Better theorem selection | relevance through reachable definitions; tiers (no facts, e-graph, each fact alone, all, all but one) (D-033) |
+| Advanced automation | accumulator generalization; automatic structural and natural-number induction; structured induction (`base`/`step`); `by-contradiction` |
+| Programmatic agent integration | `Laws::API`, docs/agents.md |
+| NativeCall Z3 | done, opt-in: `--backend=z3-native` (D-035); the process stays the default |
+| E-graphs | done: `Laws::EGraph` chooses ground instances of equational facts; the solver proves from them (D-033) |
+| Lean feasibility | investigated; not implemented without a Lean toolchain (§06) |
+| Concurrency | **not supported**: no formal semantics. Having a solver backend is not a reason to claim it |
+
+## Next steps
+
+1. **Hostile-code result integrity.** `--isolated` (done) protects the
+   host. Making results trustworthy for hostile code would need analysis
+   in a separate sandboxed process *and* a validated IR exchange format,
+   and even then the analysis output is only as good as the sandboxed
+   process.
+2. Invariants for folds beyond bounds and homomorphisms (the law's own
+   property as the invariant), and `decreases` guidance in proofs.
+
+Not planned (spec §27): a Lisp interpreter, a new language, a replacement
+compiler or solver, an IDE, a hosted service, unrestricted theorem
+admission.

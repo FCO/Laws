@@ -1,0 +1,21 @@
+#| Lists of FatRat and Num elements (Laws::Types::FatRatList / NumList).
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+use Laws::Types;
+
+ok is-num-list((1e0, NaN)), 'NumList accepts Nums, NaN included';
+nok is-num-list((1e0, 1)), '... not an Int element';
+ok is-fatrat-list((FatRat.new(1, 2),)), 'FatRatList accepts FatRats';
+nok is-fatrat-list((1/2,)), '... not a Rat';
+
+my $root = temp-project('fixtures/elem-lists');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+is %r{"Prices::$_"}.status, 'PROVEN', $_ for <doubled-length halves-length positive-shrinks doubled-first nan-list-eqv>;
+is %r<Prices::halves-eqv>.status, 'REFUTED', 'a false law over NumList is refuted';
+ok %r<Prices::halves-eqv>.counterexample<reproduction>.contains('confirmed'), '... and reproduced';
+done-testing;

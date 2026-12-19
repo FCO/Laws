@@ -1,0 +1,35 @@
+# Example GitHub Actions workflow: verify a Raku distribution's laws.
+# Copy to .github/workflows/laws.yml in your project.
+#
+# The job fails unless every law and lemma is PROVEN (strict policy), and
+# the versioned JSON report (schema laws-report/1) is kept as an artifact.
+# The protection key is NOT given to the job: CI compares the protected
+# manifest with the reviewed copy instead of re-protecting (see SECURITY.md).
+name: laws
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Raku/setup-raku@v1
+        with:
+          raku-version: 'latest'
+      - name: Install Z3
+        run: sudo apt-get update && sudo apt-get install -y z3 bubblewrap
+      - name: Install dependencies (including law libraries they publish)
+        run: zef install --/test --deps-only .
+      - name: Install Laws
+        run: zef install --/test Laws
+      - name: Verify
+        env:
+          LAWS_CACHE_SECRET: ${{ github.run_id }}   # a fresh cache secret: nothing cached is trusted across runs
+        run: laws check --format json > laws-report.json; status=$?; laws check --no-cache --format human || true; exit $status
+      - name: Protected laws unchanged
+        if: hashFiles('laws.lock') != ''
+        run: git diff --exit-code origin/${{ github.base_ref || 'main' }} -- laws.lock
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: laws-report
+          path: laws-report.json

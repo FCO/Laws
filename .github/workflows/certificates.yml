@@ -1,0 +1,62 @@
+# Certify the standard library (Laws::Core::*), validate the certificates
+# independently, and commit them (certs/ and the installed copies in
+# resources/certs/, listed in META6.json) so that they ship with Laws.
+name: certificates
+
+on:
+  push:
+    branches: [main]
+    paths: ['lib/**', 'resources/laws/**', 'bin/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: certificates
+  cancel-in-progress: true
+
+jobs:
+  certify:
+    # macOS: sandbox-exec is the tested isolation backend (bwrap is untested)
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LAWS_ETHOS: ${{ github.workspace }}/../tools/ethos
+      LAWS_CPC: ${{ github.workspace }}/../tools/cpc/Cpc.eo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Raku/setup-raku@v1
+      - name: Solvers and proof checker (versions pinned together)
+        run: |
+          T=${{ github.workspace }}/../tools; mkdir -p $T/dl
+          brew install z3
+          # cvc5 1.5.0, Ethos 0.3.0 (the commit cvc5 1.5.0 pins), and the CPC
+          # signature from the cvc5 1.5.0 sources
+          gh release download cvc5-1.5.0 -R cvc5/cvc5 -p cvc5-macOS-arm64-static.zip -D $T/dl
+          unzip -q $T/dl/cvc5-macOS-arm64-static.zip -d $T/dl
+          cp $T/dl/cvc5-macOS-arm64-static/bin/cvc5 $T/cvc5
+          gh release download ethos-0.3.0 -R cvc5/ethos -p ethos-macOS-arm64.zip -D $T/dl
+          unzip -q $T/dl/ethos-macOS-arm64.zip -d $T/dl/ethos
+          cp "$(find $T/dl/ethos -name ethos -type f | head -1)" $T/ethos
+          chmod +x $T/cvc5 $T/ethos
+          curl -sL https://github.com/cvc5/cvc5/archive/refs/tags/cvc5-1.5.0.tar.gz | tar xz -C $T/dl
+          cp -R $T/dl/cvc5-cvc5-1.5.0/proofs/eo/cpc $T/cpc
+          echo "$T" >> $GITHUB_PATH
+      - name: Versions
+        run: z3 --version && cvc5 --version | head -1 && $LAWS_ETHOS --version
+      - run: zef install --deps-only --/test .
+      - name: Certify
+        run: raku -Ilib bin/laws certify
+      - name: Validate independently
+        run: raku -Ilib bin/laws verify
+      - name: Package into resources/certs and META6.json
+        run: raku tools/package-certs.raku
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add certs resources/certs META6.json
+          if git diff --cached --quiet; then echo 'certificates unchanged'; exit 0; fi
+          git commit -m 'Update certificates of the standard library'
+          git push

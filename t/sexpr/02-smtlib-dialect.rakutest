@@ -1,0 +1,19 @@
+use Test;
+use SExpression;
+use SMT::LIB;
+
+plan 10;
+my $d = SMT::LIB::DIALECT;
+
+my $s = parse-sexpr(q{"say ""hi"" \n"}, :dialect($d));
+is $s.value, 'say "hi" \n', 'SMT-LIB strings: "" escapes a quote, backslash is literal';
+is serialize-sexpr($s, :dialect($d)), q{"say ""hi"" \n"}, 'SMT-LIB string serialization';
+is parse-sexpr('#xff', :dialect($d)).value, 255, 'hex literal';
+is serialize-sexpr(parse-sexpr('#x0f', :dialect($d)), :dialect($d)), '#x0f', 'hex width preserved';
+is parse-sexpr('#b101', :dialect($d)).value, 5, 'binary literal';
+throws-like { parse-sexpr('007', :dialect($d)) }, SExpression::ParseError, 'no leading zeros in SMT-LIB numerals';
+isa-ok parse-sexpr('-3', :dialect($d)), SExpression::Symbol, '-3 is a symbol in SMT-LIB, not a numeral';
+throws-like { parse-sexpr('#xff') }, SExpression::ParseError, 'generic dialect rejects #x';
+is serialize-sexpr(SExpression::Symbol.new(:name('has space')), :dialect($d)), '|has space|', 'non-simple symbols are quoted';
+throws-like { serialize-sexpr(SExpression::Symbol.new(:name('a|b')), :dialect($d)) }, SExpression::SerializeError,
+    'unrepresentable symbol is an error, not silently emitted';

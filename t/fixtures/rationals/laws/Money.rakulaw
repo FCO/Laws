@@ -1,0 +1,14 @@
+unit laws Money;
+use Money;
+
+law average-between(FatRat:D $a, FatRat:D $b where $a <= *) { $a <= average($a, $b) <= $b }
+law shares-add-up(FatRat:D $t, Int:D $n where * > 0) { share($t, $n) * $n == $t }
+law thirds(Int:D $x) { third($x) * 3 == $x.FatRat }
+law scale-distributes(FatRat:D $x, FatRat:D $y, FatRat:D $k) { scale($x + $y, $k) == scale($x, $k) + scale($y, $k) }
+law floor-below(FatRat:D $x) { whole($x) <= $x && $x < whole($x) + 1 }
+# wrong: the average is not the first value
+law average-is-first(FatRat:D $a, FatRat:D $b) { average($a, $b) == $a }
+law wrong-third(Int:D $x) { third($x) * 3 == $x + 1 }
+# ratio may divide by zero: not failure-free, and zero denominators are not modelled
+law ratio-inverse(FatRat:D $a, FatRat:D $b) { ratio($a, $b) * $b == $a }
+law int-division(Int:D $x) { halve-rat($x) <= $x }

@@ -1,0 +1,22 @@
+unit laws Accumulate;
+use Laws::Types;
+use Accumulate;
+
+law horner-correct(Int:D $x) { horner($x) == 3 * $x * $x + 2 * $x + 1 }
+
+law loop-is-sum(IntList $xs) { sum-of($xs) == $xs.sum }
+
+law count-even-bounded(IntList $xs) { count-even($xs) <= $xs.elems }
+
+law all-small-head(Int:D $x, IntList $xs, Int:D $limit) {
+    all-small(($x, |$xs), $limit) ?? $x < $limit !! True
+}
+
+law squares-nonnegative(IntList $xs) { sum-of-squares($xs) >= 0 }
+
+# A running max is not a sum-like accumulator: it is proved through a bound
+# invariant the engine proves first (a >= 0 => fold(ys, a) >= 0).
+law running-max-nonneg(IntList $xs) { running-max($xs) >= 0 }
+
+# Wrong: refuted with a counterexample, reproduced against the real loop.
+law count-even-is-half(IntList $xs) { 2 * count-even($xs) == $xs.elems }

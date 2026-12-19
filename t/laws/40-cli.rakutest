@@ -1,0 +1,80 @@
+#| The `laws` command line (run as a real subprocess, real Z3).
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use JSON::Fast;
+use LawsTest;
+
+my $bin = $?FILE.IO.parent.parent.parent.add('bin/laws').absolute;
+my $lib = $?FILE.IO.parent.parent.parent.add('lib').absolute;
+
+sub laws(IO::Path $root, *@args) {
+    my %env = %*ENV;
+    %env<LAWS_CACHE_SECRET> = 'cli-test';
+    my $p = run($*EXECUTABLE.absolute, "-I$lib", $bin, |@args, "--root={$root.absolute}", :out, :err, :%env);
+    my $out = $p.out.slurp(:close);
+    my $err = $p.err.slurp(:close);
+    %( :$out, :$err, code => $p.exitcode )
+}
+
+my $root = temp-project('fixtures/reference');
+END remove-tree($root) if $root;
+
+my %r = laws($root, 'check');
+diag %r<err> if %r<code>;
+is %r<code>, 0, 'check exits 0 when every law is PROVEN';
+like %r<out>, /'PROVEN' \s+ 'Example::double-is-correct' \s+ 'automatic'/, 'human report';
+like %r<out>, /'4 laws established.' \s+ '0 unresolved.'/, 'summary';
+like %r<out>, /'Result: PASS'/, 'result line';
+
+%r = laws($root, 'check', '--format=json');
+my %j = from-json(%r<out>);
+is %j<schema>, 'laws-report/1', 'versioned JSON schema';
+is %j<status>, 'PASS', 'JSON status';
+is %j<summary><PROVEN>, 4, 'JSON summary';
+ok %j<results>.all<trust> eq 'solver', 'trust level per result';
+ok %j<backend><identity>.contains('z3'), 'solver identity reported';
+ok %j<results>.first(*<identity> eq 'Example::sum-formula')<dependencies><definitions>.grep('Example::sum-to'),
+    'dependencies reported';
+
+%r = laws($root, 'check', 'Example', '--law=double-is-even');
+is %r<code>, 0, 'check a single law';
+like %r<out>, /'double-is-even'/, 'selected law reported';
+unlike %r<out>, /'sum-formula'/, 'others not reported';
+
+%r = laws($root, 'list');
+is %r<out>.lines.elems, 4, 'list shows four laws';
+%r = laws($root, 'search', 'div');
+like %r<out>, /'sum-formula'/, 'search by statement text';
+%r = laws($root, 'explain', 'sum-formula');
+like %r<out>, /'induction-step'/, 'explain shows obligations';
+like %r<out>, /'termination'/, 'explain shows the termination obligation';
+%r = laws($root, 'graph', 'sum-formula');
+like %r<out>, /'def Example::sum-to (recursive)'/, 'graph shows definitions';
+%r = laws($root, 'dump-ir', 'sum-formula');
+like %r<out>, /'(defrec |Example::sum-to|'/, 'dump-ir shows the definition IR';
+%r = laws($root, 'dump-smt', 'double-is-correct');
+like %r<out>, /'(check-sat)'/, 'dump-smt shows the SMT-LIB query';
+like %r<out>, /'(assert'/, 'with assertions';
+
+%r = laws($root, 'cache', 'clear');
+like %r<out>, /'removed ' \d+ ' cached'/, 'cache clear';
+
+# a failing project
+my $lf = $root.add('lib/Example.rakumod');
+$lf.spurt($lf.slurp.subst('$x + $x', '$x + $x + 1'));
+%r = laws($root, 'check', '--no-reproduce');
+is %r<code>, 1, 'check exits 1 when a law is not PROVEN';
+like %r<out>, /'REFUTED' .* 'counterexample: $x = '/, 'counterexample shown';
+like %r<out>, /'Result: FAIL'/, 'result FAIL';
+
+# no laws at all is not success
+my $empty = $*TMPDIR.add("laws-test-empty-{$*PID}");
+$empty.add('lib').mkdir;
+$empty.add('lib/E.rakumod').spurt("unit module E;\nsub f(Int:D \$x) is export \{ \$x \}\n");
+%r = laws($empty, 'check');
+isnt %r<code>, 0, 'a project without laws does not pass';
+like %r<out>, /'No laws were found'/, 'and says why';
+remove-tree($empty) if $empty.absolute.contains('laws-test-');
+run 'rm', '-rf', $empty.absolute;
+
+done-testing;

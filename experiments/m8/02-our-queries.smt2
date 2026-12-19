@@ -1,0 +1,11 @@
+; a typical Laws query: list datatype, recursive definition, unfolding, negated goal
+(set-option :produce-proofs true)
+(set-logic ALL)
+(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))
+(define-fun-rec List.Int.elems ((a List.Int)) Int (ite ((_ is List.Int.nil) a) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))
+(declare-const h Int)
+(declare-const t List.Int)
+(assert (>= (List.Int.elems t) 0))
+(assert (not (>= (List.Int.elems (List.Int.cons h t)) 1)))
+(check-sat)
+(get-proof)

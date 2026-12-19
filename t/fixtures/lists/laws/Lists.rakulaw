@@ -1,0 +1,36 @@
+unit laws Lists;
+use Lists;
+use Laws::Types;
+use Laws::Core::List;
+
+law total-is-sum(IntList $xs) {
+    total($xs) == $xs.sum
+}
+
+law palindrome-reverses(IntList $xs) {
+    palindrome($xs).reverse.List eqv palindrome($xs)
+}
+
+law palindrome-length(IntList $xs) {
+    palindrome($xs).elems == 2 * $xs.elems
+}
+
+law increment-length(IntList $xs, Int:D $k) {
+    increment-all($xs, $k).elems == $xs.elems
+}
+
+law increment-sum(IntList $xs, Int:D $k) {
+    increment-all($xs, $k).sum == $xs.sum + $k * $xs.elems
+}
+
+law positives-positive(IntList $xs) {
+    positives($xs).elems <= $xs.elems
+}
+
+law wrong-reverse(IntList $xs) {
+    $xs.reverse.List eqv $xs
+}
+
+law seq-is-not-list(IntList $xs) {
+    $xs.reverse eqv $xs.reverse.List
+}

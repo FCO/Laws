@@ -1,0 +1,37 @@
+#| Milestone 9: equality saturation (e-graphs).  The e-graph only chooses
+#| ground instances of proved equations; the solver still proves the goal
+#| from them, so the e-graph is outside the trusted computing base.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::IR;
+use Laws::Semantics;
+use Laws::EGraph;
+use Laws::CLI;
+
+# the e-graph alone
+my $L = ListT(Laws::IR::IntT);
+my ($a, $b, $xs, $ys) = <a b xs ys>.map({ Laws::IR::Var.new(:name($_), :type($L)) });
+sub app($x, $y) { ir-prim(list-op('append', Laws::IR::IntT), $L, $x, $y) }
+sub rv($x) { ir-prim(list-op('reverse', Laws::IR::IntT), $L, $x) }
+my @rules = |rules-of('ra', Laws::IR::ForAll.new(:vars($xs, $ys), :body(p-holds(ir-eq(rv(app($xs, $ys)), app(rv($ys), rv($xs))))))),
+            |rules-of('rr', Laws::IR::ForAll.new(:vars($xs,), :body(p-holds(ir-eq(rv(rv($xs)), $xs)))));
+is @rules.elems, 3, 'rules in both usable directions (x == rev(rev(x)) would bind nothing new: dropped)';
+my %i = saturate(rv(app(rv($a), rv($b))), app($b, $a), @rules) // %();
+ok %i<ra> && %i<rr>, 'rev(rev a ++ rev b) == b ++ a is joined with instances of both rules';
+nok saturate(rv($a), $a, @rules).defined, 'rev a == a is not joined (it is false)';
+nok saturate(app($a, $b), app($b, $a), @rules).defined, 'a ++ b == b ++ a is not joined (false)';
+
+# in the engine: equational consequences of Laws::Core::List
+my $root = temp-project('fixtures/egraph');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+for <rev-cat3 rev-rev-cat rev-cat-rev cat4> -> $l {
+    my $t = %r{"Seqs::$l"};
+    is $t.status, 'PROVEN', "Seqs::$l";
+    ok $t.outcomes.first({ 'egraph' ∈ .strategies }), "... by e-graph instances";
+}
+ok %r<Seqs::rev-cat-rev>.theorems.grep(*.starts-with('Laws::Core::List::')), 'the instantiated theorems are recorded as dependencies';
+done-testing;

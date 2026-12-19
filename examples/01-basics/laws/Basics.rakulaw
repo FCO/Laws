@@ -1,0 +1,18 @@
+unit laws Basics;
+use Basics;
+
+# Level 1: one-line laws, proved automatically.
+
+law double-is-addition(Int:D $x) { double($x) == $x + $x }
+
+law double-is-even(Int:D $x) { is-even(double($x)) }
+
+law square-nonnegative(Int:D $x) { square($x) >= 0 }
+
+law average-between(Int:D $a, Int:D $b where $a <= *) {
+    $a <= average-floor($a, $b) <= $b
+}
+
+law even-plus-even(Int:D $x, Int:D $y) {
+    is-even($x) && is-even($y) ?? is-even($x + $y) !! True
+}

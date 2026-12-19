@@ -1,0 +1,55 @@
+use Test;
+use SMT;
+use SMT::Solver::Z3;
+
+plan 11;
+my $fake = $*PROGRAM.parent.parent.add('lib/fake-solver').absolute;
+
+sub fake(Str $mode) {
+    %*ENV<FAKE_SOLVER_MODE> = $mode;
+    SMT::Solver.new(:backend<z3>, :path($fake), :grace(0.5))
+}
+
+{
+    my $s = fake('fragment');
+    is $s.check, UNSAT, 'response split across reads (un|s|at) is reassembled';
+    $s.close;
+}
+{
+    my $s = fake('fragment');
+    $s.int('x');
+    $s.check;   # 'unsat' from fake; force a model read through the backend
+    my $r = $s.backend.send(SMT::LIB::GetModel.new);
+    is $r.response.payload.raku-value('x'), -7, 'fragmented multi-line model parsed';
+    $s.close;
+}
+{
+    my $s = fake('hang');
+    my $t0 = now;
+    is $s.check(:timeout(0.2)), TIMEOUT, 'unresponsive solver: hard timeout';
+    ok now - $t0 < 5, 'hard timeout is enforced promptly';
+    nok $s.alive, 'session discarded after hard timeout';
+    throws-like { $s.int('y') }, SMT::Solver::CommandError, 'discarded session is not reused';
+}
+{
+    my $s = fake('die');
+    is $s.check, PROCESS-FAILURE, 'solver crash reported as PROCESS-FAILURE';
+}
+{
+    my $s = fake('garbage');
+    my $st = $s.check;
+    ok $st ~~ ERROR | PROCESS-FAILURE, "malformed output is an error ($st)";
+}
+{
+    my $s = fake('desync');
+    is $s.check, ERROR, 'unexpected response to check-sat is an error, never a result';
+}
+{
+    my $s = fake('hang');
+    my $p = start { $s.check(:timeout(60)) };
+    sleep 0.3;
+    $s.cancel;
+    is (await $p), CANCELLED, 'cancellation reported as CANCELLED';
+    nok $s.alive, 'cancelled session discarded';
+}
+%*ENV<FAKE_SOLVER_MODE>:delete;

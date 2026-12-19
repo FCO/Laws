@@ -1,0 +1,19 @@
+unit laws Series;
+use Series;
+
+# Level 3: recursive definitions.  The verifier first establishes that each
+# recursive routine terminates and never fails (a decreasing measure), then
+# proves the laws by induction — automatically, or guided by Series.rakuproof.
+
+law triangle-closed(UInt:D $n) is export { 2 * triangle($n) == $n * ($n + 1) }
+
+law odd-sum-square(UInt:D $n) is export { odd-sum($n) == $n * $n }
+
+law pow2-positive(UInt:D $n) is export { pow2($n) >= 1 }
+
+law pow2-exceeds(UInt:D $n) { pow2($n) > $n }
+
+# count-down clamps at zero: for negative arguments it stops at once, and
+# for natural numbers it counts down (induction on a UInt parameter).
+law count-down-negative(Int:D $n where * <= 0) { count-down($n) == 0 }
+law count-down-natural(UInt:D $n) { count-down($n) == $n }

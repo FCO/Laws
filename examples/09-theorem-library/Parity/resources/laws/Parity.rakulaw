@@ -1,0 +1,8 @@
+unit laws Parity;
+use Parity;
+
+# Exported laws: other distributions may rely on them once they are
+# established (each importer re-checks them against the installed code).
+law twice-even(Int:D $x) is export { is-even(twice($x)) }
+law sum-of-evens(Int:D $x, Int:D $y) is export { is-even($x) && is-even($y) ?? is-even($x + $y) !! True }
+law tri-closed(UInt:D $n) is export { 2 * tri($n) == $n * ($n + 1) }

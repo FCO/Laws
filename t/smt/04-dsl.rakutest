@@ -1,0 +1,39 @@
+use Test;
+use SMT::Connectives;
+use SMT;
+
+plan 9;
+my $solver = SMT::Solver.new(:backend<z3>);
+
+my $script = smt {
+    (declare-const x Int)
+    (assert (< (+ x x) (* 2 x)))
+    (check-sat)
+};
+isa-ok $script, SMT::LIB::Script, 'smt { } produces a structured script, not a string';
+is $script.commands.elems, 3, 'three commands';
+$solver.scope: { is $solver.eval($script)[0], UNSAT, 'x + x < 2x is UNSAT' };
+
+my Int $minimum = 10;
+my Int $maximum = 20;
+my @r = $solver.eval: smt {
+    (declare-const y Int)
+    (assert (>= y {$minimum}))      ; braces } in comments are fine
+    (assert (<= y {$maximum}))
+    (check-sat)
+    (get-model)
+};
+is @r[0], SAT, 'interpolated bounds SAT';
+ok $minimum <= @r[1].raku-value('y') <= $maximum, 'model respects interpolated bounds';
+
+# Injection: an interpolated string is a string literal, never commands.
+my $evil = 'x) (assert false) (check-sat';
+my $inj = smt { (declare-const s String) (assert (= s {$evil})) (check-sat) };
+is $inj.commands.elems, 3, 'interpolation cannot add commands';
+is $solver.eval($inj)[0], SAT, 'injected text has no effect (still SAT)';
+throws-like { smt { (assert {Proc.new}) } }, SMT::LIB::SortError, 'non-data values cannot be interpolated';
+
+my $z = $solver.int('z');
+$solver.assert: $z > 1 ∧ ¬($z > 5) ∧ ($z == 3 ⇒ $z == 4);
+is $solver.check, SAT, 'Unicode connectives build terms';
+$solver.close;

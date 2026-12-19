@@ -1,0 +1,5 @@
+{
+  "name": "App", "version": "0.0.1", "auth": "zef:app-author", "perl": "6.d",
+  "provides": { "App": "lib/App.rakumod" },
+  "depends": [ "Geo", "Tri" ]
+}

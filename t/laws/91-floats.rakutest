@@ -1,0 +1,35 @@
+#| Milestone 9: Num as IEEE 754 binary64 (SMT FloatingPoint, RNE).  NaN,
+#| +-Inf, -0e0 and overflow are part of the semantics; division by zero is
+#| a confirmed failure; Rat literals are still rejected.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use JSON::Fast;
+use LawsTest;
+use Laws::CLI;
+use Laws::Report;
+
+my $root = temp-project('fixtures/floats');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my @res = $s.check;
+my %r = @res.map({ .identity => $_ }).Hash;
+sub st($id) { %r{$id} ?? %r{$id}.status !! 'missing' }
+sub rep($id) { (%r{$id}.counterexample // {})<reproduction> // '' }
+
+is st('Float::add-commutes'), 'PROVEN', 'IEEE addition commutes (or is NaN)';
+is st('Float::clamp-in-range'), 'PROVEN', 'clamp of a non-NaN stays in [0, 1]';
+is st('Float::hypot-nonneg'), 'PROVEN', 'x*x + y*y >= 0 for non-NaN inputs (including Inf)';
+is st('Float::nan-not-equal'), 'PROVEN', 'NaN != NaN';
+is st('Float::scale-by-one'), 'PROVEN', 'promotion of Int 1 and multiplication';
+is st('Float::add-associative'), 'REFUTED', 'floating-point addition is not associative';
+ok rep('Float::add-associative').contains('confirmed'), '... confirmed by running Raku';
+is st('Float::reflexive'), 'REFUTED', '== is not reflexive (NaN)';
+is st('Float::mid-between'), 'REFUTED', 'the midpoint formula fails at the extremes';
+is st('Float::inverse-nonzero'), 'REFUTED', '1/Inf is 0e0, not > 0';
+is st('Float::inverse-total'), 'REFUTED', '1e0/0e0 fails';
+like rep('Float::inverse-total'), /'DivideByZero'/, '... with X::Numeric::DivideByZero, reproduced';
+my %j = from-json(json-report(@res, (), {}));
+my $cx = %j<results>.first(*.<identity> eq 'Float::reflexive')<counterexample><values>;
+is $cx<x>, 'NaN', 'NaN is reported as "NaN" in JSON (not an invalid number)';
+done-testing;

@@ -1,0 +1,16 @@
+unit laws Loop;
+use Laws::Types;
+use Loop;
+
+law total-is-sum(IntList $xs) is export { total($xs) == $xs.sum }
+law count-bounded(IntList $xs) is export { count-pos($xs) <= $xs.elems }
+law buggy(IntList $xs) is export { buggy-total($xs) == $xs.sum }
+law item(IntList $xs) is export { item-loop($xs) == $xs.elems }
+law all-pos-cons(Int:D $x, IntList $xs) is export { all-pos(($x, |$xs)) ?? $x > 0 !! True }
+law above-bounded(IntList $xs, Int:D $t) is export { count-above2($xs, $t) <= $xs.elems }
+law above-stmt-if(IntList $xs, Int:D $t) is export { count-above($xs, $t) <= $xs.elems }
+law hyper(IntList $xs) is export { hyper-sum($xs) == $xs.sum }
+law clamp-nonneg(IntList $xs) is export { clamp-all($xs) >= 0 }
+law wrong-clamp(IntList $xs) is export { clamp-all($xs) == 0 }
+law modified(Int:D $x) is export { modified-result($x) == $x + 1 }
+law law-modifier(Int:D $x) is export { $x == 1 if $x > 0 }

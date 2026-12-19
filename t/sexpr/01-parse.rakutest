@@ -1,0 +1,49 @@
+use Test;
+use SExpression;
+
+plan 23;
+
+my @e = parse-sexprs(q{(a (b "c\"d") :kw 12 -3 1.5) ; comment
+ |q s| foo});
+is @e.elems, 3, 'three top-level expressions';
+isa-ok @e[0], SExpression::List, 'list';
+isa-ok @e[0].items[1].items[1], SExpression::String, 'string';
+is @e[0].items[1].items[1].value, 'c"d', 'backslash escape in generic dialect';
+isa-ok @e[0].items[2], SExpression::Keyword, 'keyword';
+is @e[0].items[3].value, 12, 'integer';
+is @e[0].items[4].value, -3, 'negative integer (generic dialect)';
+isa-ok @e[0].items[5], SExpression::Decimal, 'decimal';
+ok @e[1].quoted && @e[1].name eq 'q s', 'quoted symbol';
+
+# positions
+is @e[0].position.line, 1, 'line of first expr';
+is @e[1].position.line, 2, 'line of second expr';
+is @e[1].position.column, 2, 'column of second expr';
+
+# round trip parse -> serialize -> parse
+for q{(a (b (c d)) "x\ny" :k 0 |odd sym|)}, q{((()))}, q{(define-fun f ((x Int)) Int (+ x 1))} -> $src {
+    my $n = parse-sexpr($src);
+    ok parse-sexpr(serialize-sexpr($n)).same($n), "round trip: $src";
+}
+
+# structured errors
+throws-like { parse-sexprs('(a (b)') }, SExpression::ParseError, kind => 'unterminated-list', 'unterminated list';
+throws-like { parse-sexprs('a)') }, SExpression::ParseError, kind => 'unexpected-close', 'unexpected close';
+throws-like { parse-sexprs('"abc') }, SExpression::ParseError, kind => 'unterminated-string', 'unterminated string';
+throws-like { parse-sexprs(Q{"\q"}) }, SExpression::ParseError, kind => 'invalid-escape', 'invalid escape';
+throws-like { parse-sexpr('a b') }, SExpression::ParseError, kind => 'arity', 'parse-sexpr wants one';
+
+# incremental parsing: fragmented input, one char at a time
+{
+    my $src = "(model\n  (define-fun x () Int 10)\n)\nsat\nunsat\n(error \"bad \\\"thing\\\"\")\n";
+    my $p = SExpression::Parser.new;
+    my @got;
+    @got.append: |$p.feed($_) for $src.comb;
+    @got.append: |$p.finish;
+    is @got.elems, 4, 'char-by-char feeding yields all expressions';
+    is @got.map(*.gist).join('|'), parse-sexprs($src).map(*.gist).join('|'), 'same result as whole-string parse';
+}
+{
+    my $p = SExpression::Parser.new;
+    is $p.feed('sa').elems, 0, 'trailing atom is not reported before a delimiter';
+}

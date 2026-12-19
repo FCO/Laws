@@ -1,0 +1,3 @@
+unit laws NoImport;
+use Sums;
+law nicomachus(UInt:D $n) { cubes($n) == tri($n) * tri($n) }

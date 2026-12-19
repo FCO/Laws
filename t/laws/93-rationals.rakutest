@@ -1,0 +1,32 @@
+#| Milestone 9: exact rationals (FatRat as SMT Real).  Rat is rejected (it
+#| degrades to Num); zero denominators are unmodelled, never "confirmed".
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use JSON::Fast;
+use LawsTest;
+use Laws::CLI;
+use Laws::Report;
+
+my $root = temp-project('fixtures/rationals');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my @res = $s.check;
+my %r = @res.map({ .identity => $_ }).Hash;
+sub st($id) { %r{$id} ?? %r{$id}.status !! 'missing' }
+
+is st('Money::average-between'), 'PROVEN', 'the average of two FatRats lies between them';
+is st('Money::shares-add-up'), 'PROVEN', 'share(t, n) * n == t exactly';
+is st('Money::thirds'), 'PROVEN', 'FatRat.new(x, 3) * 3 == x.FatRat';
+is st('Money::scale-distributes'), 'PROVEN', 'multiplication distributes (nonlinear real arithmetic)';
+is st('Money::floor-below'), 'PROVEN', '.floor';
+is st('Money::average-is-first'), 'REFUTED', 'a false law is refuted';
+ok %r<Money::average-is-first>.counterexample<reproduction>.contains('confirmed'), '... reproduced with FatRat.new(...) arguments';
+my %j = from-json(json-report(@res, (), {}));
+my $cx = %j<results>.first(*.<identity> eq 'Money::average-is-first')<counterexample><values>;
+ok $cx.values.grep({ $_ ~~ Str && .contains('/') || $_ ~~ Int }).elems == $cx.elems, 'JSON values are exact ("n/d"), not floats' or diag $cx.raku;
+is st('Money::wrong-third'), 'REFUTED', 'a false law over Int -> FatRat is refuted';
+is st('Money::ratio-inverse'), 'UNKNOWN', 'division by a possibly-zero FatRat: unmodelled, neither PROVEN nor REFUTED';
+is st('Money::int-division'), 'UNSUPPORTED', 'Int / Int (a Rat) is not modelled';
+like %r<Money::int-division>.diagnostics.map(*.message).join, /'degrades to Num'/, '... with the reason';
+done-testing;

@@ -1,0 +1,29 @@
+unit laws Ranges;
+use Ranges;
+
+# Level 2: branches, premises (where clauses), refined types (UInt) and
+# failure-freedom (division is only reached with a non-zero divisor).
+
+law clamp-in-range(Int:D $x, Int:D $lo, Int:D $hi where $lo <= *) {
+    $lo <= clamp($x, $lo, $hi) <= $hi
+}
+
+law clamp-identity(Int:D $x, Int:D $lo, Int:D $hi where $lo <= * where * >= $x) {
+    $x >= $lo ?? clamp($x, $lo, $hi) == $x !! True
+}
+
+law clamp-idempotent(Int:D $x, Int:D $lo, Int:D $hi where $lo <= *) {
+    clamp(clamp($x, $lo, $hi), $lo, $hi) == clamp($x, $lo, $hi)
+}
+
+law sign-times-abs(Int:D $x) { sign($x) * abs($x) == $x }
+
+law distance-symmetric(Int:D $a, Int:D $b) { distance($a, $b) == distance($b, $a) }
+
+law triangle-inequality(Int:D $a, Int:D $b, Int:D $c) {
+    distance($a, $c) <= distance($a, $b) + distance($b, $c)
+}
+
+law safe-div-bounded(Int:D $a where * >= 0, Int:D $b where * > 0) {
+    safe-div($a, $b) <= $a
+}

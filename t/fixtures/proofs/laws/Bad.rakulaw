@@ -1,0 +1,6 @@
+unit laws Bad;
+use Arith;
+law wrong-witness(Int:D $x where * %% 2) { exists Int:D $y { twice($y) == $x } }
+law partial-cases(Int:D $x) { sgn($x) * abs($x) == $x }
+law nico-unguided(UInt:D $n) { cube-sum($n) == tri($n) * tri($n) }
+law ind-bad-var(Int:D $x) { sq($x) >= 0 }

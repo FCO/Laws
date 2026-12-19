@@ -1,0 +1,35 @@
+unit laws Laws::Core::Int;
+
+# Laws about CORE integer operations, verified against the semantic
+# foundation (floor division, sign-of-divisor modulo, divisibility).
+# They document Raku's integer semantics and serve as reusable facts.
+
+law add-commutative(Int:D $a, Int:D $b) is export { $a + $b == $b + $a }
+law add-associative(Int:D $a, Int:D $b, Int:D $c) is export { ($a + $b) + $c == $a + ($b + $c) }
+law add-identity(Int:D $a) is export { $a + 0 == $a }
+law mul-commutative(Int:D $a, Int:D $b) is export { $a * $b == $b * $a }
+law mul-distributes(Int:D $a, Int:D $b, Int:D $c) is export { $a * ($b + $c) == $a * $b + $a * $c }
+law neg-involutive(Int:D $a) is export { -(-$a) == $a }
+law sub-as-add(Int:D $a, Int:D $b) is export { $a - $b == $a + -$b }
+
+law abs-nonnegative(Int:D $a) is export { abs($a) >= 0 }
+law abs-symmetric(Int:D $a) is export { abs(-$a) == abs($a) }
+
+law max-upper(Int:D $a, Int:D $b) is export { ($a max $b) >= $a && ($a max $b) >= $b }
+law max-selects(Int:D $a, Int:D $b) is export { ($a max $b) == $a || ($a max $b) == $b }
+law min-lower(Int:D $a, Int:D $b) is export { ($a min $b) <= $a && ($a min $b) <= $b }
+law min-max-sum(Int:D $a, Int:D $b) is export { ($a min $b) + ($a max $b) == $a + $b }
+
+# Division: Raku Int div is floor division; mod takes the sign of the divisor.
+law div-mod-identity(Int:D $a, Int:D $b where * != 0) is export { ($a div $b) * $b + ($a mod $b) == $a }
+law mod-range-positive(Int:D $a, Int:D $b where * > 0) is export { 0 <= $a mod $b < $b }
+law mod-range-negative(Int:D $a, Int:D $b where * < 0) is export { $b < $a mod $b <= 0 }
+law percent-is-mod(Int:D $a, Int:D $b where * != 0) is export { $a % $b == $a mod $b }
+law div-floor(Int:D $a, Int:D $b where * > 0) is export { ($a div $b) * $b <= $a < ($a div $b + 1) * $b }
+law div-negative-rounds-down(Int:D $a where * > 0) is export { (-$a) div 2 <= -($a div 2) }
+law divisible-mod(Int:D $a, Int:D $b where * != 0) is export { $a %% $b ?? $a mod $b == 0 !! $a mod $b != 0 }
+law divisible-by-one(Int:D $a) is export { $a %% 1 }
+law even-or-odd(Int:D $a) is export { $a %% 2 || ($a + 1) %% 2 }
+law square-nonnegative(Int:D $a) is export { $a * $a >= 0 }
+
+lemma succ-greater(Int:D $a) { $a + 1 > $a }

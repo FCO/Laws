@@ -1,0 +1,1 @@
+{ "name": "Shapes", "version": "0.0.1", "auth": "zef:laws-test", "perl": "6.d", "provides": { "Shapes": "lib/Shapes.rakumod" }, "depends": [] }

@@ -1,0 +1,9 @@
+{
+  "name": "Tri", "version": "1.0.0", "auth": "zef:tri-author", "perl": "6.d",
+  "description": "An independent distribution with a theorem library and a proof",
+  "provides": { "Tri": "lib/Tri.rakumod" },
+  "depends": [],
+  "resources": [ "laws/Tri.rakulaw", "proofs/Tri.rakuproof" ],
+  "provides-laws": { "Tri": "resources/laws/Tri.rakulaw" },
+  "provides-proofs": { "Tri": "resources/proofs/Tri.rakuproof" }
+}

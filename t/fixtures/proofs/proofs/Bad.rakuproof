@@ -1,0 +1,4 @@
+unit proofs Bad;
+proof wrong-witness { witness $x + 1; }
+proof partial-cases { cases $x > 0, $x < 0; }
+proof ind-bad-var { induction $x; }

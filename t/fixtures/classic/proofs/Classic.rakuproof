@@ -1,0 +1,32 @@
+unit proofs Classic;
+use Laws::Types;
+use Classic;
+
+proof tri-closed {
+    induction $n {
+        base { simplify; }
+        step { unfold &tri; }
+    }
+}
+
+proof pow2-grows {
+    induction $n {
+        base { unfold &pow2; }
+        step { unfold &pow2; }
+    }
+}
+
+proof pigeonhole {
+    by-contradiction;
+    have $a <= 5;
+    have $b <= 5;
+}
+
+proof no-cap {
+    by-contradiction;
+    induction $n;
+}
+
+proof all-positive {
+    by-contradiction;
+}

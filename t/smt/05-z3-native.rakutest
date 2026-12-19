@@ -1,0 +1,40 @@
+#| The libz3 (NativeCall) backend: the same answers as the process adapter,
+#| errors as replies, and time limits enforced with Z3_interrupt.
+use Test;
+use SMT::LIB;
+use SMT::Backend;
+use SMT::Solver;
+use SMT::Solver::Z3Native;
+
+unless SMT::Solver::Z3Native::available() { plan :skip-all('libz3 is not loadable'); exit }
+
+my $n = SMT::Solver.new(:backend<z3-native>, :timeout(5));
+my $p = SMT::Solver.new(:backend<z3>, :timeout(5));
+LEAVE { $n.close; $p.close }
+like $n.identity, /'libz3'/, 'identity names the native route';
+
+my @queries =
+    '(declare-const x Int) (assert (not (= (mod (+ x x) 2) 0))) (check-sat)',
+    '(declare-const x Int) (declare-const y Int) (assert (> (* x y) 7)) (assert (< x 2)) (assert (> x 0)) (check-sat)',
+    '(declare-datatypes ((L 0)) (((nil) (cons (hd Int) (tl L))))) (declare-const l L) (assert (= (tl l) l)) (check-sat)',
+    '(declare-const r Real) (assert (= (* 3.0 r) 1.0)) (assert (not (= r (/ 1.0 3.0)))) (check-sat)';
+for @queries.kv -> $i, $q {
+    my $script = parse-script($q);
+    my @a = $n.scope({ $n.eval($script).grep(SMT::Backend::Status).List });
+    my @b = $p.scope({ $p.eval($script).grep(SMT::Backend::Status).List });
+    is @a.Str, @b.Str, "query $i: native and process agree ({@b.Str})";
+}
+throws-like { $n.command(SMT::LIB::GetUnsatCore.new) }, SMT::Solver::CommandError, 'errors are reported as errors';
+ok $n.alive, 'the session survives an error reply';
+
+# a hard query with a short limit: TIMEOUT or UNKNOWN, never a wrong answer, and promptly
+my $hard = parse-script('(declare-const a Int) (declare-const b Int) (declare-const c Int) (assert (> a 0)) (assert (> b 0)) (assert (> c 0))'
+    ~ ' (assert (= (+ (* a a a) (* b b b)) (* c c c))) (check-sat)');
+my $t0 = now;
+my $s = SMT::Solver.new(:backend<z3-native>, :timeout(1));
+my @r = (try $s.eval($hard)) // ();
+my $st = @r.grep(SMT::Backend::Status).tail // 'error';
+ok $st ~~ SMT::Backend::UNKNOWN | SMT::Backend::TIMEOUT, "Fermat n=3 within 1s: {$st}";
+ok now - $t0 < 10, 'the limit is enforced';
+$s.close;
+done-testing;

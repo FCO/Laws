@@ -1,0 +1,33 @@
+unit laws Laws::Core::Str;
+use Laws::Types;
+
+# Laws about CORE Str operations on Laws::Types::AsciiStr
+# (~, .chars, eq/lt/le, .substr, .starts-with/.ends-with/.contains, Int.Str).
+
+law cat-associative(AsciiStr $a, AsciiStr $b, AsciiStr $c) is export { ($a ~ $b) ~ $c eq $a ~ ($b ~ $c) }
+law cat-empty-left(AsciiStr $a) is export { "" ~ $a eq $a }
+law cat-empty-right(AsciiStr $a) is export { $a ~ "" eq $a }
+law cat-chars(AsciiStr $a, AsciiStr $b) is export { ($a ~ $b).chars == $a.chars + $b.chars }
+law chars-nonnegative(AsciiStr $a) is export { $a.chars >= 0 }
+law empty-chars(AsciiStr $a) is export { ($a.chars == 0) == ($a eq "") }
+law eq-reflexive(AsciiStr $a) is export { $a eq $a }
+law ne-is-not-eq(AsciiStr $a, AsciiStr $b) is export { ($a ne $b) == !($a eq $b) }
+law lt-irreflexive(AsciiStr $a) is export { !($a lt $a) }
+law lt-asymmetric(AsciiStr $a, AsciiStr $b) is export { !($a lt $b && $b lt $a) }
+law order-total(AsciiStr $a, AsciiStr $b) is export { $a lt $b || $a eq $b || $b lt $a }
+law le-is-lt-or-eq(AsciiStr $a, AsciiStr $b) is export { ($a le $b) == ($a lt $b || $a eq $b) }
+law gt-is-flipped-lt(AsciiStr $a, AsciiStr $b) is export { ($a gt $b) == ($b lt $a) }
+law empty-is-least(AsciiStr $a) is export { "" le $a }
+law prefix-le(AsciiStr $a, AsciiStr $b) is export { $a le $a ~ $b }
+law starts-with-cat(AsciiStr $a, AsciiStr $b) is export { ($a ~ $b).starts-with($a) }
+law ends-with-cat(AsciiStr $a, AsciiStr $b) is export { ($a ~ $b).ends-with($b) }
+law contains-cat(AsciiStr $a, AsciiStr $b, AsciiStr $c) is export { ($a ~ $b ~ $c).contains($b) }
+law contains-empty(AsciiStr $a) is export { $a.contains("") }
+law substr-whole(AsciiStr $a) is export { $a.substr(0) eq $a }
+law substr-cat(AsciiStr $a, AsciiStr $b) is export { ($a ~ $b).substr($a.chars) eq $b }
+law substr-prefix(AsciiStr $a, AsciiStr $b) is export { ($a ~ $b).substr(0, $a.chars) eq $a }
+law substr-split(AsciiStr $a, Int:D $i where 0 <= * <= $a.chars) is export { $a.substr(0, $i) ~ $a.substr($i) eq $a }
+law substr-chars(AsciiStr $a, Int:D $i where 0 <= * <= $a.chars) is export { $a.substr($i).chars == $a.chars - $i }
+law int-str-injective(Int:D $m, Int:D $n) is export { (~$m eq ~$n) == ($m == $n) }
+law int-str-nonempty(Int:D $n) is export { (~$n).chars > 0 }
+law int-str-negative(Int:D $n) is export { ($n < 0) == (~$n).starts-with("-") }

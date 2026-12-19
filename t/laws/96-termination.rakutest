@@ -1,0 +1,28 @@
+#| Milestone 9: lexicographic termination measures.  Each recursive call
+#| must satisfy (0 <= a1 < p1) or (a1 == p1 and 0 <= a2 < p2); list
+#| components are measured by .elems.  Real Z3.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+
+my $root = temp-project('fixtures/termination');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+sub st($id) { %r{$id} ?? %r{$id}.status !! 'missing' }
+
+is st('Term::ack-zero'), 'PROVEN', 'Ackermann is admitted (lexicographic ($m, $n))';
+is st('Term::ack-one'), 'PROVEN', 'ack(1, n) == n + 2 by induction';
+is st('Term::grid-zero'), 'PROVEN', 'two counters, the second reset';
+is st('Term::grid-positive'), 'PROVEN', '... and its return constraint gives a law';
+is st('Term::drain-nonneg'), 'PROVEN', 'lexicographic (list length, counter)';
+is st('Term::drain-empty'), 'PROVEN', '... base case';
+is st('Term::spin-zero'), 'UNKNOWN', 'swapping arguments has no measure: not admitted';
+like %r<Term::spin-zero>.diagnostics.map(*.message).join, /'no lexicographic pair'/, '... with the reason';
+ok st('Term::ack-positive') ne 'PROVEN' && st('Term::ack-positive') ne 'REFUTED', 'a true law needing nested induction is not claimed';
+
+my $why = $s.verifier.admissibility("Term::ack");
+ok ($why<detail> // '').contains('lexicographic'), 'the measure is reported' or diag $why.raku.substr(0, 300);
+done-testing;

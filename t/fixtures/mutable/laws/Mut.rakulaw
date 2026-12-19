@@ -1,0 +1,17 @@
+unit laws Mut;
+use Mut;
+
+law poly-square(Int:D $x) is export { poly($x) == ($x + 1) ** 2 }
+law swap(Int:D $a, Int:D $b) is export { swap-diff($a, $b) == $b - $a }
+law wrong-swap(Int:D $a, Int:D $b) is export { swap-diff($a, $b) == $a - $b }
+law cap(Int:D $a) is export { captured($a) == $a + 1 }
+law par(Int:D $a) is export { param($a) == 1 }
+law down(Int:D $n) is export { count-down($n) == $n - 5 }
+law retyped(Int:D $n) is export { retype($n) ?? $n > 0 !! $n <= 0 }
+law binc(Bool:D $b) is export { bool-inc($b) }
+law short(Int:D $n) is export { short-assign($n) != 0 }
+law cube-expands(Int:D $x) is export { cube($x) == $x * $x * $x }
+law cube-nonneg(Int:D $x) is export { cube($x) >= 0 }
+law power-zero(Int:D $x) is export { one($x) == 1 }
+law pow-var-law(Int:D $x) is export { pow-var($x, 2) == $x * $x }
+law pow-neg-law(Int:D $x where * > 0) is export { pow-neg($x) <= 1 }

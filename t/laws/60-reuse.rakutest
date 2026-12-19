@@ -1,0 +1,30 @@
+#| Theorem reuse across units (exported laws, imports, ordering), real Z3.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+
+my $root = temp-project('fixtures/reuse');
+END remove-tree($root) if $root;
+my %v = verify-project($root);
+my %r = %v<results>;
+
+is %r<Base::tri-closed>.status, 'PROVEN', 'exported base law';
+is %r<User::nicomachus>.status, 'PROVEN', 'a law is established using an exported law of an imported unit';
+ok 'Base::tri-closed' ∈ %r<User::nicomachus>.theorems, '… which is recorded as a dependency';
+isnt %r<NoImport::nicomachus>.status, 'PROVEN', 'without the import the fact is not available';
+is %r<Base::tri-private>.status, 'PROVEN', 'earlier theorems of the same unit are reusable';
+ok 'Base::tri-closed' ∈ %r<Base::tri-private>.theorems, '… in source order';
+is %r<Ghost::x>.status, 'ERROR', 'a unit with an unresolvable import is not verified';
+ok %v<diagnostics>.first({ .message.contains('NoSuchThing') && .loc.line == 2 }), 'the import error points at the use statement';
+
+# changing an imported law's definition invalidates its users
+use Laws::Cache;
+my $cache = Cache.new(:dir($root.add('.laws/cache')), :secret<reuse>);
+verify-project($root, :$cache);
+my $lib = $root.add('lib/Sums.rakumod');
+$lib.spurt($lib.slurp.subst('$n + tri($n - 1)', '$n + tri($n - 1) + 0'));
+my %r2 = verify-project($root, :cache(Cache.new(:dir($root.add('.laws/cache')), :secret<reuse>)))<results>;
+nok %r2<User::nicomachus>.cached, 'a change to a definition used through an imported law invalidates the cached result';
+is %r2<User::nicomachus>.status, 'PROVEN', '… and the law is re-established';
+
+done-testing;

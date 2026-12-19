@@ -1,0 +1,11 @@
+unit laws Split;
+use Split;
+
+law shares-sum-to-bill(FatRat:D $bill, Int:D $n where * > 0) { per-person($bill, $n) * $n == $bill }
+
+law tip-never-lowers(FatRat:D $bill where * >= 0, Int:D $p where * >= 0) { with-tip($bill, $p) >= $bill }
+
+law cents-floor(FatRat:D $a) { cents($a) <= $a * 100 < cents($a) + 1 }
+
+# Wrong: rounding down to cents loses money.
+law cents-exact(FatRat:D $a) { cents($a) == $a * 100 }

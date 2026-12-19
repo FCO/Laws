@@ -1,0 +1,18 @@
+unit laws Buggy;
+use Buggy;
+
+# Level 5: every law here is REFUTED.  The verifier reports a concrete
+# counterexample, re-evaluates it exactly, and reproduces it against the
+# real implementation in a sandbox.
+
+law midpoint-between(Int:D $a, Int:D $b where $a <= *) {
+    $a <= midpoint($a, $b) <= $b
+}
+
+law ratio-defined(Int:D $a, Int:D $b) { ratio($a, $b) * $b <= $a.abs + $b.abs }
+
+law max3-is-max(Int:D $a, Int:D $b, Int:D $c) {
+    max3($a, $b, $c) >= $a && max3($a, $b, $c) >= $b && max3($a, $b, $c) >= $c
+}
+
+law to-natural-pred(UInt:D $x) { to-natural($x) + 1 == $x }

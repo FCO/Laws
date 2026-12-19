@@ -1,0 +1,69 @@
+#| Negative, soundness and edge-case tests (end to end, real Z3).
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+
+my $root = temp-project('fixtures/edge');
+END remove-tree($root) if $root;
+my %v = verify-project($root, :reproduce);
+my %r = %v<results>;
+
+sub status-is(Str $id, Str $status, Str $why) {
+    my $r = %r{$id};
+    ok $r.defined, "$id discovered";
+    return unless $r;
+    is $r.status, $status, "$id: $status — $why"
+        or diag $r.diagnostics».gist.join("\n");
+}
+
+# --- correct laws
+status-is 'Rec::add-zero', 'PROVEN', 'local immutable binding';
+status-is 'Rec::half-ok', 'PROVEN', 'floor division by a non-zero constant';
+status-is 'Rec::safe-half-ok', 'PROVEN', 'guarded division';
+status-is 'Rec::even-has-half', 'PROVEN', 'existential under a divisibility premise';
+status-is 'Rec::lemma-user', 'PROVEN', 'non-linear fact';
+status-is 'Rec::sq-nonneg', 'PROVEN', 'lemmas are verified like laws';
+
+# --- false laws are refuted with confirmed counterexamples
+for <Rec::false-arith Rec::contradictory Rec::short-circuit2> -> $id {
+    status-is $id, 'REFUTED', 'false law';
+    my %c = %r{$id}.counterexample;
+    ok %c<confirmed>, "$id: counterexample confirmed by evaluation";
+    like %c<reproduction> // '', /^ 'confirmed against implementation' | ^ 'not attempted: no OS sandbox' /, "$id: reproduced against Raku";
+}
+# multiple where clauses: both constraints hold in the counterexample
+with %r<Rec::contradictory>.counterexample<values> {
+    ok .<x> > 5 && .<y> < .<x> && .<y> > 10, 'counterexample respects every where clause of the signature';
+}
+
+# --- failures of the implementation are counterexamples
+status-is 'Rec::half-bad', 'REFUTED', 'division by zero inside the implementation';
+like %r<Rec::half-bad>.counterexample<evaluated>, /'division by zero'/, 'failure reason reported';
+status-is 'Rec::to-uint-bad', 'REFUTED', 'violated return constraint (UInt:D) is a failure';
+like %r<Rec::to-uint-bad>.counterexample<reproduction> // '', /TypeCheck | 'not attempted'/, 'Raku confirms the type check failure';
+
+# --- vacuity
+status-is 'Rec::vac', 'VACUOUS', 'contradictory premises (chained comparison with *)';
+
+# --- termination is required for recursive definitions
+status-is 'Rec::forever', 'UNKNOWN', 'non-terminating recursion is never assumed total';
+status-is 'Rec::negloop', 'UNKNOWN', 'recursion that diverges on negative input';
+ok %r<Rec::forever>.diagnostics.first(*.message.contains('measure')), 'termination failure is explained';
+
+# --- unsupported semantics fail closed
+status-is 'Edge::user-plus', 'UNSUPPORTED', 'user-defined operator shadowing CORE +';
+status-is 'Edge::typeobj', 'UNSUPPORTED', 'Int without :D admits a type object';
+status-is 'Rec::method-call', 'UNSUPPORTED', 'a method without semantics in the implementation (Int.is-prime)';
+status-is 'Rec::short-circuit', 'PROVEN', 'the division is guarded by || (short-circuit); Int.abs is the CORE method';
+
+# --- invalid proofs
+status-is 'Rec::selfref', 'ERROR', 'a proof may not use its own target';
+ok %r<Rec::circ-a>.status ne 'PROVEN' && %r<Rec::circ-b>.status ne 'PROVEN', 'mutually circular lemma use proves nothing';
+ok %r<Rec::circ-b>.diagnostics.first(*.message.contains('circular')), 'circularity is reported';
+
+# --- nothing reports success except PROVEN
+for %r.values -> $r {
+    if $r.status ne 'PROVEN' { nok $r.established, "{$r.identity}: not established" }
+}
+
+done-testing;

@@ -1,0 +1,8 @@
+unit laws Arith;
+use Arith;
+law sgn-abs(Int:D $x) { sgn($x) * abs($x) == $x }
+law tri-closed(UInt:D $n) { 2 * tri($n) == $n * ($n + 1) }
+law nicomachus(UInt:D $n) { cube-sum($n) == tri($n) * tri($n) }
+law has-double(Int:D $x where * %% 2) { exists Int:D $y { twice($y) == $x } }
+law twice-sq(Int:D $x) { twice(sq($x)) == 2 * $x * $x }
+law no-square-between(Int:D $x where 0 < * < 1) { $x == 42 }

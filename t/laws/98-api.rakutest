@@ -1,0 +1,38 @@
+#| Milestone 9: the programmatic interface for tools and agents returns the
+#| same versioned documents as the CLI, and offers no way to weaken the
+#| specification.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::API;
+
+my $root = temp-project('fixtures/reference');
+END remove-tree($root) if $root;
+
+my %r = check($root, :!cache);
+is %r<schema>, 'laws-report/1', 'check returns the laws-report/1 document';
+is %r<status>, 'PASS', 'the reference example passes';
+is %r<summary><PROVEN>, 4, 'four laws PROVEN';
+is-deeply todo(%r), (), 'nothing to do';
+
+my $src = $root.add('lib/Example.rakumod');
+$src.spurt($src.slurp.subst('$x + $x', '$x + $x + 1'));
+%r = check($root, :!cache);
+is %r<status>, 'FAIL', 'a mutated implementation fails';
+my @t = todo(%r);
+ok @t.first(*.<identity> eq 'Example::double-is-even'), 'todo lists the refuted law';
+ok @t.first(*.<counterexample>)<counterexample><values>, '... with the counterexample values';
+
+my %l = theorems($root);
+is %l<schema>, 'laws-list/1', 'theorems returns laws-list/1';
+is %l<theorems>.elems, 4, 'all laws listed';
+
+my %v = verify-certificates($root);
+is %v<schema>, 'laws-verify/1', 'verify-certificates returns laws-verify/1';
+is %v<certificates>.elems, 0, 'no certificates yet';
+
+# no escape hatches in the API
+my @exports = Laws::API::EXPORT::DEFAULT::.keys.map(*.substr(1)).sort;
+is-deeply @exports, [<check theorems todo verify-certificates>], 'only read-only operations are exported';
+
+done-testing;

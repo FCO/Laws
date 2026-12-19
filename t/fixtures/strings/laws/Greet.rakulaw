@@ -1,0 +1,22 @@
+unit laws Greet;
+use Laws::Types;
+use Greet;
+
+law greet-length(AsciiStr $n) { greet($n).chars == $n.chars + 8 }
+law greet-shape(AsciiStr $n) { greet($n).starts-with("Hello, ") && greet($n).ends-with("!") }
+law greet-contains(AsciiStr $n) { greet($n).contains($n) }
+law greet-injective(AsciiStr $a, AsciiStr $b) { greet($a) eq greet($b) ?? $a eq $b !! True }
+law cat-assoc(AsciiStr $a, AsciiStr $b, AsciiStr $c) { ($a ~ $b) ~ $c eq $a ~ ($b ~ $c) }
+law cat-length(AsciiStr $a, AsciiStr $b) { ($a ~ $b).chars == $a.chars + $b.chars }
+law substr-cat(AsciiStr $a, AsciiStr $b) { ($a ~ $b).substr($a.chars) eq $b }
+law lt-irreflexive(AsciiStr $a) { !($a lt $a) }
+law tag-starts(AsciiStr $k, Int:D $v) { tag($k, $v).starts-with($k ~ "=") }
+law tag-negative(AsciiStr $k, Int:D $v where * < 0) { tag($k, $v).contains("-") }
+law initial-length(AsciiStr $s where *.chars > 0) { initial($s).chars == 1 }
+# wrong: concatenation does not commute
+law cat-commutes(AsciiStr $a, AsciiStr $b) { $a ~ $b eq $b ~ $a }
+# wrong: substr out of range fails
+law substr-any(AsciiStr $s, Int:D $i) { $s.substr($i).chars <= $s.chars }
+law pad-length(AsciiStr $s, Nat:D $k) { pad($s, $k).chars == $s.chars + $k }
+law pad-suffix(AsciiStr $s, Nat:D $k) { pad($s, $k).ends-with($s) }
+law int-str-roundtrip(Int:D $a, Int:D $b) { (~$a eq ~$b) == ($a == $b) }

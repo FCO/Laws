@@ -1,0 +1,23 @@
+#| Component layering (Laws -> SMT -> SMT::LIB -> SExpression): lower layers
+#| never depend on higher ones, and nothing depends on Red/RedSourcing.
+use Test;
+
+my $lib = $?FILE.IO.parent.parent.add('lib');
+my %rank = SExpression => 0, 'SMT::LIB' => 1, SMT => 2, Laws => 3;
+sub layer(Str $m) {
+    return 'SExpression' if $m eq 'SExpression' || $m.starts-with('SExpression::');
+    return 'SMT::LIB' if $m eq 'SMT::LIB' || $m.starts-with('SMT::LIB::');
+    return 'SMT' if $m eq 'SMT' || $m.starts-with('SMT::');
+    return 'Laws' if $m eq 'Laws' || $m.starts-with('Laws::');
+    Nil
+}
+my @files = gather { my @d = $lib; while @d { for @d.shift.dir { .d ?? @d.push($_) !! (.take if .extension eq 'rakumod') } } };
+for @files.sort -> $f {
+    my $self = $f.relative($lib).subst(/'.rakumod' $/, '').subst('/', '::', :g);
+    my @deps = $f.slurp.lines.grep(/^ \s* [use|need|require] \s+ <[A..Z]>/).map({ .words[1].subst(/<[;]> .*/, '') });
+    my $mine = layer($self);
+    my @bad = @deps.grep({ my $l = layer($_); $l.defined && %rank{$l} > %rank{$mine} });
+    nok @bad, "$self ($mine) does not depend on a higher layer" or diag "depends on: {@bad}";
+    nok @deps.grep(/^ Red /), "$self does not depend on Red/RedSourcing";
+}
+done-testing;

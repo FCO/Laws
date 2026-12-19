@@ -1,0 +1,9 @@
+# precompilation and verification caches
+.precomp/
+.laws/
+# editor indexes
+.nimala/
+# release tarballs (mi6)
+/Laws-*.tar.gz
+/.mi6/
+.DS_Store

@@ -1,0 +1,4 @@
+unit laws Edge;
+use Edge;
+law user-plus(Int:D $a, Int:D $b) { plus($a, $b) == plus($b, $a) }
+law typeobj(Int $x) { $x == $x }

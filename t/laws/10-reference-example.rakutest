@@ -1,0 +1,63 @@
+#| The mandatory reference example (end to end, real Z3).
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::Cache;
+
+my @first = <Example::double-is-correct Example::double-is-even Example::double-is-additive>;
+
+subtest 'reference example verifies', {
+    my $root = temp-project('fixtures/reference');
+    LEAVE remove-tree($root);
+    my %v = verify-project($root);
+    my %r = %v<results>;
+    is %r.elems, 4, 'four laws discovered';
+    nok %v<diagnostics>.grep(*.severity eq 'error'), 'no project errors';
+    for @first -> $id {
+        is %r{$id}.status, 'PROVEN', "$id PROVEN";
+        is %r{$id}.strategy, 'automatic', "$id needs no guidance";
+    }
+    my $sf = %r<Example::sum-formula>;
+    is $sf.status, 'PROVEN', 'sum-formula PROVEN';
+    like $sf.strategy, /induction/, 'by induction';
+    ok $sf.outcomes.first({ .goal.kind eq 'termination' && .status eq 'PROVEN' }), 'termination of sum-to was established';
+    ok $sf.outcomes.first({ .goal.kind eq 'induction-base' && .status eq 'PROVEN' }), 'base case proved';
+    ok $sf.outcomes.first({ .goal.kind eq 'induction-step' && .status eq 'PROVEN' }), 'step case proved';
+    ok $sf.outcomes.first({ .goal.kind eq 'safety' && .goal.description.contains('div') }), 'division safety obligation generated';
+    is-deeply $sf.definitions.sort.List, ('Example::sum-to',), 'sum-formula depends on sum-to';
+}
+
+subtest 'deleting the proof file does not affect the first three laws', {
+    my $root = temp-project('fixtures/reference');
+    LEAVE remove-tree($root);
+    $root.add('proofs/Example.rakuproof').unlink;
+    my %r = verify-project($root)<results>;
+    is %r{$_}.status, 'PROVEN', "$_ still PROVEN" for @first;
+    # without guidance the verifier may still find the induction itself
+    ok %r<Example::sum-formula>.status eq 'PROVEN' | 'UNKNOWN', 'sum-formula is not REFUTED without guidance';
+}
+
+subtest 'mutation: $x + $x + 1', {
+    my $root = temp-project('fixtures/reference');
+    LEAVE remove-tree($root);
+    my $cache = Cache.new(:dir($root.add('.laws/cache')), :secret<test-secret>);
+    my %r = verify-project($root, :$cache)<results>;
+    is %r{$_}.status, 'PROVEN', "baseline: $_ PROVEN" for @first;
+    my $lib = $root.add('lib/Example.rakumod');
+    $lib.spurt($lib.slurp.subst('$x + $x', '$x + $x + 1'));
+    my $cache2 = Cache.new(:dir($root.add('.laws/cache')), :secret<test-secret>);
+    my %m = verify-project($root, :cache($cache2), :reproduce)<results>;
+    for @first -> $id {
+        my $r = %m{$id};
+        is $r.status, 'REFUTED', "$id REFUTED after mutation";
+        nok $r.cached, "$id not served from the cache";
+        ok $r.counterexample<confirmed>, "$id counterexample confirmed by exact evaluation";
+        like $r.counterexample<reproduction>, /^ 'confirmed against implementation' | ^ 'not attempted: no OS sandbox' /,
+            "$id counterexample reproduced against the real implementation (when a sandbox exists)";
+        ok $r.counterexample<values>:exists, "$id counterexample has concrete values";
+    }
+    is %m<Example::sum-formula>.status, 'PROVEN', 'sum-formula unaffected';
+    ok %m<Example::sum-formula>.cached, 'sum-formula served from the cache (its dependencies are unchanged)';
+}
+
+done-testing;

@@ -1,0 +1,133 @@
+#| Security tests: the verifier must not execute analysed code, must reject
+#| escape hatches, and must not trust tampered cache entries.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::Cache;
+use Laws::Frontend::Source;
+use Laws::Frontend;
+use Laws::Manifest;
+
+sub project(%files --> IO::Path) {
+    my $root = $*TMPDIR.add("laws-test-sec-{$*PID}-{(^1_000_000_000).pick}");
+    for %files.kv -> $path, $content {
+        my $f = $root.add($path);
+        $f.parent.mkdir;
+        $f.spurt($content);
+    }
+    $root
+}
+
+my $marker = $*TMPDIR.add("laws-test-marker-{$*PID}");
+$marker.unlink if $marker.e;
+
+subtest 'compile-time code in an implementation module is never executed', {
+    for "BEGIN \{ '{$marker}'.IO.spurt('x') \}",
+        "my \$x = BEGIN '{$marker}'.IO.spurt('x');",
+        "constant X = '{$marker}'.IO.spurt('x');",
+        "sub f(Int:D \$x --> Int:D) is pure \{ \$x \}",
+        "use MONKEY-SEE-NO-EVAL; EVAL q[ '{$marker}'.IO.spurt('x') ];",
+        "sub f(Int:D \$x) \{ CORE::<&infix:<+>>(\$x, 1) \}",
+        "sub f() \{ ::('&' ~ 'run')('touch', '{$marker}') \}",
+        "macro m() \{ quasi \{ 1 \} \}" -> $code {
+        my $root = project(%(
+            'lib/Evil.rakumod' => "unit module Evil;\nsub f(Int:D \$x --> Int:D) is export \{ \$x \}\n$code\n",
+            'laws/Evil.rakulaw' => "unit laws Evil;\nuse Evil;\nlaw id(Int:D \$x) \{ f(\$x) == \$x \}\n"));
+        LEAVE remove-tree($root);
+        my %r = verify-project($root)<results>;
+        nok $marker.e, "not executed: {$code.substr(0, 40)}";
+        isnt %r<Evil::id>.?status // 'missing', 'PROVEN', "law over a rejected module is not PROVEN";
+        $marker.unlink if $marker.e;
+    }
+}
+
+subtest 'compile-time code in a law file is never executed', {
+    for "BEGIN \{ '{$marker}'.IO.spurt('x') \}\n",
+        "law x(Int:D \$x) \{ BEGIN '{$marker}'.IO.spurt('x'); True \}\n",
+        "use lib '/tmp';\n",
+        "law x(Int:D \$x where \{ EVAL 'True' \}) \{ True \}\n" -> $code {
+        my $root = project(%(
+            'lib/M.rakumod' => "unit module M;\nsub f(Int:D \$x --> Int:D) is export \{ \$x \}\n",
+            'laws/M.rakulaw' => "unit laws M;\nuse M;\n$code law id(Int:D \$x) \{ f(\$x) == \$x \}\n"));
+        LEAVE remove-tree($root);
+        my %v = verify-project($root);
+        nok $marker.e, "not executed: {$code.substr(0, 40).trim}";
+        ok %v<diagnostics>.first(*.severity eq 'error') || !%v<results>.values.first(*.established),
+            'the law file is rejected';
+        $marker.unlink if $marker.e;
+    }
+}
+
+subtest 'escape hatches in proofs are rejected', {
+    for <assume admit sorry axiom trust postulate> -> $kw {
+        throws-like { parse-proof-file("unit proofs P;\nproof p \{ $kw; \}\n", :file<p.rakuproof>) },
+            Exception, message => /'unproved assumptions'/, "'$kw' rejected";
+    }
+    for <qed by-smt auto> -> $kw {
+        throws-like { parse-proof-file("unit proofs P;\nproof p \{ $kw; \}\n", :file<p.rakuproof>) },
+            Exception, "'$kw' rejected as redundant";
+    }
+    throws-like { parse-proof-file("unit proofs P;\nlaw extra(Int:D \$x) \{ True \}\n", :file<p.rakuproof>) },
+        Exception, 'a proof file cannot declare laws';
+    throws-like { parse-proof-file("unit proofs P;\nproof p(Int:D \$x) \{ simplify; \}\n", :file<p.rakuproof>) },
+        Exception, 'a proof cannot restate (and so change) its target signature';
+}
+
+subtest 'a proof cannot add assumptions or redefine its target', {
+    my $root = project(%(
+        'lib/M.rakumod' => "unit module M;\nsub f(Int:D \$x --> Int:D) is export \{ \$x + 1 \}\n",
+        'laws/M.rakulaw' => "unit laws M;\nuse M;\nlaw wrong(Int:D \$x) \{ f(\$x) == \$x \}\n",
+        'proofs/M.rakuproof' => "unit proofs M;\nlemma helper(Int:D \$x) \{ \$x + 1 == \$x \}\nproof wrong \{ using \&helper; \}\n"));
+    LEAVE remove-tree($root);
+    my %r = verify-project($root)<results>;
+    isnt %r<M::wrong>.status, 'PROVEN', 'a false lemma cannot establish a false law';
+    is %r<M::helper>.status, 'REFUTED', 'the false lemma is itself refuted';
+}
+
+subtest 'tampered cache entries are not trusted', {
+    my $root = temp-project('fixtures/reference');
+    LEAVE remove-tree($root);
+    my $lib = $root.add('lib/Example.rakumod');
+    $lib.spurt($lib.slurp.subst('$x + $x', '$x + $x + 1'));
+    my $cache = Cache.new(:dir($root.add('.laws/cache')), :secret<s1>);
+    my %r = verify-project($root, :$cache)<results>;
+    is %r<Example::double-is-correct>.status, 'REFUTED', 'baseline REFUTED';
+    # forge: rewrite every stored result as PROVEN, keeping the old MAC
+    for $root.add('.laws/cache').dir -> $f {
+        $f.spurt($f.slurp.subst('REFUTED', 'PROVEN', :g));
+    }
+    my $c2 = Cache.new(:dir($root.add('.laws/cache')), :secret<s1>);
+    %r = verify-project($root, :cache($c2))<results>;
+    is %r<Example::double-is-correct>.status, 'REFUTED', 'forged entry rejected (MAC mismatch)';
+    ok $c2.rejected > 0, 'rejection counted';
+    # an entry authenticated with another key is not trusted either
+    my $c3 = Cache.new(:dir($root.add('.laws/cache')), :secret<other>);
+    %r = verify-project($root, :cache($c3))<results>;
+    nok %r<Example::double-is-correct>.cached, 'entries made under another key are ignored';
+}
+
+subtest 'protected laws cannot be weakened silently', {
+    my $root = temp-project('fixtures/reference');
+    LEAVE remove-tree($root);
+    temp %*ENV<LAWS_PROTECT_KEY> = 'protect-test-key';
+    my $lock = $root.add('laws.lock');
+    is write-manifest(Project.load($root), $lock, 'protect-test-key'), 4, 'four laws protected';
+    is check-manifest(Project.load($root), $lock).elems, 0, 'unchanged laws pass';
+    my $lf = $root.add('laws/Example.rakulaw');
+    my $orig = $lf.slurp;
+    $lf.spurt($orig.subst('double($x) %% 2', 'double($x) %% 1'));
+    my @d = check-manifest(Project.load($root), $lock);
+    ok @d.first(*.message.contains('double-is-even was changed')), 'weakened law detected';
+    $lf.spurt($orig.subst(/'law double-is-additive' .*? '}' \n/, ''));
+    @d = check-manifest(Project.load($root), $lock);
+    ok @d.first(*.message.contains('double-is-additive was removed')), 'deleted law detected';
+    $lf.spurt($orig);
+    $lock.spurt($lock.slurp.subst('double-is-even', 'double-is-odd'));
+    @d = check-manifest(Project.load($root), $lock);
+    ok @d.first(*.message.contains('failed authentication')), 'edited manifest detected';
+    write-manifest(Project.load($root), $lock, 'some-other-key');
+    @d = check-manifest(Project.load($root), $lock);
+    ok @d.first(*.message.contains('failed authentication')), 'manifest re-protected with another key is rejected';
+}
+
+done-testing;

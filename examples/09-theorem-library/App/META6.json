@@ -1,0 +1,5 @@
+{
+  "name": "App", "version": "0.0.1", "auth": "zef:example", "perl": "6.d",
+  "provides": { "Ledger": "lib/Ledger.rakumod" },
+  "depends": [ "Parity" ]
+}

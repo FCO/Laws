@@ -1,0 +1,30 @@
+#| Proof guidance: every proof step kind, positive and negative (real Z3).
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+
+my $root = temp-project('fixtures/proofs');
+END remove-tree($root) if $root;
+my %r = verify-project($root)<results>;
+
+sub st($id) { %r{$id} ?? %r{$id}.status !! 'missing' }
+
+is st('Arith::sgn-abs'), 'PROVEN', 'cases';
+like %r<Arith::sgn-abs>.strategy, /cases/, '… by case analysis';
+ok %r<Arith::sgn-abs>.outcomes.first(*.goal.kind eq 'cases-exhaustive'), 'exhaustiveness is an obligation';
+is st('Arith::tri-closed'), 'PROVEN', 'structured induction with base/step blocks and unfold';
+is st('Arith::nicomachus'), 'PROVEN', 'induction using an established law';
+ok 'Arith::tri-closed' ∈ %r<Arith::nicomachus>.theorems, 'dependency on tri-closed recorded';
+is st('Arith::has-double'), 'PROVEN', 'witness for an existential';
+is st('Arith::twice-sq'), 'PROVEN', 'have and rewrite';
+is st('Arith::sq-is-mul'), 'PROVEN', 'lemmas in proof files are verified';
+is st('Arith::no-square-between'), 'VACUOUS', 'contradictory premises are VACUOUS, not PROVEN, even with a proof';
+
+is st('Bad::wrong-witness'), 'UNKNOWN', 'a wrong witness proves nothing';
+is st('Bad::partial-cases'), 'UNKNOWN', 'non-exhaustive cases prove nothing';
+like %r<Bad::partial-cases>.diagnostics».message.join, /'$x = 0'/, 'the missing case is shown';
+is st('Bad::ind-bad-var'), 'UNKNOWN', 'induction over a variable that may be negative is rejected';
+isnt st('Bad::nico-unguided'), 'PROVEN', 'without the lemma the harder law is not established';
+isnt st('Bad::nico-unguided'), 'REFUTED', '… but it is not reported as false either';
+
+done-testing;

@@ -1,0 +1,31 @@
+unit laws Shapes;
+use Shapes;
+
+# constructed objects have exactly the class they were constructed with
+law rect-area(Int:D $w where * >= 0, Int:D $h where * >= 0) { Rect.new(:$w, :$h).area == $w * $h }
+law square-is-rect(Int:D $s where * >= 0) { Square.new(:side($s)).area == Square.new(:side($s)).as-rect.area }
+law scaled-area(Int:D $w where * >= 0, Int:D $h where * >= 0, Int:D $k where * >= 0) {
+    Rect.new(:$w, :$h).scaled($k).area == $k * $k * $w * $h
+}
+
+# parameters of class type must state the exact class
+law norm-nonnegative(Point:D $p where { .WHAT === Point }) { $p.norm1 >= 0 }
+law moved-x(Point:D $p where { .WHAT === Point }, Int:D $d) { $p.moved($d).x == $p.x + $d }
+law sum-twice(Point:D $p where { .WHAT === Point }) { $p.sum-twice == 2 * ($p.x + $p.y) }
+law norm-via-sub(Int:D $x, Int:D $y) { origin-distance($x, $y) == Point.new(:$x, :$y).norm1 }
+law wrong-moved(Point:D $p where { .WHAT === Point }) { $p.moved(1).y == $p.y + 1 }
+
+# role laws: verified for Rect, Square and Strip
+law area-nonnegative(Shape:D $s) { $s.area >= 0 }
+law double-area(Shape:D $s) { $s.double-area == $s.area + $s.area }
+
+# outside the subset, reported as such
+law open-world(Point:D $p) { $p.norm1 >= 0 }
+law curried-what(Point:D $p where *.WHAT === Point) { $p.norm1 >= 0 }
+law mutable(Int:D $n) { Counter.new(:$n).bumped == $n + 1 }
+law inherited(Int:D $x) { Point3.new(:$x).norm1 >= 0 }
+law tweaked(Int:D $v) { Odd.new(:$v).v == $v }
+law unknown-attr(Int:D $x) { Point.new(:$x, :z(1)).x == $x }
+law missing-required() { Point.new(:y(1)).y == 1 }
+law bad-rect(Int:D $w) { Rect.new(:$w, :h(1)).area == $w }
+law any-method(Point:D $p where { .WHAT === Point }) { $p.raku.chars > 0 }

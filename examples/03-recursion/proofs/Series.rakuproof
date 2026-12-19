@@ -1,0 +1,3 @@
+unit proofs Series;
+
+proof pow2-exceeds { induction $n; using &pow2-positive; }

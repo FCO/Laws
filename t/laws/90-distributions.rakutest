@@ -1,0 +1,106 @@
+#| Milestone 6: ecosystem integration, end to end.
+#|
+#| Two independent distributions (Geo: a module with published laws and
+#| evidence; Tri: a module with a theorem library and a proof file) are
+#| installed into a private CompUnit repository — with zef when it is
+#| available — and a third project (App) that depends on both is verified
+#| against the installed copies.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use JSON::Fast;
+use LawsTest;
+
+my $top = $?FILE.IO.parent.parent.parent;
+my $tmp = $*TMPDIR.add("laws-test-m6-{$*PID}");
+END { run 'rm', '-rf', $tmp.absolute if $tmp && $tmp.e }
+$tmp.mkdir;
+copy-tree($top.add('t/fixtures/dists'), $tmp.add('dists'));
+my $d = $tmp.add('dists');
+%*ENV<LAWS_CACHE_SECRET> = 'm6-test';
+
+sub laws(*@args, :$repo, :%env --> Proc) {
+    my %e = %*ENV;
+    %e<RAKULIB> = "inst#{$repo}" if $repo;
+    %e{.key} = .value for %env;
+    run $*EXECUTABLE, '-I', $top.add('lib').absolute, $top.add('bin/laws').absolute, |@args, :out, :err, :env(%e)
+}
+sub report(Proc $p --> Hash) { my $o = $p.out.slurp(:close); $p.err.slurp(:close); (try from-json($o)) // %( raw => $o ) }
+
+sub install(IO::Path $repo, *@dists) {
+    # zef when available (the real installation path); otherwise the
+    # repository API zef itself uses
+    if (try run('zef', '--version', :out, :err).exitcode) == 0 {
+        my $p = run 'zef', 'install', '--/test', '--/depends', '--force-install', "--to=inst#{$repo.absolute}", |@dists.map(*.absolute), :out, :err;
+        $p.out.slurp(:close); $p.err.slurp(:close);
+        return 'zef' if $p.exitcode == 0;
+    }
+    my $r = CompUnit::Repository::Installation.new(:prefix($repo.absolute));
+    $r.install(Distribution::Path.new($_), :force) for @dists;
+    'CompUnit::Repository::Installation'
+}
+
+# 1. the publisher generates evidence for its exported theorems
+{
+    my $p = laws('evidence', '--root', $d.add('geo').absolute);
+    my $out = $p.out.slurp(:close); $p.err.slurp(:close);
+    like $out, /'wrote 2 theorem'/, 'evidence is written for the exported, established theorems';
+    my %ev = from-json($d.add('geo/resources/laws/EVIDENCE.json').slurp);
+    is %ev<format>, 'laws-evidence/1', 'versioned evidence format';
+    ok %ev<theorems>.first(*.<identity> eq 'Geo::sq-nonnegative'), '… listing Geo::sq-nonnegative';
+}
+
+# 2. install both distributions, verify the consumer against the installed copies
+my $repo = $tmp.add('repo');
+my $how = install($repo, $d.add('geo'), $d.add('tri'));
+pass "installed with $how";
+{
+    my %r = report(laws('check', '--root', $d.add('app').absolute, '--format', 'json', '--no-cache', :$repo));
+    is %r<status>, 'PASS', 'verification works after installation' or diag %r.raku.substr(0, 2000);
+    my $law = %r<results>.first(*.<identity> eq 'App::area-plus-bound');
+    is $law<status>, 'PROVEN', 'a law of a third project is established';
+    ok 'Tri::tri-closed' ∈ $law<dependencies><theorems>.list, '… using a theorem published by an independent distribution';
+    ok $law<dependencies><definitions>.list ⊇ <Geo::sq Tri::tri>, '… whose implementations come from the installed distributions';
+    nok %r<diagnostics>.first({ .<code> eq 'stale-evidence' }), 'matching evidence is not reported as stale';
+    is %r<schema>, 'laws-report/1', 'versioned JSON diagnostics';
+}
+
+# 3. without the installation, the theorems are not available
+{
+    my %r = report(laws('check', '--root', $d.add('app').absolute, '--format', 'json', '--no-cache'));
+    isnt %r<status>, 'PASS', 'without the installed distributions the project does not verify';
+}
+
+# 4. stale evidence: the implementation changed but the evidence did not
+my $geo2 = $tmp.add('geo2');
+copy-tree($d.add('geo'), $geo2);
+$geo2.add('lib/Geo.rakumod').spurt: $geo2.add('lib/Geo.rakumod').slurp.subst('{ $x * $x }', '{ $x * $x + 0 }');
+$geo2.add('META6.json').spurt: $geo2.add('META6.json').slurp.subst('"0.1.0"', '"0.1.1"');
+my $repo2 = $tmp.add('repo2');
+install($repo2, $geo2, $d.add('tri'));
+{
+    my %r = report(laws('check', '--root', $d.add('app').absolute, '--format', 'json', '--no-cache', :repo($repo2)));
+    ok %r<diagnostics>.first({ .<code> eq 'stale-evidence' && .<message>.contains('Geo::sq-nonnegative') }),
+        'stale imported evidence is rejected';
+    is %r<results>.first(*.<identity> eq 'App::area-plus-bound')<status>, 'PROVEN',
+        '… and the imported theorems are re-verified locally instead of trusted';
+}
+
+# 5. a protected project detects a weakened imported specification
+{
+    my %env = LAWS_PROTECT_KEY => 'm6-protect';
+    my $p = laws('protect', '--root', $d.add('app').absolute, :$repo, :%env);
+    $p.out.slurp(:close); $p.err.slurp(:close);
+    ok $d.add('app/laws.lock').e, 'the consumer protects its specifications (including the imported ones)';
+    my $weak = $tmp.add('geo-weak');
+    copy-tree($d.add('geo'), $weak);
+    $weak.add('resources/laws/Geo.rakulaw').spurt: $weak.add('resources/laws/Geo.rakulaw').slurp.subst('sq($x) >= 0', 'sq($x) >= -1');
+    $weak.add('META6.json').spurt: $weak.add('META6.json').slurp.subst('"0.1.0"', '"0.2.0"');
+    my $repo3 = $tmp.add('repo3');
+    install($repo3, $weak, $d.add('tri'));
+    my %r = report(laws('check', '--root', $d.add('app').absolute, '--format', 'json', '--no-cache', :repo($repo3), :%env));
+    is %r<status>, 'ERROR', 'installing a weakened law library fails the protected project';
+    ok %r<diagnostics>.first({ .<code> eq 'protected-law' && .<message>.contains('Geo::sq-nonnegative') }), '… naming the weakened law'
+        or diag %r<diagnostics>.map(*.<message>).join("\n");
+}
+
+done-testing;

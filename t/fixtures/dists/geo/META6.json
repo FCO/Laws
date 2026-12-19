@@ -1,0 +1,9 @@
+{
+  "name": "Geo", "version": "0.1.0", "auth": "zef:geo-author", "perl": "6.d",
+  "description": "A module that publishes its laws",
+  "provides": { "Geo": "lib/Geo.rakumod" },
+  "depends": [],
+  "resources": [ "laws/Geo.rakulaw", "laws/EVIDENCE.json" ],
+  "provides-laws": { "Geo": "resources/laws/Geo.rakulaw" },
+  "laws-evidence": "resources/laws/EVIDENCE.json"
+}

@@ -1,0 +1,4 @@
+unit proofs Rec;
+proof circ-a { using &circ-b; }
+proof circ-b { using &circ-a; }
+proof selfref { using &selfref; }

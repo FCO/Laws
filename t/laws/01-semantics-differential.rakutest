@@ -1,0 +1,352 @@
+#| Differential tests of the trusted semantic foundation.
+#|
+#| For every primitive, on a grid of values (signs, zero, the boundaries of
+#| native integer widths, big integers), three independent computations
+#| must agree:
+#|   1. the actual Raku CORE operator, looked up by name here (independently
+#|      of the foundation's own table);
+#|   2. the foundation's evaluator (used for constant folding and for
+#|      confirming counterexamples);
+#|   3. Z3 evaluating the foundation's SMT lowering.
+#| Preconditions (divisor ≠ 0) are checked against the actual failure
+#| behaviour of Raku.
+use Test;
+use SMT::LIB;
+use SMT::Solver;
+use SMT::Backend;
+use Laws::Semantics;
+use Laws::IR;
+
+my @ints = 0, 1, -1, 2, -2, 3, -3, 5, -5, 7, -7, 10, -10, 127, -128,
+           2**31 - 1, -2**31, 2**32, 2**63 - 1, -2**63, 2**64 + 1, -(2**64 + 3), 3**41, -(7**30);
+
+#| The actual Raku operators, by their CORE names.
+my %raku =
+    'int.add' => &CORE::infix:<+>,   'int.sub' => &CORE::infix:<->,   'int.mul' => &CORE::infix:<*>,
+    'int.neg' => &CORE::prefix:<->,  'int.abs' => &CORE::abs,
+    'int.div' => &CORE::infix:<div>, 'int.mod' => &CORE::infix:<mod>, 'int.divisible' => &CORE::infix:<%%>,
+    'int.max' => &CORE::infix:<max>, 'int.min' => &CORE::infix:<min>,
+    'int.eq' => &CORE::infix:<==>, 'int.ne' => &CORE::infix:<!=>,
+    'int.lt' => &CORE::infix:«<», 'int.le' => &CORE::infix:«<=», 'int.gt' => &CORE::infix:«>», 'int.ge' => &CORE::infix:«>=»;
+
+my $solver = SMT::Solver.new(:backend<z3>);
+LEAVE $solver.close;
+
+sub lit($v) { $v ~~ Bool ?? SMT::LIB::BoolLit.new(:value($v)) !! SMT::LIB::IntLit.new(:value($v)) }
+
+#| Evaluate a batch of closed SMT terms with Z3 (one query).
+sub z3-eval(@terms --> List) {
+    my @r;
+    $solver.scope: {
+        my $st = $solver.check;
+        die "Z3 did not answer SAT on an empty context: $st" unless $st ~~ SAT;
+        my $vals = $solver.values(|@terms);
+        @r = $vals.list.map({ SMT::LIB::literal-to-raku(.value) });
+    };
+    @r
+}
+
+for %raku.keys.sort -> $op {
+    my &core = %raku{$op};
+    my $unary = $op eq 'int.neg' | 'int.abs';
+    my @cases = $unary ?? @ints.map({ ($_,) }) !! (@ints X @ints).map(*.list.List);
+    my @terms; my @expect; my @inputs;
+    my ($fold-ok, $pre-ok) = True, True;
+    for @cases -> @args {
+        # CORE Int ops fail with a Failure (small ints) or throw (big ints);
+        # a CATCH block (unlike `try`) leaves no unhandled Failure behind
+        my $r;
+        { $r := core(|@args); CATCH { default { $r := Nil } } }
+        my $actual = $r.defined ?? $r !! Nil;   # .defined marks a Failure handled
+        my $raku-fails = !$actual.defined;
+        my $pre = precondition(Laws::IR::Prim.new(:$op, :type(%Laws::Semantics::PRIMITIVES{$op}.sig.tail),
+            :args(@args.map({ ir-int($_) }))));
+        # the foundation's precondition must hold exactly when Raku succeeds
+        my $pre-holds = !$pre.defined || do {
+            # closed preconditions: divisor != 0
+            @args[1] != 0
+        };
+        if $pre-holds == $raku-fails {
+            $pre-ok = False;
+            diag "precondition mismatch for $op on {@args.raku}: Raku {$raku-fails ?? 'fails' !! 'succeeds'}";
+        }
+        next if $raku-fails;
+        $actual = $actual.Bool if $actual ~~ Bool;
+        my $folded = eval-prim($op, @args);
+        unless $folded eqv $actual {
+            $fold-ok = False;
+            diag "evaluator mismatch for $op on {@args.raku}: Raku {$actual.raku}, foundation {$folded.raku}";
+        }
+        @terms.push: lower-prim($op, @args.map(&lit).Array);
+        @expect.push: $actual; @inputs.push: @args;
+    }
+    ok $pre-ok, "$op: precondition matches Raku failure behaviour ({+@cases} cases)";
+    ok $fold-ok, "$op: foundation evaluator agrees with Raku";
+    my @got = z3-eval(@terms);
+    my @bad = (^@expect).grep({ !(@got[$_] eqv @expect[$_]) });
+    diag "SMT lowering mismatch for $op on {@inputs[$_].raku}: Raku {@expect[$_].raku}, Z3 {@got[$_].raku}" for @bad.head(5);
+    ok !@bad, "$op: SMT lowering agrees with Raku ({+@expect} defined cases)";
+}
+
+# Bool connectives
+for <bool.not bool.and bool.or bool.eq> -> $op {
+    my @cases = $op eq 'bool.not' ?? (True, False).map({ ($_,) }) !! ((True, False) X (True, False)).map(*.list.List);
+    my %ref = 'bool.not' => -> $a { !$a }, 'bool.and' => -> $a, $b { $a && $b },
+              'bool.or' => -> $a, $b { $a || $b }, 'bool.eq' => -> $a, $b { $a === $b };
+    my @expect = @cases.map({ %ref{$op}(|$_).Bool });
+    my @fold = @cases.map({ eval-prim($op, $_.Array) });
+    is-deeply @fold, @expect, "$op: foundation evaluator agrees with Raku";
+    is-deeply z3-eval(@cases.map({ lower-prim($op, .map(&lit).Array) }).Array), @expect, "$op: SMT lowering agrees with Raku";
+}
+is-deeply ((True, False) X (True, False)).map(-> ($a, $b) { ($a == $b).Bool }).List,
+          ((True, False) X (True, False)).map(-> ($a, $b) { eval-prim('bool.eq', [$a, $b]) }).List,
+          'Raku == on Bools (numeric) agrees with bool.eq';
+is core-interpretation('infix:<===>', &CORE::infix:<===>, (Laws::IR::BoolT, Laws::IR::BoolT)), 'bool.eq', '=== on Bools is bool.eq';
+is core-interpretation('infix:<==>', &CORE::infix:<==>, (Laws::IR::BoolT, Laws::IR::BoolT)), 'bool.eq', '== on Bools is bool.eq';
+
+# Recognition is by identity with CORE routines, never by name
+nok core-interpretation('infix:<+>', &infix:<->, (Laws::IR::IntT, Laws::IR::IntT)).defined, 'an operator named + that is not CORE + is not interpreted';
+ok core-interpretation('infix:<+>', &CORE::infix:<+>, (Laws::IR::IntT, Laws::IR::IntT)).defined, 'CORE + on (Int, Int) is interpreted';
+nok core-interpretation('infix:</>', &CORE::infix:</>, (Laws::IR::IntT, Laws::IR::IntT)).defined, 'Int / Int (Rat) is not interpreted as integer division';
+
+# FatRat (foundation 0.4.0): exact rationals as SMT Real.  Values include
+# denominators far beyond 64 bits, where a Rat would have become a Num.
+{
+    my @rats = |(0, 1, -1, 7).map(*.FatRat), FatRat.new(1, 2), FatRat.new(-1, 2), FatRat.new(7, 3), FatRat.new(-7, 3),
+               FatRat.new(2**70, 3), FatRat.new(1, 2**65), FatRat.new(-(3**41), 2**64 + 1);
+    sub rlit($v) { SMT::LIB::RealLit.new(:value($v)) }
+    my %rops = 'rat.add' => &CORE::infix:<+>, 'rat.sub' => &CORE::infix:<->, 'rat.mul' => &CORE::infix:<*>,
+               'rat.div' => &CORE::infix:</>,
+               'rat.eq' => &CORE::infix:<==>, 'rat.ne' => &CORE::infix:<!=>, 'rat.lt' => &CORE::infix:«<»,
+               'rat.le' => &CORE::infix:«<=», 'rat.gt' => &CORE::infix:«>», 'rat.ge' => &CORE::infix:«>=»;
+    for %rops.keys.sort -> $op {
+        my &core = %rops{$op};
+        my @bad; my @terms; my @expect; my @in;
+        for (@rats X @rats) -> ($a, $b) {
+            my $r = core($a, $b);
+            my $zero = $op eq 'rat.div' && $b == 0;
+            my $folded = eval-prim($op, [$a, $b]);
+            if $zero {
+                @bad.push: "precondition: {$a.raku} / 0 should be unmodelled" if $folded.defined;
+                next;
+            }
+            @bad.push: "result type {$r.^name} for {$a.raku}, {$b.raku}" unless $r ~~ FatRat | Bool;
+            @bad.push: "evaluator {$folded.raku} vs Raku {$r.raku}" unless $folded eqv $r || ($folded ~~ Bool && $folded == $r);
+            @terms.push: %Laws::Semantics::PRIMITIVES{$op}.smt.([rlit($a), rlit($b)]);
+            @expect.push: $r; @in.push: ($a, $b);
+        }
+        my @got = z3-eval(@terms);
+        for ^@got -> $i {
+            my ($g, $e) = @got[$i], @expect[$i];
+            @bad.push: "Z3 {$g.raku} vs Raku {$e.raku} on {@in[$i].raku}" unless ($e ~~ Bool ?? $g eqv $e !! ($g.defined && $g == $e));
+        }
+        ok !@bad, "$op agrees with Raku FatRat, the evaluator and Z3 on {@rats.elems ** 2} pairs" or diag @bad.head(5).join("\n");
+    }
+    my @bad;
+    for @rats -> $x {
+        @bad.push: "floor {$x.raku}" unless eval-prim('rat.floor', [$x]) == $x.floor
+            && z3-eval([%Laws::Semantics::PRIMITIVES<rat.floor>.smt.([rlit($x)])])[0] == $x.floor;
+        @bad.push: "neg {$x.raku}" unless eval-prim('rat.neg', [$x]) == -$x;
+    }
+    for @ints -> $i {
+        @bad.push: "from-int $i" unless eval-prim('rat.from-int', [$i]) eqv $i.FatRat
+            && z3-eval([%Laws::Semantics::PRIMITIVES<rat.from-int>.smt.([lit($i)])])[0] == $i;
+        for 1, -3, 2**65 -> $d {
+            @bad.push: "new($i, $d)" unless eval-prim('rat.new', [$i, $d]) eqv FatRat.new($i, $d)
+                && z3-eval([%Laws::Semantics::PRIMITIVES<rat.new>.smt.([lit($i), lit($d)])])[0] == FatRat.new($i, $d);
+        }
+        @bad.push: "new($i, 0) must be unmodelled" if eval-prim('rat.new', [$i, 0]).defined;
+    }
+    ok !@bad, 'rat.floor, rat.neg, rat.from-int and rat.new agree with Raku and Z3' or diag @bad.head(5).join("\n");
+    nok core-interpretation('infix:</>', &CORE::infix:</>, (Laws::IR::FatRatT, Laws::IR::IntT)).defined,
+        'mixed FatRat / Int is only interpreted after the explicit promotion';
+}
+
+# Num (foundation 0.5.0): IEEE binary64, RNE.  Special values, subnormals,
+# the largest finite value, and values whose sums round.
+{
+    my @nums = 0e0, -0e0, 1e0, -1e0, 0.1e0, 0.2e0, 1e0/3, 5e-324, -5e-324, 2.2250738585072014e-308,
+               1.7976931348623157e308, -1.7976931348623157e308, 9007199254740992e0, 1e16, Inf, -Inf, NaN;
+    sub flit($v) { SMT::LIB::FPLit.new(:value($v)) }
+    sub same-num($a, $b) { $a ~~ Bool ?? $a eqv $b !! ($a.isNaN && $b.isNaN) || ($a == $b && ($a != 0 || SMT::LIB::FPLit::bits($a) == SMT::LIB::FPLit::bits($b))) }
+    my %nops = 'num.add' => &CORE::infix:<+>, 'num.sub' => &CORE::infix:<->, 'num.mul' => &CORE::infix:<*>, 'num.div' => &CORE::infix:</>,
+               'num.eq' => &CORE::infix:<==>, 'num.ne' => &CORE::infix:<!=>, 'num.lt' => &CORE::infix:«<»,
+               'num.le' => &CORE::infix:«<=», 'num.gt' => &CORE::infix:«>», 'num.ge' => &CORE::infix:«>=»;
+    for %nops.keys.sort -> $op {
+        my &core = %nops{$op};
+        my @bad; my @terms; my @expect; my @in;
+        for (@nums X @nums) -> ($a, $b) {
+            my $r;
+            { $r := core($a, $b); CATCH { default { $r := Nil } } }
+            my $actual = $r.defined ?? $r !! Nil;
+            my $folded = eval-prim($op, [$a, $b]);
+            if !$actual.defined {
+                @bad.push: "Raku fails on {$a.raku}, {$b.raku} but the evaluator gives {$folded.raku}" if $folded.defined;
+                my $pre = precondition(Laws::IR::Prim.new(:$op, :type(Laws::IR::NumT), :args(ir-num($a), ir-num($b))));
+                @bad.push: "no precondition for the failure on {$a.raku}, {$b.raku}" without $pre;
+                next;
+            }
+            @bad.push: "evaluator {$folded.raku} vs Raku {$actual.raku} on {$a.raku}, {$b.raku}" unless $folded.defined && same-num($folded, $actual);
+            @terms.push: %Laws::Semantics::PRIMITIVES{$op}.smt.([flit($a), flit($b)]);
+            @expect.push: $actual; @in.push: ($a, $b);
+        }
+        my @got = z3-eval(@terms);
+        for ^@got -> $i {
+            @bad.push: "Z3 {@got[$i].raku} vs Raku {@expect[$i].raku} on {@in[$i].raku}" unless @got[$i].defined && same-num(@got[$i], @expect[$i]);
+        }
+        ok !@bad, "$op agrees with Raku Num, the evaluator and Z3 on {@nums.elems ** 2} pairs" or diag @bad.head(5).join("\n");
+    }
+    my @bad;
+    for @nums -> $x {
+        for <num.neg num.abs num.sqrt num.is-nan> -> $op {
+            my $r = $op eq 'num.neg' ?? -$x !! $op eq 'num.abs' ?? $x.abs !! $op eq 'num.sqrt' ?? $x.sqrt !! $x.isNaN;
+            my $e = eval-prim($op, [$x]);
+            my $z = z3-eval([%Laws::Semantics::PRIMITIVES{$op}.smt.([flit($x)])])[0];
+            @bad.push: "$op {$x.raku}: Raku {$r.raku}, evaluator {$e.raku}, Z3 {$z.raku}" unless same-num($e, $r) && $z.defined && same-num($z, $r);
+        }
+    }
+    for |@ints, 2**53 + 1, 2**53 + 3, 2**64 + 2049, -(2**80 + 2**28 - 1), 2**1024 - 2**970, 2**1024 - 2**971, 3**700 -> $i {
+        my $r = $i.Num;
+        my $z = z3-eval([%Laws::Semantics::PRIMITIVES<num.from-int>.smt.([lit($i)])])[0];
+        @bad.push: "from-int $i: Raku {$r.raku}, Z3 {$z.raku}" unless eval-prim('num.from-int', [$i]) === $r && $z.defined && same-num($z, $r);
+    }
+    ok !@bad, 'num.neg, num.abs, num.sqrt, num.is-nan and num.from-int agree with Raku and Z3' or diag @bad.head(5).join("\n");
+}
+
+# Str (foundation 0.5.0): Laws::Types::AsciiStr.  Every operation agrees
+# with Raku, the evaluator and Z3; substr fails exactly where its
+# precondition is false; str.wf is the AsciiStr membership test.
+{
+    use Laws::Eval;
+    use Laws::Types;
+    my @strs = '', 'a', 'b', 'ab', 'ba', 'abc', 'A', '~', "\n", "\t", "\x[0]", '\\', '"', '\u{41}', 'aaa', '-1', '10', ' a';
+    sub slit(Str $v) { SMT::LIB::StrLit.new(:value($v)) }
+    sub vlit($v) { $v ~~ Str ?? slit($v) !! lit($v) }
+    # Z3's get-value does not always reduce string terms to literals (it
+    # answers (= "" "a") for (str.<= "a" "")), so each equation term = value
+    # is checked by proof: the negation of the conjunction must be unsat
+    sub z3-proves(@terms, @expect --> List) {
+        my @bad;
+        for ^@terms -> $i {
+            $solver.scope: {
+                $solver.assert(smt-app('not', smt-app('=', @terms[$i], vlit(@expect[$i]))));
+                my $st = $solver.check;
+                @bad.push: $i unless $st ~~ UNSAT;
+            }
+        }
+        @bad
+    }
+    my %bin = 'str.cat' => { $^a ~ $^b }, 'str.eq' => { $^a eq $^b }, 'str.ne' => { $^a ne $^b },
+              'str.lt' => { $^a lt $^b }, 'str.le' => { $^a le $^b }, 'str.gt' => { $^a gt $^b }, 'str.ge' => { $^a ge $^b },
+              'str.starts-with' => { so $^a.starts-with($^b) }, 'str.ends-with' => { so $^a.ends-with($^b) },
+              'str.contains' => { so $^a.contains($^b) };
+    for %bin.keys.sort -> $op {
+        my @bad; my @terms; my @expect; my @in;
+        for (@strs X @strs) -> ($a, $b) {
+            my $r = %bin{$op}($a, $b);
+            my $e = eval-prim($op, [$a, $b]);
+            @bad.push: "evaluator {$e.raku} vs Raku {$r.raku} on {$a.raku}, {$b.raku}" unless $e eqv $r;
+            @terms.push: %Laws::Semantics::PRIMITIVES{$op}.smt.([slit($a), slit($b)]); @expect.push: $r; @in.push: ($a, $b);
+        }
+        @bad.push: "Z3 does not prove {@expect[$_].raku} on {@in[$_].raku}" for z3-proves(@terms, @expect);
+        ok !@bad, "$op agrees with Raku, the evaluator and Z3 on {@strs.elems ** 2} pairs" or diag @bad.head(5).join("\n");
+    }
+    my $ev = Evaluator.new;
+    my @bad; my @terms; my @expect; my @in;
+    for @strs -> $s {
+        for -1..4 -> $i {
+            for (Nil, -1, 0, 1, 2, 5) -> $n {
+                my $op = $n.defined ?? 'str.substr' !! 'str.substr-from';
+                my @a = $n.defined ?? ($s, $i, $n) !! ($s, $i);
+                my $r; { $r := $n.defined ?? $s.substr($i, $n) !! $s.substr($i); CATCH { default { $r := Nil } } }
+                my $actual = $r.defined ?? $r !! Nil;
+                my $prim = Laws::IR::Prim.new(:$op, :type(Laws::IR::StrT), :args(ir-str($s), |@a.skip.map({ ir-int($_) })));
+                my $pre = so $ev.prop(precondition($prim), {});
+                @bad.push: "precondition {$pre} but Raku {$actual.defined ?? 'succeeds' !! 'fails'} on {@a.raku}" unless $pre == $actual.defined;
+                my $e = eval-prim($op, @a);
+                @bad.push: "evaluator {$e.raku} vs Raku {$actual.raku} on {@a.raku}" unless $actual.defined ?? $e eqv $actual !! !$e.defined;
+                next unless $actual.defined;
+                @terms.push: %Laws::Semantics::PRIMITIVES{$op}.smt.([slit($s), |@a.skip.map({ lit($_) })]); @expect.push: $actual; @in.push: @a;
+            }
+        }
+        @terms.push: %Laws::Semantics::PRIMITIVES<str.chars>.smt.([slit($s)]); @expect.push: $s.chars; @in.push: ($s,);
+    }
+    for -12, -1, 0, 7, 10, 2**70, -(3**50) -> $i {
+        @bad.push: "evaluator int.str $i" unless eval-prim('int.str', [$i]) eq $i.Str;
+        @terms.push: %Laws::Semantics::PRIMITIVES<int.str>.smt.([lit($i)]); @expect.push: $i.Str; @in.push: ($i,);
+    }
+    for '', 'abc', "a\nb", "\x[7f]", "\r", "a\r\nb", 'é', "e\x[301]", "\x[80]", "😀" -> $s {
+        my $wf = is-ascii-str($s);
+        @bad.push: "evaluator str.wf {$s.raku}" unless eval-prim('str.wf', [$s]) eqv $wf;
+        @terms.push: %Laws::Semantics::PRIMITIVES<str.wf>.smt.([slit($s)]); @expect.push: $wf; @in.push: ($s,);
+    }
+    @bad.push: "Z3 does not prove {@expect[$_].raku} on {@in[$_].raku}" for z3-proves(@terms, @expect);
+    ok !@bad, "substr (preconditions included), chars, int.str and str.wf agree with Raku, the evaluator and Z3" or diag @bad.head(8).join("\n");
+    nok is-ascii-str("\r\n"), 'AsciiStr excludes "\r\n" (one grapheme)';
+    nok is-ascii-str("e\x[301]"), '... and combining characters';
+    nok is-ascii-str(IntStr.new(1, "1")), '... and allomorphs';
+}
+
+# Hash (foundation 0.5.0): the sorted-pairs model.  On random IntHashes,
+# every operation agrees with Raku and the evaluator, Z3 proves the same
+# results, and every result is again sorted (canonical).
+{
+    my @keys = '', 'a', 'b', 'ab', 'B', 'z', '~';
+    srand(20261219);
+    my @hashes = %(), %(a => 1), |(^14).map({ my %h; %h{@keys.pick} = (-3..3).pick for ^(0..5).pick; %h });
+    sub slit(Str $v) { SMT::LIB::StrLit.new(:value($v)) }
+    my $E = Laws::IR::IntT;
+    sub P($op) { %Laws::Semantics::PRIMITIVES{hash-op($op, $E)} }
+    # the canonical term of a hash: pairs in ascending key order
+    sub hterm(%h) {
+        my $t = P('empty').smt.([]);
+        $t = P('cons').smt.([slit(.key), lit(.value), $t]) for %h.sort(*.key).reverse;
+        $t
+    }
+    sub keys-term(@k) {
+        my $t = smt-nil(Laws::IR::StrT);
+        $t = smt-cons(Laws::IR::StrT, slit($_), $t) for @k.reverse;
+        $t
+    }
+    my @bad; my @eqs;
+    for @hashes -> %a {
+        for @keys -> $k {
+            for -1, 2 -> $v {
+                my %r = %a; %r{$k} = $v;
+                @bad.push: "evaluator set" unless eval-prim(hash-op('set', $E), [%a, $k, $v]) eqv %r;
+                @eqs.push: (P('set').smt.([hterm(%a), slit($k), lit($v)]), hterm(%r));
+                @eqs.push: (P('sorted').smt.([P('set').smt.([hterm(%a), slit($k), lit($v)])]), SMT::LIB::BoolLit.new(:value));
+            }
+            @bad.push: "evaluator exists" unless eval-prim(hash-op('exists', $E), [%a, $k]) eqv (%a{$k}:exists);
+            @eqs.push: (P('exists').smt.([hterm(%a), slit($k)]), SMT::LIB::BoolLit.new(:value(so %a{$k}:exists)));
+            if %a{$k}:exists {
+                @bad.push: "evaluator get" unless eval-prim(hash-op('get', $E), [%a, $k]) eqv %a{$k};
+                @eqs.push: (P('get').smt.([hterm(%a), slit($k)]), lit(%a{$k}));
+            }
+        }
+        @eqs.push: (P('elems').smt.([hterm(%a)]), lit(%a.elems));
+        @eqs.push: (P('keys').smt.([hterm(%a)]), keys-term(%a.keys.sort));
+        @bad.push: "evaluator keys" unless eval-prim(hash-op('keys', $E), [%a,]) eqv %a.keys.sort.List;
+        for @hashes.head(6) -> %b {
+            my %m = %(|%a, |%b);
+            @bad.push: "evaluator merge" unless eval-prim(hash-op('merge', $E), [%a, %b]) eqv %m;
+            @eqs.push: (P('merge').smt.([hterm(%a), hterm(%b)]), hterm(%m));
+            @eqs.push: (P('eq').smt.([hterm(%a), hterm(%b)]), SMT::LIB::BoolLit.new(:value(%a eqv %b)));
+        }
+    }
+    my @fail;
+    # the datatype and define-fun-rec declarations these terms need
+    my $syms = [∪] @eqs.map({ smt-symbols(.[0]) ∪ smt-symbols(.[1]) });
+    $solver.command($_) for smt-preamble($syms);
+    for @eqs.kv -> $i, ($t, $want) {
+        $solver.scope: {
+            $solver.assert(smt-app('not', smt-app('=', $t, $want)));
+            @fail.push: $i unless $solver.check ~~ UNSAT;
+        }
+    }
+    @bad.push: "Z3 does not prove equation $_" for @fail;
+    ok !@bad, "hash.set/merge/get/exists/elems/keys/eq agree with Raku, the evaluator and Z3; results stay sorted ({@eqs.elems} equations)"
+        or diag @bad.head(8).join("\n");
+}
+
+done-testing;

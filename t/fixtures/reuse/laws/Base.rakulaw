@@ -1,0 +1,4 @@
+unit laws Base;
+use Sums;
+law tri-closed(UInt:D $n) is export { 2 * tri($n) == $n * ($n + 1) }
+law tri-private(UInt:D $n) { 2 * tri($n) == $n * ($n + 1) }

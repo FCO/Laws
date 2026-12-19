@@ -1,0 +1,45 @@
+#| Hashes (Laws::Types::IntHash / StrHash / BoolHash, foundation 0.5.0):
+#| sorted-pairs model, hash lemmas proved by structural induction.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+use Laws::Types;
+
+ok is-int-hash(%(a => 1)), 'IntHash accepts a Hash of Ints';
+nok is-int-hash(Map.new((a => 1))), '... not a Map';
+nok is-int-hash(my %o{Str} = a => 1), '... not an object hash';
+nok is-int-hash(%("é" => 1)), '... not a non-ASCII key';
+nok is-str-hash(%(a => "\r\n")), 'StrHash values are AsciiStr';
+
+my $root = temp-project('fixtures/hashes');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+is %r{"Stock::$_"}.status, 'PROVEN', $_
+    for <add-count add-other add-exists add-zero elems-grow combine-right keys-sorted label-known literal>;
+is %r<Stock::combine-commutes>.status, 'REFUTED', 'merging is not commutative (the right side wins)';
+ok %r<Stock::combine-commutes>.counterexample<reproduction>.starts-with('confirmed'), '... reproduced with real hashes';
+is %r<Stock::lookup-any>.status, 'REFUTED', 'a missing key violates the lookup precondition';
+ok %r<Stock::lookup-any>.counterexample<reproduction>.contains('undefined value'), '... and Raku confirms it uses Any';
+ok %r<Stock::add-count>.theorems.grep(*.starts-with('foundation::hash-')), 'proofs use the proved hash lemmas';
+
+# refused: order-dependent operations, mutation, %-sigil parameters
+my $tmp = temp-project('fixtures/hashes');
+END remove-tree($tmp) if $tmp;
+$tmp.add('laws/Stock.rakulaw').spurt: q:to/END/;
+    unit laws Stock;
+    use Laws::Types;
+    law keys-order(IntHash $h) { $h.keys.elems == $h.elems }
+    law delete(IntHash $h, AsciiStr $k) { ($h{$k}:delete).defined || True }
+    law sigil(%h) { %h.elems >= 0 }
+    END
+my $t = Session.open($tmp);
+LEAVE { $t.close if $t }
+my %u = $t.check.map({ .identity => $_ }).Hash;
+is %u{"Stock::$_"}.status, 'UNSUPPORTED', "$_ is refused" for <keys-order delete sigil>;
+ok %u<Stock::keys-order>.diagnostics.first(*.message.contains('unspecified order')), '.keys: unspecified order';
+ok %u<Stock::delete>.diagnostics.first(*.message.contains('mutates')), ':delete: mutation';
+ok %u<Stock::sigil>.diagnostics.first(*.message.contains('IntHash')), '%h: points to IntHash';
+done-testing;

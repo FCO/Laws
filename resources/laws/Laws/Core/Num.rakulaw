@@ -1,0 +1,21 @@
+unit laws Laws::Core::Num;
+
+# Laws about CORE Num (IEEE 754 binary64, round to nearest even).  What
+# holds for real numbers often fails here: these are the ones that hold.
+# (Associativity and reflexivity of == do NOT hold: see t/fixtures/floats.)
+
+law add-commutative(Num:D $a, Num:D $b) is export { $a + $b == $b + $a || ($a + $b).isNaN }
+law mul-commutative(Num:D $a, Num:D $b) is export { $a * $b == $b * $a || ($a * $b).isNaN }
+law nan-is-not-equal(Num:D $x where *.isNaN) is export { !($x == $x) && $x != $x }
+law nan-unordered(Num:D $x where *.isNaN, Num:D $y) is export { !($x < $y) && !($x > $y) && !($x == $y) }
+law reflexive-unless-nan(Num:D $x where !*.isNaN) is export { $x == $x }
+law zero-signs-equal() is export { -0e0 == 0e0 }
+law add-zero(Num:D $x where !*.isNaN) is export { $x + 0e0 == $x }
+law mul-one(Num:D $x) is export { $x * 1e0 == $x || $x.isNaN }
+law neg-involutive(Num:D $x where !*.isNaN) is export { -(-$x) == $x }
+law abs-nonnegative(Num:D $x where !*.isNaN) is export { $x.abs >= 0e0 }
+law square-nonnegative(Num:D $x where !*.isNaN) is export { $x * $x >= 0e0 }
+law sqrt-nonnegative(Num:D $x where * >= 0e0) is export { sqrt($x) >= 0e0 }
+law sqrt-negative-nan(Num:D $x where * < 0e0) is export { sqrt($x).isNaN }
+law inf-absorbs(Num:D $x where { !$_.isNaN && $_ != -Inf }) is export { Inf + $x == Inf }
+law int-promotion-exact(Int:D $i where { -9007199254740992 <= $_ <= 9007199254740992 }) is export { $i.Num == $i.Num }

@@ -1,0 +1,18 @@
+unit laws Laws::Core::FatRat;
+
+# Laws about CORE FatRat (exact rational) arithmetic.  (Rat is not
+# modelled: it degrades to Num when a denominator exceeds 64 bits.)
+
+law add-commutative(FatRat:D $a, FatRat:D $b) is export { $a + $b == $b + $a }
+law add-associative(FatRat:D $a, FatRat:D $b, FatRat:D $c) is export { ($a + $b) + $c == $a + ($b + $c) }
+law mul-commutative(FatRat:D $a, FatRat:D $b) is export { $a * $b == $b * $a }
+law mul-associative(FatRat:D $a, FatRat:D $b, FatRat:D $c) is export { ($a * $b) * $c == $a * ($b * $c) }
+law mul-distributes(FatRat:D $a, FatRat:D $b, FatRat:D $c) is export { $a * ($b + $c) == $a * $b + $a * $c }
+law sub-inverse(FatRat:D $a) is export { $a - $a == 0 }
+law div-inverse(FatRat:D $a, FatRat:D $b where * != 0) is export { ($a / $b) * $b == $a }
+law neg-involutive(FatRat:D $a) is export { -(-$a) == $a }
+law int-embedding-add(Int:D $a, Int:D $b) is export { ($a + $b).FatRat == $a.FatRat + $b.FatRat }
+law new-normalizes(Int:D $n, Int:D $d where * != 0) is export { FatRat.new($n * 2, $d * 2) == FatRat.new($n, $d) }
+law floor-bounds(FatRat:D $a) is export { $a.floor <= $a && $a < $a.floor + 1 }
+law order-total(FatRat:D $a, FatRat:D $b) is export { $a < $b || $a == $b || $a > $b }
+law square-nonnegative(FatRat:D $a) is export { $a * $a >= 0 }

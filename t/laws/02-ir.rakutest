@@ -1,0 +1,60 @@
+#| The typed logical IR: construction, substitution, equivalence,
+#| serialization, dependencies and type checking.
+use Test;
+use Laws::IR;
+use Laws::Semantics;
+
+constant IntT = Laws::IR::IntT;
+constant BoolT = Laws::IR::BoolT;
+
+my $x = ir-var('x', IntT);
+my $y = ir-var('y', IntT);
+my $one = ir-int(1);
+sub plus($a, $b) { ir-prim('int.add', IntT, $a, $b) }
+sub eq($a, $b)   { p-holds(ir-prim('int.eq', BoolT, $a, $b)) }
+
+my $fa = Laws::IR::ForAll.new(:vars($y), :body(eq(plus($x, $y), plus($y, $x))));
+
+is-deeply free-vars($fa).keys.sort.List, ('x',), 'free variables exclude bound ones';
+is-deeply free-vars(plus($x, $y)).keys.sort.List, <x y>, 'free variables of an expression';
+
+# capture-avoiding substitution: [x := y] in (forall y. x + y == y + x)
+my $s = substitute($fa, %(x => $y));
+ok 'y' ∈ free-vars($s), 'substituted variable stays free';
+nok $s.vars[0].name eq 'y', 'bound variable renamed to avoid capture';
+ok alpha-equivalent($s, Laws::IR::ForAll.new(:vars(ir-var('z', IntT)),
+    :body(eq(plus($y, ir-var('z', IntT)), plus(ir-var('z', IntT), $y))))), 'result is alpha-equivalent to the expected one';
+
+# alpha-equivalence and structural equality
+my $f1 = Laws::IR::ForAll.new(:vars(ir-var('a', IntT)), :body(eq(ir-var('a', IntT), ir-var('a', IntT))));
+my $f2 = Laws::IR::ForAll.new(:vars(ir-var('b', IntT)), :body(eq(ir-var('b', IntT), ir-var('b', IntT))));
+ok alpha-equivalent($f1, $f2), 'alpha-equivalent up to bound names';
+nok structurally-equal($f1, $f2), 'but not structurally equal';
+ok structurally-equal($f1, Laws::IR::ForAll.new(:vars(ir-var('a', IntT)), :body(eq(ir-var('a', IntT), ir-var('a', IntT))))),
+    'structural equality';
+nok alpha-equivalent($f1, Laws::IR::ForAll.new(:vars(ir-var('a', IntT)), :body(eq(ir-var('a', IntT), $one)))), 'different bodies differ';
+
+# deterministic serialization, independent of source locations
+my $l1 = plus(ir-var('x', IntT, :loc(Laws::IR::Loc.new(:file<a>, :line(1), :column(1)))), $one);
+my $l2 = plus(ir-var('x', IntT, :loc(Laws::IR::Loc.new(:file<b>, :line(9), :column(9)))), $one);
+is serialize($l1), serialize($l2), 'serialization ignores locations';
+is serialize($fa), serialize($fa.clone), 'serialization is deterministic';
+is serialize(plus($x, $one)), '(int.add (var x Int) 1)', 'serialized form';
+
+# dependencies
+my $call = Laws::IR::Call.new(:fn<M::f>, :args($x), :type(IntT));
+is-deeply dependencies(eq($call, $one)).keys.List, ('M::f',), 'dependency extraction';
+
+# type checking
+lives-ok { type-check(Laws::IR::ForAll.new(:vars($x, $y), :body(eq(plus($x, $one), $y))), prim-signatures()) }, q{well-typed closed proposition};
+throws-like { type-check(eq(plus($x, $one), $y), prim-signatures()) }, Laws::IR::IRError, q{unbound variables are rejected};
+throws-like { type-check(p-holds(ir-prim('int.add', BoolT, $x, ir-bool(True))), prim-signatures()) },
+    Laws::IR::IRError, 'ill-typed primitive application rejected';
+throws-like { p-holds(plus($x, $one)) }, Exception, 'an Int expression cannot be a proposition';
+
+# proposition smart constructors
+isa-ok p-and(), Laws::IR::PTrue, 'empty conjunction is true';
+isa-ok p-or(), Laws::IR::PFalse, 'empty disjunction is false';
+ok p-not(p-not(eq($x, $y))) ~~ Laws::IR::Holds, 'double negation folded';
+
+done-testing;

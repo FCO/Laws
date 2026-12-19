@@ -1,0 +1,17 @@
+unit laws Stock;
+use Laws::Types;
+use Stock;
+
+law add-count(IntHash $inv, AsciiStr $item, Int:D $n) { count(add($inv, $item, $n), $item) == count($inv, $item) + $n }
+law add-other(IntHash $inv, AsciiStr $i, AsciiStr $j, Int:D $n) { $i eq $j || count(add($inv, $i, $n), $j) == count($inv, $j) }
+law add-exists(IntHash $inv, AsciiStr $item, Int:D $n) { add($inv, $item, $n){$item}:exists }
+law add-zero(IntHash $inv, AsciiStr $item) { !($inv{$item}:exists) || add($inv, $item, 0) eqv $inv }
+law elems-grow(IntHash $inv, AsciiStr $item, Int:D $n) { add($inv, $item, $n).elems <= $inv.elems + 1 }
+law combine-right(IntHash $a, IntHash $b, AsciiStr $k) { !($b{$k}:exists) || combine($a, $b){$k} == $b{$k} }
+law keys-sorted(IntHash $h) { $h.keys.sort.List.elems == $h.elems }
+law label-known(StrHash $names, AsciiStr $id) { !($names{$id}:exists) || label($names, $id) eq $names{$id} }
+law literal(Int:D $n) { %(b => 2, a => $n){"a"} == $n }
+# wrong: combine is not commutative (the right side wins)
+law combine-commutes(IntHash $a, IntHash $b) { combine($a, $b) eqv combine($b, $a) }
+# wrong: a missing key
+law lookup-any(IntHash $h, AsciiStr $k) { $h{$k} >= 0 || $h{$k} < 0 }

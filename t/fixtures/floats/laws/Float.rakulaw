@@ -1,0 +1,18 @@
+unit laws Float;
+use Float;
+
+law add-commutes(Num:D $a, Num:D $b) { $a + $b == $b + $a || ($a + $b).isNaN }
+law clamp-in-range(Num:D $x where !*.isNaN) { 0e0 <= clamp01($x) <= 1e0 }
+law hypot-nonneg(Num:D $x where !*.isNaN, Num:D $y where !*.isNaN) { hypot2($x, $y) >= 0e0 }
+law nan-not-equal(Num:D $x where *.isNaN) { $x != $x }
+law scale-by-one(Num:D $x where !*.isNaN) { scale($x, 1) == $x }
+
+# wrong: floating-point addition is not associative
+law add-associative(Num:D $a where !*.isNaN, Num:D $b where !*.isNaN, Num:D $c where !*.isNaN) { ($a + $b) + $c == $a + ($b + $c) }
+# wrong: NaN is not equal to itself
+law reflexive(Num:D $x) { $x == $x }
+# wrong: the midpoint can overflow to Inf
+law mid-between(Num:D $a where !*.isNaN, Num:D $b where * >= $a) { $a <= mid($a, $b) <= $b }
+# 1/x fails for x == 0 (X::Numeric::DivideByZero)
+law inverse-nonzero(Num:D $x where * > 0e0) { inverse($x) > 0e0 }
+law inverse-total(Num:D $x) { inverse($x) == inverse($x) || inverse($x).isNaN }

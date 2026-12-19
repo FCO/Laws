@@ -1,0 +1,4 @@
+unit laws Geo;
+use Geo;
+law sq-nonnegative(Int:D $x) is export { sq($x) >= 0 }
+law sq-even(Int:D $x where * %% 2) is export { sq($x) %% 4 }

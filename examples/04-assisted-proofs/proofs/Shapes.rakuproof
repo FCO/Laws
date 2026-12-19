@@ -1,0 +1,20 @@
+unit proofs Shapes;
+
+lemma sq-is-mul(Int:D $x) { sq($x) == $x * $x }
+
+proof sq-nonnegative { cases $x >= 0, $x < 0; }
+
+proof sq-of-negation { rewrite &sq-is-mul; }
+
+proof tri-closed {
+    induction $n {
+        base { simplify; }
+        step { unfold &tri; }
+    }
+}
+
+proof nicomachus { induction $n; using &tri-closed; }
+
+proof some-square-is-four { witness 2; }
+
+proof no-square-strictly-between { cases $x == 0, $x != 0; }
