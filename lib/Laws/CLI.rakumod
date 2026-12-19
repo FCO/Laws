@@ -12,6 +12,7 @@ use Laws::Cache;
 use Laws::Manifest;
 use Laws::Evidence;
 use Laws::Certificate;
+use Laws::Lean;
 unit module Laws::CLI;
 
 class Session is export {
@@ -186,6 +187,31 @@ our sub cmd-dump-ir(Session $s, Str $name --> Int) is export {
         say %defs{$d} ?? %defs{$d}.sexpr.&{ use SExpression; serialize-sexpr($_) } !! "; $d unsupported";
     }
     0
+}
+
+#| Export a law (and the definitions it uses) to Lean 4; with :check,
+#| have Lean check the definitions and the statement and try its
+#| automation.  Never changes the law's status (Laws::Lean).
+our sub cmd-export-lean(Session $s, Str $name, Str :$output, Bool :$check --> Int) is export {
+    my $ti = find-theorem($s, $name);
+    without $ti.theorem { say $ti.problem.gist; return 1 }
+    my $x = Exporter.new(:defs($s.project.definitions), :measure(-> $id {
+        my %a = $s.verifier.admissibility($id);
+        %a<status> eq 'PROVEN' ?? %a<measure> !! Nil
+    }));
+    my ($src, $code) = '', 0;
+    if $check {
+        my $r = check-with-lean($x, $ti.theorem);
+        $src = $r.source;
+        note "{$ti.identity}: {$r.status}" ~ ($r.detail ?? " -- {$r.detail}" !! '');
+        $code = $r.status eq 'LEAN-PROVED' | 'STATED' ?? 0 !! 1;
+    }
+    else {
+        $src = try $x.file($ti.theorem);
+        without $src { note $!.message; return 1 }
+    }
+    with $output { .IO.spurt($src) } else { print $src if $src }
+    $code
 }
 
 our sub cmd-dump-smt(Session $s, Str $name --> Int) is export {

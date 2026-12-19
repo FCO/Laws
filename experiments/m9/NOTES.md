@@ -83,7 +83,7 @@ Assessment:
 **Decision:** not implemented. Revisit when a corpus of laws fails only for
 lack of equational reasoning.
 
-## 06 — Lean feasibility (investigation; Lean is not installed here)
+## 06 — Lean feasibility (now implemented: `laws export-lean`, D-039, docs/lean.md)
 
 Exporting a PROVEN-or-not law to Lean 4 is mechanically straightforward
 for the foundation's fragment:
@@ -103,9 +103,16 @@ Lean would then act as an independent checker of the *statement*, with
 proofs supplied by a human or by Lean automation. That is the most
 independent trust level possible, beyond `proof-checked`.
 
-**Decision:** not implemented. No Lean toolchain is available to test an
-exporter, and an untested exporter would be a new unverified trusted
-component.
+**First decision (no Lean toolchain available then):** not implemented,
+because an untested exporter would be a new unverified component.
+
+**Now (Lean 4.37.1 installed):** implemented as `Laws::Lean` and
+`laws export-lean`, outside the trusted path (D-039). Every exported
+primitive is differentially tested against Raku's own operators, and the
+definitions against the IR evaluator (`t/laws/9a-lean.rakutest`). Lean
+checks the termination of each recursive definition, with the measure the
+verifier found. Its automation (omega, simp_all, induction on lists)
+proves part of the examples; the others are exported as statements.
 
 ## 07 — Bound invariants and lexicographic measures
 

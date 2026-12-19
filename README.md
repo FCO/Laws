@@ -101,6 +101,7 @@ prove6 -Ilib -j1 t xt    # the test suite needs Z3; xt/ holds the slow tests
 | `laws explain LAW` | obligations, strategies, facts used |
 | `laws graph LAW` | theorems and definitions a law depends on |
 | `laws dump-ir LAW` / `laws dump-smt LAW` | logical form / SMT-LIB queries |
+| `laws export-lean LAW [--check]` | the law in Lean 4, optionally checked by Lean ([docs/lean.md](docs/lean.md)) |
 | `laws protect` | protect current laws against later weakening (`laws.lock`) |
 | `laws cache clear` / `laws watch` | cache maintenance / re-check on change |
 

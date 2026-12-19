@@ -1,0 +1,38 @@
+#| The Lean export over every example law (slow: one Lean run or two per
+#| law).  Lean must never prove a law that Laws refutes, and must accept
+#| (STATED or LEAN-PROVED) every PROVEN law in the exported fragment.
+use lib $?FILE.IO.parent.parent.parent.add('t/laws/lib');
+use Test;
+use LawsTest;
+use Laws::Lean;
+use Laws::CLI;
+
+unless lean-executable() { plan :skip-all('lean is not installed'); exit }
+
+my $examples = $?FILE.IO.parent.parent.parent.add('examples');
+my %count;
+for $examples.dir.grep({ .d && .basename ~~ /^\d/ }).sort -> $ex {
+    my $root = temp-project('../examples/' ~ $ex.basename);
+    LEAVE remove-tree($root);
+    my $s = Session.open($root, :!reproduce);
+    LEAVE $s.close;
+    my $x = Exporter.new(:defs($s.project.definitions), :measure(-> $id {
+        my %a = $s.verifier.admissibility($id); %a<status> eq 'PROVEN' ?? %a<measure> !! Nil }));
+    for $s.project.theorems.sort(*.key) -> (:key($id), :value($ti)) {
+        next unless $ti.theorem;
+        my $laws = $s.verifier.verify($id).status;
+        my $lean = check-with-lean($x, $ti.theorem).status;
+        %count{$lean}++;
+        next if $lean eq 'UNSUPPORTED';
+        if $laws eq 'REFUTED' {
+            isnt $lean, 'LEAN-PROVED', "$id (REFUTED) is not Lean-proved ($lean)";
+        }
+        elsif $laws eq 'PROVEN' {
+            ok $lean eq 'STATED' | 'LEAN-PROVED', "$id (PROVEN) is accepted by Lean ($lean)";
+        }
+    }
+}
+ok %count<LEAN-PROVED> >= 15, "Lean automation proves {%count<LEAN-PROVED> // 0} example laws";
+diag %count.sort.map({ "{.key}: {.value}" }).join(', ');
+
+done-testing;

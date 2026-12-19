@@ -193,8 +193,14 @@ reported accurately. See [docs/objects.md](docs/objects.md) and
 * **`laws check --isolated`:** the verifier runs under the OS sandbox,
   with each denial tested in `t/laws/99-isolated.rakutest`.
 * **Agent integration:** `Laws::API` and docs/agents.md.
+* **Lean 4 export** (`laws export-lean`, D-039, docs/lean.md), outside
+  the trusted path. Lean checks the exported definitions (termination
+  included), their failure-freedom and the statement. Over the 56 example
+  laws, Lean's automation proves 17 of the 39 PROVEN ones, accepts all
+  of them, and proves none of the REFUTED ones
+  (`t/laws/9a-lean.rakutest`, `xt/laws/9b-lean-examples.rakutest`).
 * **Investigated, decisions recorded** (`experiments/m9/NOTES.md`):
-  NativeCall Z3, e-graphs, Lean export.
+  NativeCall Z3, e-graphs.
 * **Not claimed:** concurrency, general loop invariants, Rat/Num, Arrays.
 * Tests: `xt/laws/97-state-and-loops.rakutest`, `t/laws/98-api.rakutest`,
   and fold cases in `t/laws/05`.

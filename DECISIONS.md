@@ -356,3 +356,35 @@ not proved, so the normal search runs: a hint can make checking slower,
 never establish anything. `--no-hints` disables it. A trusted-without-
 checking mode (accepting a shipped certificate as is) is not offered: it
 would make the certificate's author part of the TCB.
+
+## D-039 — Lean 4 export, outside the trusted path
+
+`laws export-lean LAW` (Laws::Lean) writes a law and the definitions it
+depends on in Lean 4: each definition as a `def` whose parameter premises
+are proof arguments (every call proves them with `omega`), with
+`termination_by` the measure the verifier found, and the law as
+`<law>.statement : Prop`. With `--check`, Lean checks the definitions
+(their termination included) and the statement, then tries its own
+automation (`omega`, `simp_all`, structural induction on list
+parameters). A `theorem` is kept only if Lean proves it *and* `#print
+axioms` lists nothing beyond `propext`, `Classical.choice` and
+`Quot.sound`. The exporter never writes `sorry`, `admit` or `axiom`.
+
+Raku's `div` and `mod` are floor division: they map to `Int.fdiv` and
+`Int.fmod`, not to Lean's Euclidean `/` and `%`. Every exported primitive
+is differentially tested against Raku's own operators, and exported
+definitions against the IR evaluator (`t/laws/9a-lean.rakutest`).
+
+Lean's functions are total (`Int.fdiv x 0 = 0`), where Raku fails. So
+`div`, `mod`, `%%`, `[i]`, `[k..*]` and `reduce` are exported as wrappers
+that take a proof of their precondition, and a return constraint
+(`--> UInt:D`) becomes a conjunct of the statement. Lean thus checks
+failure-freedom too. A first version left both out, and Lean "proved"
+`Buggy::to-natural-pred`, which Laws refutes (`to-natural` violates its
+return type at 0). That case is now a test.
+
+The Lean result is reported (`LEAN-PROVED`, `STATED`, `REJECTED`,
+`UNSUPPORTED`) and never changes a law's status: Lean is not in the TCB,
+and a Lean-proved law that Laws cannot prove stays UNKNOWN. The fragment
+is Int, Bool and lists of them. Strings, hashes, rationals, floats and
+objects are refused with the reason.

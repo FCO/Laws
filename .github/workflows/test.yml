@@ -34,6 +34,10 @@ jobs:
           cp -R $T/dl/cvc5-cvc5-1.5.0/proofs/eo/cpc $HOME/.local/share/cvc5-1.5.0/cpc
           echo "$T" >> $GITHUB_PATH
           echo "LAWS_ETHOS=$T/ethos" >> $GITHUB_ENV
+      - name: Lean 4 (for the Lean export test, t/laws/9a-lean)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
       - run: zef install --deps-only --/test .
       - run: zef install --/test App::Prove6
       # t/ runs at installation; xt/ holds the slow tests (author tests)

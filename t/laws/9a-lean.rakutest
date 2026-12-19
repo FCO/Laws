@@ -1,0 +1,215 @@
+#| Milestone 9, Lean feasibility: the Lean 4 export (Laws::Lean).
+#|
+#| The translation of every exported primitive is differentially tested
+#| against Raku itself (the foundation's eval closures are Raku's own
+#| operators), on random values including negative divisors; exported
+#| definitions are compared with the IR evaluator.  Lean-proved results
+#| must depend only on Lean's standard axioms, and a false law must never
+#| be Lean-proved.  Lean is outside the trusted path: none of this changes
+#| a law's status.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::IR;
+use Laws::Semantics;
+use Laws::Eval;
+use Laws::Lean;
+use Laws::CLI;
+
+constant IntT = Laws::IR::IntT;
+constant BoolT = Laws::IR::BoolT;
+constant Lambda = Laws::IR::Lambda;
+constant Call = Laws::IR::Call;
+constant FunctionDef = Laws::IR::FunctionDef;
+
+# ---------------------------------------------------- no Lean needed ----
+
+my $x = Laws::Lean::Exporter.new;
+throws-like { $x.term(ir-str('a')) }, Laws::Lean::LeanUnsupported, 'strings are not exported (reported, not guessed)';
+throws-like { lean-name('a»b') }, Laws::Lean::LeanUnsupported, 'a name cannot escape the « » quotes';
+like $x.term(ir-prim('int.div', IntT, ir-int(-7), ir-int(2))), /'Laws.div'/, 'div takes a proof that the divisor is not 0';
+like $Laws::Lean::PRELUDE, /'Laws.div (a b : Int) (_ : b ≠ 0) : Int := Int.fdiv a b'/, '... and is floor division (Int.fdiv), not Lean /';
+like $Laws::Lean::PRELUDE, /'Laws.mod (a b : Int) (_ : b ≠ 0) : Int := Int.fmod a b'/, 'mod is the floor remainder (Int.fmod), not Lean %';
+like $x.term(ir-prim(list-op('at', IntT), IntT, ir-var('xs', ListT(IntT)), ir-int(0))), /'Laws.at'/, 'indexing takes a proof that the index is in range';
+is printed-axioms("'«A::b»' depends on axioms: [propext, sorryAx]\n", 'A::b'), <propext sorryAx>, 'axioms are read from #print axioms';
+is printed-axioms("'«A::b»' does not depend on any axioms\n", 'A::b'), (), 'no axioms';
+ok printed-axioms("", 'A::b').elems, 'missing #print axioms output is not "no axioms"';
+
+unless lean-executable() {
+    skip-rest 'lean is not installed';
+    done-testing;
+    exit;
+}
+
+# ------------------------------------- primitives against Raku itself ----
+
+sub show($v) {
+    given $v {
+        when Bool { $v ?? 'true' !! 'false' }
+        when Positional { '[' ~ $v.map(&show).join(', ') ~ ']' }
+        default { ~$v }
+    }
+}
+sub list-lit(@v, $e = IntT) {
+    my $l = ir-prim(list-op('nil', $e), ListT($e));
+    $l = ir-prim(list-op('cons', $e), ListT($e), ($_ ~~ Bool ?? ir-bool($_) !! ir-int($_)), $l) for @v.reverse;
+    $l
+}
+my @cases;      # [description, IR expression, expected Raku value]
+srand(20261219);
+my sub rint() { (-12..12).pick }
+my sub nz() { (|(-5..-1), |(1..5)).pick }
+for ^25 {
+    my ($a, $b, $c) = rint, rint, nz;
+    for <int.add int.sub int.mul int.max int.min> -> $op {
+        @cases.push: ["$op $a $b", ir-prim($op, IntT, ir-int($a), ir-int($b)), %Laws::Semantics::PRIMITIVES{$op}.eval.([$a, $b])];
+    }
+    for <int.div int.mod> -> $op {
+        @cases.push: ["$op $a $c", ir-prim($op, IntT, ir-int($a), ir-int($c)), %Laws::Semantics::PRIMITIVES{$op}.eval.([$a, $c])];
+    }
+    @cases.push: ["int.divisible $a $c", ir-prim('int.divisible', BoolT, ir-int($a), ir-int($c)), %Laws::Semantics::PRIMITIVES<int.divisible>.eval.([$a, $c])];
+    for <int.neg int.abs> -> $op {
+        @cases.push: ["$op $a", ir-prim($op, IntT, ir-int($a)), %Laws::Semantics::PRIMITIVES{$op}.eval.([$a])];
+    }
+    for <int.eq int.ne int.lt int.le int.gt int.ge> -> $op {
+        @cases.push: ["$op $a $b", ir-prim($op, BoolT, ir-int($a), ir-int($b)), %Laws::Semantics::PRIMITIVES{$op}.eval.([$a, $b])];
+    }
+    my ($p, $q) = Bool.pick, Bool.pick;
+    for <bool.and bool.or bool.eq> -> $op {
+        @cases.push: ["$op $p $q", ir-prim($op, BoolT, ir-bool($p), ir-bool($q)), %Laws::Semantics::PRIMITIVES{$op}.eval.([$p, $q])];
+    }
+    @cases.push: ["bool.not $p", ir-prim('bool.not', BoolT, ir-bool($p)), %Laws::Semantics::PRIMITIVES<bool.not>.eval.([$p])];
+
+    my @xs = (rint() xx (0..5).pick).List;
+    my @ys = (rint() xx (0..4).pick).List;
+    my @bs = (Bool.pick xx (0..4).pick).List;
+    my ($X, $Y, $B) = list-lit(@xs), list-lit(@ys), list-lit(@bs, BoolT);
+    my sub lop($base, $t, *@a) { ir-prim(list-op($base, IntT), $t, |@a) }
+    @cases.push: ["elems {show @xs}", lop('elems', IntT, $X), @xs.elems];
+    @cases.push: ["append", lop('append', ListT(IntT), $X, $Y), (|@xs, |@ys).List];
+    @cases.push: ["reverse", ir-prim(list-op('seq-list', IntT), ListT(IntT), lop('reverse', SeqT(IntT), $X)), @xs.reverse.List];
+    @cases.push: ["eq", lop('eq', BoolT, $X, $Y), @xs eqv @ys];
+    @cases.push: ["eq self", lop('eq', BoolT, $X, $X), True];
+    @cases.push: ["sum", ir-prim('list.sum:Int', IntT, $X), %Laws::Semantics::PRIMITIVES<list.sum:Int>.eval.([$@xs])];
+    @cases.push: ["product", ir-prim('list.product:Int', IntT, $X), %Laws::Semantics::PRIMITIVES<list.product:Int>.eval.([$@xs])];
+    my $k = (0..6).pick;
+    @cases.push: ["drop $k", lop('drop', ListT(IntT), $X, ir-int($k)), @xs[$k..*].List];
+    if @xs { my $i = (^@xs).pick; @cases.push: ["at $i", lop('at', IntT, $X, ir-int($i)), @xs[$i]] }
+    if @bs { my $i = (^@bs).pick; @cases.push: ["Bool at $i", ir-prim(list-op('at', BoolT), BoolT, $B, ir-int($i)), @bs[$i]] }
+    @cases.push: ["Bool elems", ir-prim(list-op('elems', BoolT), IntT, $B), @bs.elems];
+    # higher-order primitives, with Raku's own map/grep/for/reduce
+    my $w = ir-var('w', IntT);
+    my $sq = Lambda.new(:params($w), :body(ir-prim('int.sub', IntT, ir-prim('int.mul', IntT, $w, $w), ir-int(3))), :type(FnT(IntT, IntT)));
+    @cases.push: ["map", ir-prim(list-op('seq-list', IntT), ListT(IntT), ir-prim(list-op('map', IntT, IntT), SeqT(IntT), $sq, $X)), @xs.map({ $_ * $_ - 3 }).List];
+    my $odd = Lambda.new(:params($w), :body(ir-prim('int.ne', BoolT, ir-prim('int.mod', IntT, $w, ir-int(2)), ir-int(0))), :type(FnT(IntT, BoolT)));
+    @cases.push: ["grep", ir-prim(list-op('seq-list', IntT), ListT(IntT), ir-prim(list-op('grep', IntT), SeqT(IntT), $odd, $X)), @xs.grep({ $_ % 2 != 0 }).List];
+    my ($acc, $el) = ir-var('acc', IntT), ir-var('el', IntT);
+    my $f = Lambda.new(:params($acc, $el), :body(ir-prim('int.sub', IntT, ir-prim('int.mul', IntT, $acc, ir-int(2)), $el)), :type(FnT(IntT, IntT, IntT)));
+    my $init = rint;
+    my $r = $init; for @xs -> $e { $r = $r * 2 - $e }
+    @cases.push: ["fold", ir-prim(list-op('fold', IntT, IntT), IntT, $f, $X, ir-int($init)), $r];
+    if @xs >= 2 {
+        @cases.push: ["reduce", ir-prim(list-op('reduce', IntT), IntT, $f, $X), @xs.reduce(-> $a, $b { $a * 2 - $b })];
+    }
+}
+my $src = $Laws::Lean::PRELUDE ~ @cases.map({ "#eval {$x.term(.[1])}" }).join("\n") ~ "\n";
+my ($code, $out) = run-lean($src, :timeout(300));
+is $code, 0, "Lean evaluates the {+@cases} translated primitive applications" or diag $out.lines.head(20).join("\n");
+my @got = $out.lines;
+is @got.elems, @cases.elems, 'one result per application';
+my @bad = (@cases Z @got).grep(-> ($c, $g) { show($c[2]) ne $g });
+is @bad.elems, 0, 'every result equals Raku\'s (div/mod with negative divisors included)'
+    or diag @bad.head(10).map(-> ($c, $g) { "{$c[0]}: Raku {show $c[2]}, Lean $g" }).join("\n");
+
+# -------------------------------- exported definitions and laws ----
+
+my @roots;
+END remove-tree($_) for @roots;
+sub export-session($dir) {
+    my $root = temp-project($dir);
+    @roots.push: $root;
+    my $s = Session.open($root, :!reproduce);
+    my $ex = Laws::Lean::Exporter.new(:defs($s.project.definitions), :measure(-> $id {
+        my %a = $s.verifier.admissibility($id); %a<status> eq 'PROVEN' ?? %a<measure> !! Nil }));
+    ($s, $ex)
+}
+
+# definitions on random arguments: Lean (#eval of the export) vs the IR evaluator
+{
+    my ($s, $ex) = export-session('../examples/03-recursion');
+    my %defs = $s.project.definitions;
+    my @ids = %defs.keys.grep({ %defs{$_} ~~ FunctionDef && %defs{$_}.params.all.type.name eq 'Int' }).sort;
+    my @calls;
+    my $ev = Evaluator.new(:%defs);
+    for @ids -> $id {
+        my $d = %defs{$id};
+        my @deps = try $ex.dependencies(Call.new(:fn($id), :type($d.result), :args($d.params.map(*.var))));
+        next unless @deps;
+        for ^6 {
+            my @v = $d.params.map({ (-3..9).pick });
+            my %env = $d.params.map(*.name) Z=> @v;
+            next unless $d.params.map(*.premises).flat.map({ $ev.prop($_, %env) }).all === True;
+            my $call = Call.new(:fn($id), :type($d.result), :args(@v.map({ ir-int($_) })));
+            my $want = $ev.expr($call, %());
+            next if $want ~~ Fail | Undetermined;
+            @calls.push: [$id, @v, $call, $want, @deps];
+        }
+    }
+    ok @calls >= 10, "{+@calls} calls of {+@ids} recursive-example definitions";
+    my %seen; my @defs-src;
+    for @calls -> $c { for $c[4].list -> $d { @defs-src.push: $ex.definition($d) unless %seen{$d.identity}++ } }
+    my $lean = $Laws::Lean::PRELUDE ~ @defs-src.join("\n") ~ "\n" ~ @calls.map({ "#eval {$ex.term(.[2])}" }).join("\n") ~ "\n";
+    my ($c2, $o2) = run-lean($lean, :timeout(300));
+    is $c2, 0, 'Lean accepts the exported definitions (termination checked by Lean)' or diag $o2.lines.head(20).join("\n");
+    my @g = $o2.lines;
+    my @wrong = (@calls Z @g).grep(-> ($c, $g) { show($c[3]) ne $g });
+    is @wrong.elems, 0, 'exported definitions compute what the evaluator computes'
+        or diag @wrong.head(5).map(-> ($c, $g) { "{$c[0]}({$c[1].join(', ')}): {show $c[3]} vs $g" }).join("\n");
+    $s.close;
+}
+
+# laws: Lean automation proves some; never a false one
+{
+    my ($s, $ex) = export-session('../examples/06-lists');
+    my %th = $s.project.theorems;
+    my $r = check-with-lean($ex, %th<Stats::doubled-total>.theorem);
+    is $r.status, 'LEAN-PROVED', 'doubled-total is proved by Lean (induction on the list)';
+    like $r.detail, /'axioms:'/, '... and its axioms are reported';
+    nok $r.source ~~ / sorry | admit | axiom \s /, '... the exported file has no sorry, admit or axiom';
+    $r = check-with-lean($ex, %th<Stats::reverse-is-identity>.theorem);
+    is $r.status, 'STATED', 'the false law reverse-is-identity is stated, never Lean-proved';
+    $s.close;
+}
+{
+    my ($s, $ex) = export-session('../examples/03-recursion');
+    my $r = check-with-lean($ex, $s.project.theorems<Series::triangle-closed>.theorem);
+    ok $r.status eq 'STATED' | 'LEAN-PROVED', 'a recursive definition with a premise is accepted by Lean';
+    like $r.source, /'termination_by'/, '... with its termination measure checked by Lean';
+    $s.close;
+}
+
+# failures and return constraints are part of what Lean checks
+{
+    my ($s, $ex) = export-session('../examples/05-finding-bugs');
+    my %th = $s.project.theorems;
+    my $r = check-with-lean($ex, %th<Buggy::ratio-defined>.theorem);
+    is $r.status, 'REJECTED', 'a possible division by zero is rejected by Lean (ratio-defined)';
+    like $r.detail, /'b = 0'/, '... because the divisor cannot be proved non-zero';
+    $r = check-with-lean($ex, %th<Buggy::to-natural-pred>.theorem);
+    isnt $r.status, 'LEAN-PROVED', 'a routine violating its return constraint makes the law unprovable (to-natural-pred)';
+    like $r.source, /'«Buggy::to-natural».returns'/, '... the constraint is part of the statement';
+    for <Buggy::midpoint-between Buggy::max3-is-max> -> $id {
+        isnt check-with-lean($ex, %th{$id}.theorem).status, 'LEAN-PROVED', "the false law $id is not Lean-proved";
+    }
+    $s.close;
+}
+
+# an injected axiom is detected by the axiom check
+{
+    my ($c, $o) = run-lean("axiom cheat : False\ntheorem «A::b» : 1 = 2 := cheat.elim\n#print axioms «A::b»\n");
+    is $c, 0, 'Lean accepts a file with a user axiom';
+    is printed-axioms($o, 'A::b'), ('cheat',), '... and #print axioms exposes it';
+    ok printed-axioms($o, 'A::b').grep(* ∉ @Laws::Lean::STANDARD-AXIOMS), '... which is not a standard axiom';
+}
+
+done-testing;

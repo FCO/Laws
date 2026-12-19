@@ -81,6 +81,10 @@ multi MAIN('graph', Str $law, Str :$root = '.') {
 }
 #| Print the logical IR of a law and the definitions it uses.
 multi MAIN('dump-ir', Str $law, Str :$root = '.') { exit cmd-dump-ir(session($root, :!reproduce), $law) }
+#| Export a law and its definitions to Lean 4 (--check: have Lean check it and try its automation).
+multi MAIN('export-lean', Str $law, Str :$root = '.', Str :$output, Bool :$check, Real :$timeout) {
+    my $s = session($root, :$timeout, :!reproduce); LEAVE $s.close; exit cmd-export-lean($s, $law, :$output, :$check)
+}
 #| Print the SMT-LIB queries issued for a law.
 multi MAIN('dump-smt', Str $law, Str :$root = '.', Real :$timeout) {
     my $s = session($root, :$timeout, :!reproduce, :keep-smt); LEAVE $s.close; exit cmd-dump-smt($s, $law)

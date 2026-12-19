@@ -19,6 +19,7 @@ All commands take `--root=DIR` (default `.`).
 | `laws graph LAW` | theorems and definitions it depends on, with statuses |
 | `laws dump-ir LAW` | the theorem's IR and the IR of the definitions it uses |
 | `laws dump-smt LAW` | the SMT-LIB queries issued for each obligation |
+| `laws export-lean LAW [--check] [--output=FILE]` | the law and its definitions in Lean 4; `--check` has Lean check them and try its automation (docs/lean.md). Never changes a law's status |
 | `laws protect` | record the current laws in `laws.lock` (see SECURITY.md) |
 | `laws cache clear` | remove cached results |
 | `laws watch [--interval=1]` | re-run `check` when `.rakumod`, `.rakulaw` or `.rakuproof` files change |

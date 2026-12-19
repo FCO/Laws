@@ -38,6 +38,7 @@
     "Laws::Frontend::Source": "lib/Laws/Frontend/Source.rakumod",
     "Laws::IR": "lib/Laws/IR.rakumod",
     "Laws::Isolation": "lib/Laws/Isolation.rakumod",
+    "Laws::Lean": "lib/Laws/Lean.rakumod",
     "Laws::Lower": "lib/Laws/Lower.rakumod",
     "Laws::Manifest": "lib/Laws/Manifest.rakumod",
     "Laws::ProofCheck": "lib/Laws/ProofCheck.rakumod",
