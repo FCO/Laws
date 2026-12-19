@@ -26,7 +26,14 @@ class Rect does Shape is export {
 * **Attributes**: scalar, typed (`Int:D`, `UInt:D`, `Bool:D`, `IntList`,
   `BoolList`), with `is required` or a closed default, optional `where`.
   Private attributes need a default; the default constructor never sets them.
-* **Objects are immutable**: `is rw` (on an attribute or a class) is rejected.
+* **Mutable attributes** (`is rw` on a public attribute, or on the class):
+  only an object built by `C.new(...)` in the same body, held by one `my`
+  variable, may be assigned (`$p.a = v`, `op=`, `++`). The assignment is
+  the object rebuilt with that attribute replaced, so the attribute's
+  type and `where` clause are checked as Raku does. Mutating a parameter,
+  `self` (`$!a = v` in a method), or an object that another variable may
+  hold (`my $q = $p` before the mutation) is rejected: someone else may
+  see the change. See SEMANTICS.md, "Routines".
 * **Construction**: only the default constructor `C.new(:a(...), ...)`. The
   following are rejected: classes that define `new`, `BUILD`, `TWEAK` or
   submethods; unknown named arguments (Raku silently ignores them); missing

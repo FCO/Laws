@@ -1,0 +1,10 @@
+unit laws Objects;
+use Laws::Types;
+use Objects;
+law bumped-adds(Int:D $n where * >= 0) { bumped($n) == $n + 3 }
+law resized-area(Int:D $w, Int:D $h) { resized($w, $h) == $w * $h }
+law lowered-is(Int:D $n) { lowered($n) == $n }
+law lowered-ok(Int:D $n where * >= 0) { lowered($n) == $n }
+law shared-five(Counter:D $p where { .WHAT === Counter }) { shared($p) == 5 }
+law copied-zero(Int:D $n where * >= 0) { copied($n) == 0 }
+law in-law(Int:D $n where * >= 0) { my $c = Counter.new; $c.count = $n; $c.next == $n + 1 }

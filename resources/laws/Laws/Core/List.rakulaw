@@ -61,3 +61,212 @@ law drop-elems(IntList $xs, Int:D $k where * >= 0) is export {
 law index-append-left(IntList $xs, IntList $ys, Int:D $i where 0 <= * < $xs.elems) is export {
     (|$xs, |$ys)[$i] == $xs[$i]
 }
+
+# ---- construction, indexing and dropping (M9)
+
+law append-nil-left(IntList $xs) is export {
+    (|(), |$xs) eqv $xs
+}
+
+law eqv-reflexive(IntList $xs) is export {
+    $xs eqv $xs
+}
+
+law cons-elems(Int:D $x, IntList $xs) is export {
+    ($x, |$xs).elems == $xs.elems + 1
+}
+
+law cons-head(Int:D $x, IntList $xs) is export {
+    ($x, |$xs)[0] == $x
+}
+
+law cons-tail(Int:D $x, IntList $xs) is export {
+    ($x, |$xs)[1..*] eqv $xs
+}
+
+law cons-sum(Int:D $x, IntList $xs) is export {
+    ($x, |$xs).sum == $x + $xs.sum
+}
+
+law drop-append(IntList $xs, IntList $ys) is export {
+    (|$xs, |$ys)[$xs.elems..*] eqv $ys
+}
+
+law index-append-right(IntList $xs, IntList $ys, Int:D $i where 0 <= * < $ys.elems) is export {
+    (|$xs, |$ys)[$xs.elems + $i] == $ys[$i]
+}
+
+# ---- map, grep and reduce (M9).  A law about .map or .grep is about the
+# block it is written with: the foundation does not quantify over
+# functions, so each law fixes one block.
+
+law map-identity(IntList $xs) is export {
+    $xs.map({ $_ }).List eqv $xs
+}
+
+law map-elems(IntList $xs) is export {
+    $xs.map(* * 2).elems == $xs.elems
+}
+
+law map-append(IntList $xs, IntList $ys) is export {
+    (|$xs, |$ys).map(* * 2).List eqv (|$xs.map(* * 2), |$ys.map(* * 2))
+}
+
+law map-reverse(IntList $xs) is export {
+    $xs.reverse.map(* * 2).List eqv $xs.map(* * 2).reverse.List
+}
+
+law map-index(IntList $xs, Int:D $i where 0 <= * < $xs.elems) is export {
+    $xs.map(* * 2).List[$i] == 2 * $xs[$i]
+}
+
+law map-compose(IntList $xs) is export {
+    $xs.map(* + 1).List.map(* * 2).List eqv $xs.map({ ($_ + 1) * 2 }).List
+}
+
+law map-sum-scale(IntList $xs, Int:D $k) is export {
+    $xs.map(* * $k).sum == $k * $xs.sum
+}
+
+law map-sum-shift(IntList $xs, Int:D $k) is export {
+    $xs.map(* + $k).sum == $xs.sum + $k * $xs.elems
+}
+
+law grep-elems(IntList $xs) is export {
+    $xs.grep(* > 0).elems <= $xs.elems
+}
+
+law grep-append(IntList $xs, IntList $ys) is export {
+    (|$xs, |$ys).grep(* > 0).List eqv (|$xs.grep(* > 0), |$ys.grep(* > 0))
+}
+
+law grep-true(IntList $xs) is export {
+    $xs.grep({ True }).List eqv $xs
+}
+
+law grep-false(IntList $xs) is export {
+    $xs.grep({ False }).elems == 0
+}
+
+law grep-idempotent(IntList $xs) is export {
+    $xs.grep(* > 0).List.grep(* > 0).List eqv $xs.grep(* > 0).List
+}
+
+law grep-sum-nonneg(IntList $xs) is export {
+    $xs.grep(* >= 0).sum >= 0
+}
+
+law reduce-add(Int:D $x, Int:D $y, IntList $xs) is export {
+    ($x, $y, |$xs).reduce(-> $a, $b { $a + $b }) == $x + $y + $xs.sum
+}
+
+law reduce-max-upper(Int:D $x, Int:D $y, IntList $xs) is export {
+    ($x, $y, |$xs).reduce(-> $a, $b { $a max $b }) >= $x
+}
+
+# ---- lists of other element types (M9): the same chain of lemmas as for
+# IntList, which reverse-reverse needs
+
+law bool-append-nil(BoolList $xs) is export {
+    (|$xs, |()) eqv $xs
+}
+
+law bool-append-elems(BoolList $xs, BoolList $ys) is export {
+    (|$xs, |$ys).elems == $xs.elems + $ys.elems
+}
+
+law bool-append-assoc(BoolList $xs, BoolList $ys, BoolList $zs) is export {
+    (|(|$xs, |$ys), |$zs) eqv (|$xs, |(|$ys, |$zs))
+}
+
+law bool-reverse-elems(BoolList $xs) is export {
+    $xs.reverse.elems == $xs.elems
+}
+
+law bool-reverse-append(BoolList $xs, BoolList $ys) is export {
+    (|$xs, |$ys).reverse.List eqv (|$ys.reverse, |$xs.reverse)
+}
+
+law bool-reverse-reverse(BoolList $xs) is export {
+    $xs.reverse.List.reverse.List eqv $xs
+}
+
+law str-append-nil(StrList $xs) is export {
+    (|$xs, |()) eqv $xs
+}
+
+law str-append-elems(StrList $xs, StrList $ys) is export {
+    (|$xs, |$ys).elems == $xs.elems + $ys.elems
+}
+
+law str-append-assoc(StrList $xs, StrList $ys, StrList $zs) is export {
+    (|(|$xs, |$ys), |$zs) eqv (|$xs, |(|$ys, |$zs))
+}
+
+law str-reverse-elems(StrList $xs) is export {
+    $xs.reverse.elems == $xs.elems
+}
+
+law str-reverse-append(StrList $xs, StrList $ys) is export {
+    (|$xs, |$ys).reverse.List eqv (|$ys.reverse, |$xs.reverse)
+}
+
+law str-reverse-reverse(StrList $xs) is export {
+    $xs.reverse.List.reverse.List eqv $xs
+}
+
+law fatrat-append-nil(FatRatList $xs) is export {
+    (|$xs, |()) eqv $xs
+}
+
+law fatrat-append-elems(FatRatList $xs, FatRatList $ys) is export {
+    (|$xs, |$ys).elems == $xs.elems + $ys.elems
+}
+
+law fatrat-append-assoc(FatRatList $xs, FatRatList $ys, FatRatList $zs) is export {
+    (|(|$xs, |$ys), |$zs) eqv (|$xs, |(|$ys, |$zs))
+}
+
+law fatrat-reverse-elems(FatRatList $xs) is export {
+    $xs.reverse.elems == $xs.elems
+}
+
+law fatrat-reverse-append(FatRatList $xs, FatRatList $ys) is export {
+    (|$xs, |$ys).reverse.List eqv (|$ys.reverse, |$xs.reverse)
+}
+
+law fatrat-reverse-reverse(FatRatList $xs) is export {
+    $xs.reverse.List.reverse.List eqv $xs
+}
+
+law num-append-nil(NumList $xs) is export {
+    (|$xs, |()) eqv $xs
+}
+
+law num-append-elems(NumList $xs, NumList $ys) is export {
+    (|$xs, |$ys).elems == $xs.elems + $ys.elems
+}
+
+law num-append-assoc(NumList $xs, NumList $ys, NumList $zs) is export {
+    (|(|$xs, |$ys), |$zs) eqv (|$xs, |(|$ys, |$zs))
+}
+
+law num-reverse-elems(NumList $xs) is export {
+    $xs.reverse.elems == $xs.elems
+}
+
+law num-reverse-append(NumList $xs, NumList $ys) is export {
+    (|$xs, |$ys).reverse.List eqv (|$ys.reverse, |$xs.reverse)
+}
+
+law num-reverse-reverse(NumList $xs) is export {
+    $xs.reverse.List.reverse.List eqv $xs
+}
+
+law bool-grep-elems(BoolList $xs) is export {
+    $xs.grep({ $_ }).elems <= $xs.elems
+}
+
+law bool-map-not-not(BoolList $xs) is export {
+    $xs.map({ !$_ }).List.map({ !$_ }).List eqv $xs
+}

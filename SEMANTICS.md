@@ -134,6 +134,31 @@ Notes:
     consists only of assignments, possibly guarded, to **one** earlier
     local holding an Int or a Bool. It means
     `fold(λ(acc, e). body, SOURCE, acc)`, visiting the elements in order.
+  * `my @a = LIST;` and `my %h = HASH;`: local containers. The
+    assignment copies the values into fresh containers, so `@a` and `%h`
+    share nothing with what they were built from. They may then be
+    mutated by statements, each a new value of the container (SSA,
+    foundation 0.6.0):
+    `@a.push(e)`, `@a.append(e)`, `@a.unshift(e)`, `@a.prepend(e)` (one
+    element), `@a.pop`, `@a.shift` (the Array must not be empty:
+    X::Cannot::Empty), `@a[i] = e` (`0 <= i <= @a.elems`: `i == elems`
+    appends, a larger index would leave holes and is outside the modelled
+    semantics), `@a[i] op= e`, `@a[i]++`, `%h{k} = e`, `%h{k} op= e`,
+    `%h{k}++`, optionally with an `if`/`unless` modifier. `:=` binding,
+    `:delete` and other methods are UNSUPPORTED;
+  * `$p.a = e` (and `op=`, `++`, `--`) where `$a` is an `is rw` attribute
+    and `$p` is a `my` variable initialized with `C.new(...)` in this body
+    (a fresh object no one else holds). It is the object rebuilt with
+    that attribute replaced, so the attribute's type and `where` checks
+    apply (X::TypeCheck::Assignment). Mutating a parameter, or an object
+    another variable may hold, is UNSUPPORTED;
+  * **aliasing is excluded**: before a container's (or fresh object's)
+    last mutation, a statement may read it only into an Int, Bool, Str,
+    FatRat or Num value. A List, Seq or slip taken from an Array can share
+    its element containers or be computed lazily (`(|@a,)` sees a later
+    `@a[0] = …`; a `.map` sees a later push), and `my $q = $p` shares the
+    object; these are UNSUPPORTED. An element assignment inside an
+    expression (`($xs[0] = 7) + 0`) is UNSUPPORTED too.
 * Any other statement, and any statement modifier elsewhere (a result, a
   declaration, a law body, a block, a `where` block), is UNSUPPORTED: a
   modifier changes the meaning of the statement.
@@ -166,8 +191,8 @@ run time, and laws using them are not reproduced in the sandbox.
 ## 3. Unsupported (reported as UNSUPPORTED, never guessed)
 
 Methods and dispatch outside the class subset of docs/objects.md, multi
-subs, user-defined or lexically overridden operators, strings, Rat (it degrades to Num), Hashes,
-Arrays, Hashes, lazy or infinite lists, Ranges, outer lexicals, mutation
+subs, user-defined or lexically overridden operators, Rat (it degrades to Num),
+lazy or infinite lists, Ranges, outer lexicals, mutation
 other than the statement-level reassignment above, `while`/`loop`/`repeat`,
 `next`/`last`, loops with more than one accumulator, `hyper`/`race`,
 exceptions and phasers, dynamic variables, I/O and every other effect,

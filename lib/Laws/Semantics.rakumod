@@ -17,7 +17,7 @@ use Laws::Types;
 use SMT::LIB;
 unit module Laws::Semantics;
 
-our constant VERSION = 'laws-foundation-0.5.0';
+our constant VERSION = 'laws-foundation-0.6.0';
 our constant RAKUDO-TESTED = 'v2026.09';
 #| Modules of the trusted base that verified code may `use`: they are
 #| loaded for real (never analysed as project code) and a project module
@@ -199,6 +199,16 @@ for ELEMENT-TYPES -> $e {
     def-rec("List.$n.drop", ['a' => $LS, 'k' => SMT::LIB::IntSort], $LS, -> $f, $a, $k {
         smt-app('ite', smt-app('or', smt-app('<=', $k, zero-int()), smt-is-nil($e, $a)), $a,
             smt-call($f, smt-tl($e, $a), smt-app('-', $k, SMT::LIB::IntLit.new(:value(1))))) });
+    # @a[i] = v (0.6.0): replaces element i, or appends when i == elems
+    # (the precondition 0 <= i <= elems excludes holes)
+    def-rec("List.$n.store", ['a' => $LS, 'i' => SMT::LIB::IntSort, 'v' => esort($e)], $LS, -> $f, $a, $i, $v {
+        smt-app('ite', smt-is-nil($e, $a), smt-cons($e, $v, smt-nil($e)),
+            smt-app('ite', smt-app('<=', $i, zero-int()), smt-cons($e, $v, smt-tl($e, $a)),
+                smt-cons($e, smt-hd($e, $a), smt-call($f, smt-tl($e, $a), smt-app('-', $i, SMT::LIB::IntLit.new(:value(1))), $v)))) });
+    # all but the last element (@a.pop as a statement, 0.6.0)
+    def-rec("List.$n.init", ['a' => $LS], $LS, -> $f, $a {
+        smt-app('ite', smt-app('or', smt-is-nil($e, $a), smt-is-nil($e, smt-tl($e, $a))), smt-nil($e),
+            smt-cons($e, smt-hd($e, $a), smt-call($f, smt-tl($e, $a)))) });
 }
 def-rec('List.Int.sum', ['a' => lsort(I)], SMT::LIB::IntSort, -> $f, $a {
     smt-app('ite', smt-is-nil(I, $a), zero-int(), smt-app('+', smt-hd(I, $a), smt-call($f, smt-tl(I, $a)))) });
@@ -262,6 +272,14 @@ my sub in-range(@a) {
     p-and(p-holds(ir-prim('int.le', B, ir-int(0), @a[1])),
           p-holds(ir-prim('int.lt', B, @a[1], ir-prim(list-op('elems', @a[0].type.params[0]), I, @a[0]))))
 }
+my sub store-range(@a) {
+    # 0 <= i <= elems(xs)
+    p-and(p-holds(ir-prim('int.le', B, ir-int(0), @a[1])),
+          p-holds(ir-prim('int.le', B, @a[1], ir-prim(list-op('elems', @a[0].type.params[0]), I, @a[0]))))
+}
+my sub nonempty(@a) {
+    p-holds(ir-prim('int.ge', B, ir-prim(list-op('elems', @a[0].type.params[0]), I, @a[0]), ir-int(1)))
+}
 my sub k-nonneg(@a) { p-holds(ir-prim('int.ge', B, @a[1], ir-int(0))) }
 my sub at-least-two(@a) {
     p-holds(ir-prim('int.ge', B, ir-prim(list-op('elems', @a[1].type.params[0]), I, @a[1]), ir-int(2)))
@@ -284,6 +302,20 @@ for ELEMENT-TYPES -> $e {
     # a read-only Array has the value of its List (same SMT term)
     %PRIMITIVES{list-op('array-list', $e)} = Primitive.new(:op(list-op('array-list', $e)), :sig(ArrayT($e), L($e)),
         :raku('Array.List'), :smt(-> @a { @a[0] }), :eval(-> @v { @v[0].List }));
+    # local mutable Arrays (0.6.0): `my @a = LIST` copies the values into
+    # fresh containers; each mutation statement is a new binding (SSA)
+    %PRIMITIVES{list-op('to-array', $e)} = Primitive.new(:op(list-op('to-array', $e)), :sig(L($e), ArrayT($e)),
+        :raku('my @a = LIST (a fresh Array holding copies of the values)'), :smt(-> @a { @a[0] }), :eval(-> @v { @v[0].List }));
+    %PRIMITIVES{list-op('store', $e)} = Primitive.new(:op(list-op('store', $e)), :sig(L($e), I, $e, L($e)),
+        :raku('@a[$i] = $v (statement)'), :pre(&store-range), :smt(-> @a { rec-call("List.$n.store", @a[0], @a[1], @a[2]) }),
+        :eval(-> @v { @v[1] >= 0 && @v[1] <= @v[0].elems ?? (|@v[0].head(@v[1]), @v[2], |@v[0].skip(@v[1] + 1)).List !! Nil }),
+        :note('i == elems appends; i > elems would leave holes (Any): outside the modelled semantics; a negative index is an X::OutOfRange failure'));
+    %PRIMITIVES{list-op('pop', $e)} = Primitive.new(:op(list-op('pop', $e)), :sig(L($e), L($e)),
+        :raku('@a.pop (statement): removes the last element'), :pre(&nonempty), :smt(-> @a { rec-call("List.$n.init", @a[0]) }),
+        :eval(-> @v { @v[0].elems ?? @v[0].head(*-1).List !! Nil }), :note('on an empty Array: X::Cannot::Empty'));
+    %PRIMITIVES{list-op('shift', $e)} = Primitive.new(:op(list-op('shift', $e)), :sig(L($e), L($e)),
+        :raku('@a.shift (statement): removes the first element'), :pre(&nonempty), :smt(-> @a { smt-tl($e, @a[0]) }),
+        :eval(-> @v { @v[0].elems ?? @v[0].skip(1).List !! Nil }), :note('on an empty Array: X::Cannot::Empty'));
     %PRIMITIVES{list-op('at', $e)} = Primitive.new(:op(list-op('at', $e)), :sig(L($e), I, $e), :raku('postcircumfix:<[ ]>(List, Int)'),
         :pre(&in-range), :smt(-> @a { rec-call("List.$n.at", @a[0], @a[1]) }),
         :eval(-> @v { @v[1] >= 0 && @v[1] < @v[0].elems ?? @v[0][@v[1]] !! Nil }),
@@ -827,6 +859,8 @@ our sub precondition-text(Str $op --> Str) is export {
     return 'the key must exist (a missing key gives Any, not a value of the hash\'s type)' if $op.starts-with('hash.get:');
     return 'the start must be in 0..chars and the length not negative (X::OutOfRange)' if $op eq 'str.substr';
     return 'reduce with a 2-ary block needs at least two elements (it dies with "Too few positionals")' if $op.starts-with('list.reduce');
+    return 'the index must be in 0..elems: a negative index dies (X::OutOfRange) and one past the end leaves holes (Any)' if $op.starts-with('list.store');
+    return 'the Array must not be empty (X::Cannot::Empty)' if $op.starts-with('list.pop') || $op.starts-with('list.shift');
     'divisor must not be zero'
 }
 

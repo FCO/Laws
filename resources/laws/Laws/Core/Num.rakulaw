@@ -19,3 +19,33 @@ law sqrt-nonnegative(Num:D $x where * >= 0e0) is export { sqrt($x) >= 0e0 }
 law sqrt-negative-nan(Num:D $x where * < 0e0) is export { sqrt($x).isNaN }
 law inf-absorbs(Num:D $x where { !$_.isNaN && $_ != -Inf }) is export { Inf + $x == Inf }
 law int-promotion-exact(Int:D $i where { -9007199254740992 <= $_ <= 9007199254740992 }) is export { $i.Num == $i.Num }
+
+# ---- more laws (M9)
+
+law sub-self-finite(Num:D $x where -1e300 <= * <= 1e300) is export {
+    $x - $x == 0e0
+}
+
+law mul-zero-finite(Num:D $x where -1e300 <= * <= 1e300) is export {
+    $x * 0e0 == 0e0
+}
+
+law div-one(Num:D $x where { $_ == $_ }) is export {
+    $x / 1e0 == $x
+}
+
+law lt-irreflexive(Num:D $x) is export {
+    !($x < $x)
+}
+
+law lt-asymmetric(Num:D $x, Num:D $y where * > $x) is export {
+    !($y < $x)
+}
+
+law abs-neg(Num:D $x) is export {
+    (-$x).abs == $x.abs || $x != $x
+}
+
+law sqrt-square(Num:D $x where 0e0 <= * <= 1e100) is export {
+    $x.sqrt >= 0e0
+}

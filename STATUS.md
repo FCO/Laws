@@ -135,7 +135,7 @@ This milestone covers:
 * exact-class dispatch;
 * role laws, verified per class that does the role.
 
-Inheritance, mutable attributes, custom construction, object-valued
+Inheritance, mutation of shared objects, custom construction, object-valued
 attributes and open-world dispatch (`Point:D` without an exact class) are
 UNSUPPORTED, with reasons. Acceptance is `t/laws/85-objects.rakutest`: valid
 classes establish their role laws, an invalid class is REFUTED with a
@@ -177,6 +177,14 @@ reported accurately. See [docs/objects.md](docs/objects.md) and
 
 ## Milestone 9 — Advanced verification ✅ (scope: see ROADMAP.md)
 
+* **Mutable containers and objects (D-040, foundation 0.6.0):** local
+  `my @a` / `my %h` (push, unshift, pop, shift, `@a[i] = v`, `%h{k} = v`,
+  op=, ++) and `is rw` attributes of objects built in the same body, as
+  SSA values; aliasing (slips, lazy maps, a second variable for an object)
+  is rejected. Law bodies may contain statements. Array lemmas (store,
+  init) are proved by induction. `xt/laws/94-containers.rakutest`.
+* **Soundness fix (D-041):** an element assignment inside an expression
+  (`($xs[0] = 7) + 0`) was read as a read; it is now rejected.
 * **Controlled mutable state:** statement-level reassignment of locals
   (`=`, `op=`, `++`/`--`, guarded by `if`/`unless`) as SSA. Captured
   variables are rejected (`experiments/m9/02`).

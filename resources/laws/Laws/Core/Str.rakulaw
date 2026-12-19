@@ -31,3 +31,33 @@ law substr-chars(AsciiStr $a, Int:D $i where 0 <= * <= $a.chars) is export { $a.
 law int-str-injective(Int:D $m, Int:D $n) is export { (~$m eq ~$n) == ($m == $n) }
 law int-str-nonempty(Int:D $n) is export { (~$n).chars > 0 }
 law int-str-negative(Int:D $n) is export { ($n < 0) == (~$n).starts-with("-") }
+
+# ---- more laws (M9)
+
+law eq-symmetric(AsciiStr $s, AsciiStr $t where * eq $s) is export {
+    $t eq $s
+}
+
+law lt-transitive(AsciiStr $s, AsciiStr $t where * gt $s, AsciiStr $u where * gt $t) is export {
+    $s lt $u
+}
+
+law ne-symmetric(AsciiStr $s, AsciiStr $t where * ne $s) is export {
+    $t ne $s
+}
+
+law cat-chars-commute(AsciiStr $s, AsciiStr $t) is export {
+    ($s ~ $t).chars == ($t ~ $s).chars
+}
+
+law starts-with-self(AsciiStr $s) is export {
+    $s.starts-with($s)
+}
+
+law contains-self(AsciiStr $s) is export {
+    $s.contains($s)
+}
+
+law substr-empty(AsciiStr $s) is export {
+    $s.substr($s.chars) eq ''
+}

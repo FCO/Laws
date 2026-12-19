@@ -28,6 +28,10 @@ sub fail-reason(Str $op, @v --> Str) {
     return "index {@v[1]} is past the end of a list of {@v[0].elems} element(s): Raku yields Any, a value outside the modelled semantics"
         if $op.starts-with('list.at');
     return "slice start {@v[1]} is negative (X::OutOfRange)" if $op.starts-with('list.drop');
+    return "index {@v[1]} is negative (X::OutOfRange)" if $op.starts-with('list.store') && @v[1] < 0;
+    return "assigning at index {@v[1]} of an Array of {@v[0].elems} element(s) leaves holes (Any): outside the modelled semantics"
+        if $op.starts-with('list.store');
+    return "{$op.split(':')[0].split('.')[1]} on an empty Array (X::Cannot::Empty)" if $op.starts-with('list.pop') || $op.starts-with('list.shift');
     "$op precondition violated (division by zero)"
 }
 
@@ -66,7 +70,7 @@ class Evaluator is export {
                 }
                 my $r = eval-prim($e.op, @v);
                 $r.defined ?? $r !! Fail.new(:reason(fail-reason($e.op, @v)), :loc($e.loc),
-                    :unmodelled(($e.op.starts-with('list.at') && @v[1] >= 0) || $e.op eq 'rat.div' || $e.op eq 'rat.new'))
+                    :unmodelled(($e.op.starts-with('list.at' | 'list.store') && @v[1] >= 0) || $e.op eq 'rat.div' || $e.op eq 'rat.new'))
             }
             when Laws::IR::If {
                 my $c = self.expr($e.cond, %env);

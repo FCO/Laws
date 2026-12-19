@@ -15,3 +15,37 @@ law non-contradiction(Bool:D $a) is export { !($a && !$a) }
 law and-true(Bool:D $a) is export { ($a && True) === $a }
 law or-false(Bool:D $a) is export { ($a || False) === $a }
 law ternary-same(Bool:D $c, Int:D $x) is export { ($c ?? $x !! $x) == $x }
+
+# ---- more laws (M9)
+
+law and-false(Bool:D $a) is export {
+    ($a && False) == False
+}
+
+law or-true(Bool:D $a) is export {
+    ($a || True) == True
+}
+
+law and-idempotent(Bool:D $a) is export {
+    ($a && $a) == $a
+}
+
+law or-idempotent(Bool:D $a) is export {
+    ($a || $a) == $a
+}
+
+law absorption-and(Bool:D $a, Bool:D $b) is export {
+    ($a && ($a || $b)) == $a
+}
+
+law absorption-or(Bool:D $a, Bool:D $b) is export {
+    ($a || ($a && $b)) == $a
+}
+
+law or-distributes(Bool:D $a, Bool:D $b, Bool:D $c) is export {
+    ($a || ($b && $c)) == (($a || $b) && ($a || $c))
+}
+
+law ternary-not(Bool:D $c, Int:D $x, Int:D $y) is export {
+    ($c ?? $x !! $y) == (!$c ?? $y !! $x)
+}

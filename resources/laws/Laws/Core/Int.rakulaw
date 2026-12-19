@@ -1,4 +1,5 @@
 unit laws Laws::Core::Int;
+use Laws::Types;
 
 # Laws about CORE integer operations, verified against the semantic
 # foundation (floor division, sign-of-divisor modulo, divisibility).
@@ -33,3 +34,133 @@ law even-or-odd(Int:D $a) is export { $a %% 2 || ($a + 1) %% 2 }
 law square-nonnegative(Int:D $a) is export { $a * $a >= 0 }
 
 lemma succ-greater(Int:D $a) { $a + 1 > $a }
+
+# ---- more laws (M9)
+
+law mul-associative(Int:D $a, Int:D $b, Int:D $c) is export {
+    ($a * $b) * $c == $a * ($b * $c)
+}
+
+law mul-identity(Int:D $a) is export {
+    $a * 1 == $a
+}
+
+law mul-zero(Int:D $a) is export {
+    $a * 0 == 0
+}
+
+law add-inverse(Int:D $a) is export {
+    $a + -$a == 0
+}
+
+law sub-self(Int:D $a) is export {
+    $a - $a == 0
+}
+
+law neg-distributes(Int:D $a, Int:D $b) is export {
+    -($a + $b) == -$a - $b
+}
+
+law max-commutative(Int:D $a, Int:D $b) is export {
+    ($a max $b) == ($b max $a)
+}
+
+law min-commutative(Int:D $a, Int:D $b) is export {
+    ($a min $b) == ($b min $a)
+}
+
+law max-associative(Int:D $a, Int:D $b, Int:D $c) is export {
+    (($a max $b) max $c) == ($a max ($b max $c))
+}
+
+law min-associative(Int:D $a, Int:D $b, Int:D $c) is export {
+    (($a min $b) min $c) == ($a min ($b min $c))
+}
+
+law max-idempotent(Int:D $a) is export {
+    ($a max $a) == $a
+}
+
+law min-le-max(Int:D $a, Int:D $b) is export {
+    ($a min $b) <= ($a max $b)
+}
+
+law lt-irreflexive(Int:D $a) is export {
+    !($a < $a)
+}
+
+law lt-transitive(Int:D $a, Int:D $b where * > $a, Int:D $c where * > $b) is export {
+    $a < $c
+}
+
+law le-antisymmetric(Int:D $a, Int:D $b where $a <= * <= $a) is export {
+    $a == $b
+}
+
+law trichotomy(Int:D $a, Int:D $b) is export {
+    $a < $b || $a == $b || $a > $b
+}
+
+law lt-is-not-ge(Int:D $a, Int:D $b) is export {
+    ($a < $b) == !($a >= $b)
+}
+
+law add-monotone(Int:D $a, Int:D $b where * >= $a, Int:D $c) is export {
+    $a + $c <= $b + $c
+}
+
+law abs-triangle(Int:D $a, Int:D $b) is export {
+    ($a + $b).abs <= $a.abs + $b.abs
+}
+
+law abs-mul(Int:D $a, Int:D $b) is export {
+    ($a * $b).abs == $a.abs * $b.abs
+}
+
+law abs-zero(Int:D $a) is export {
+    $a.abs == 0 ?? $a == 0 !! True
+}
+
+law pow-zero(Int:D $a) is export {
+    $a ** 0 == 1
+}
+
+law pow-one(Int:D $a) is export {
+    $a ** 1 == $a
+}
+
+law pow-two(Int:D $a) is export {
+    $a ** 2 == $a * $a
+}
+
+law pow-three(Int:D $a) is export {
+    $a ** 3 == $a * $a * $a
+}
+
+law div-by-one(Int:D $a) is export {
+    $a div 1 == $a
+}
+
+law mod-by-one(Int:D $a) is export {
+    $a mod 1 == 0
+}
+
+law div-self(Int:D $a where * != 0) is export {
+    $a div $a == 1
+}
+
+law mod-idempotent(Int:D $a, Int:D $b where * != 0) is export {
+    ($a mod $b) mod $b == $a mod $b
+}
+
+law divisible-self(Int:D $a where * != 0) is export {
+    $a %% $a
+}
+
+law divisible-zero(Int:D $b where * != 0) is export {
+    0 %% $b
+}
+
+law nat-nonneg(Nat:D $n) is export {
+    $n >= 0
+}

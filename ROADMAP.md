@@ -20,11 +20,11 @@ foundation. Current state: [STATUS.md](STATUS.md).
 
 | Item | State |
 |---|---|
-| Controlled mutable state | done: SSA over statement-level reassignment (D-024) |
+| Controlled mutable state | done: SSA over statement-level reassignment (D-024); local `my @a` / `my %h` containers (push, unshift, pop, shift, element assignment) and `is rw` attributes of fresh objects, aliasing rejected (D-040, foundation 0.6.0) |
 | Loop invariants | done for accumulating `for` loops: proved accumulator-generalization lemmas and bound invariants (D-025, D-027). Other invariants: not inferred, no annotation language |
 | Termination measures | integer parameters, list `.elems`, and lexicographic pairs of them (automatic; D-028) |
 | More numeric theories | `Int ** literal`; FatRat (SMT Real, 0.4.0); Num as IEEE binary64 (SMT Float64, 0.5.0, D-034); `Nat`. Rat: rejected by design (degrades to Num, §08) |
-| More collection semantics | `fold`; lists of Int, Bool, FatRat, Num; read-only `IntArray`/`BoolArray` (D-034). Hashes: not modelled (Str keys need a string theory; mutable containers) |
+| More collection semantics | `fold`; lists of Int, Bool, FatRat, Num; read-only `IntArray`/`BoolArray` (D-034). Hashes with AsciiStr keys (D-036); local mutable Arrays and Hashes (D-040) |
 | Better theorem selection | relevance through reachable definitions; tiers (no facts, e-graph, each fact alone, all, all but one) (D-033) |
 | Advanced automation | accumulator generalization; automatic structural and natural-number induction; structured induction (`base`/`step`); `by-contradiction` |
 | Programmatic agent integration | `Laws::API`, docs/agents.md |

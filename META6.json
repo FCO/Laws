@@ -60,6 +60,7 @@
     "SMT::Solver::Z3Native": "lib/SMT/Solver/Z3Native.rakumod"
   },
   "provides-laws": {
+    "Laws::Core::Array": "resources/laws/Laws/Core/Array.rakulaw",
     "Laws::Core::Bool": "resources/laws/Laws/Core/Bool.rakulaw",
     "Laws::Core::FatRat": "resources/laws/Laws/Core/FatRat.rakulaw",
     "Laws::Core::Hash": "resources/laws/Laws/Core/Hash.rakulaw",
@@ -70,6 +71,7 @@
   },
   "raku": "6.d",
   "resources": [
+    "laws/Laws/Core/Array.rakulaw",
     "laws/Laws/Core/Bool.rakulaw",
     "laws/Laws/Core/FatRat.rakulaw",
     "laws/Laws/Core/Int.rakulaw",

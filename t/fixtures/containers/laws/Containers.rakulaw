@@ -1,0 +1,29 @@
+unit laws Containers;
+use Laws::Types;
+use Containers;
+
+law pushed-elems(IntList $xs, Int:D $x) { pushed($xs, $x).elems == $xs.elems + 1 }
+law pushed-last(IntList $xs, Int:D $x) { pushed($xs, $x)[$xs.elems] == $x }
+law bump(IntList $xs where *.elems > 0) { bump-first($xs) == $xs[0] + 10 }
+law counts-positive(IntHash $h, AsciiStr $k) { counts($h, $k){$k} >= 1 }
+law pop-all-safe(IntList $xs) { pop-all($xs) >= 0 }
+law aliased-view(IntList $xs) { aliased($xs) eqv $xs }
+law sneaky-first(IntList $xs where *.elems > 0) { sneaky($xs) == $xs[0] }
+law sneaky-local-zero(IntList $xs) { sneaky-local($xs) == 7 }
+law param-push-grows(IntArray $a) { param-push($a) == $a.elems + 1 }
+law store-index(IntList $xs, Int:D $i where 0 <= * < $xs.elems, Int:D $v) {
+    my @a = $xs.List;
+    @a[$i] = $v;
+    @a[$i] == $v && @a.elems == $xs.elems
+}
+law store-hole(IntList $xs, Int:D $v) {
+    my @a = $xs.List;
+    @a[$xs.elems + 1] = $v;
+    @a.elems == $xs.elems + 2
+}
+law copy-independent(IntList $xs where *.elems > 0, Int:D $v) {
+    my @a = $xs.List;
+    my @b = @a;
+    @a[0] = $v;
+    @b.List eqv $xs
+}

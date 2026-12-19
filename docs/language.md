@@ -35,7 +35,19 @@ lemma name(SIGNATURE) [is export] { PROPOSITION }
   `BoolArray` (Laws::Types, as `$xs` parameters); objects of analysed
   classes.
 * The body is one Boolean expression, written in Raku with Raku's
-  precedence and name resolution.
+  precedence and name resolution. It may be preceded by the statements a
+  routine body allows (local bindings, accumulating `for` loops, and
+  mutations of local containers and fresh objects; SEMANTICS.md,
+  "Routines"):
+
+  ```raku
+  law push-pop(IntList $xs, Int:D $x) {
+      my @a = $xs.List;
+      @a.push($x);
+      @a.pop;
+      @a.List eqv $xs
+  }
+  ```
 * Quantifiers: `exists Int:D $y where … { P }`, `forall Int:D $y { P }`.
 * A lemma is verified exactly like a law. "Lemma" marks supporting
   knowledge, and lemmas are verified first.

@@ -704,11 +704,20 @@ our sub extract-theorem($sk, $decl, Str $identity, Context $ctx, Str $unit --> L
     my $sub = $sk.ast;
     my @params = extract-signature($sub.signature, $ctx);
     my @st = $sub.body.statement-list.statements;
-    $ctx.unsupported($sub, 'law body', 'a law body must be a single proposition') unless @st == 1;
-    $ctx.unsupported(@st[0], 'law body', 'a law body must be an expression') unless @st[0] ~~ RakuAST::Statement::Expression;
-    $ctx.unsupported(@st[0], 'law body', 'a statement modifier (if, unless, with, for, ...) changes the meaning of the law body; '
-        ~ 'write the condition as a premise or with ??/!!') unless plain-stmt(@st[0]);
-    my $conclusion = extract-prop(@st[0].expression, $ctx);
+    my $conclusion;
+    if @st > 1 {
+        # statements, then the proposition (M9): the same statements as a
+        # routine body (local bindings, mutation of local containers, loops)
+        my $e = extract-body($sub, $ctx);
+        $ctx.unsupported($sub, 'law body', "a law must state a Bool proposition; this body has type {$e.type}") unless $e.type.same(Laws::IR::BoolT);
+        $conclusion = p-holds($e);
+    } else {
+        $ctx.unsupported($sub, 'law body', 'a law body must be a proposition') unless @st == 1;
+        $ctx.unsupported(@st[0], 'law body', 'a law body must be an expression') unless @st[0] ~~ RakuAST::Statement::Expression;
+        $ctx.unsupported(@st[0], 'law body', 'a statement modifier (if, unless, with, for, ...) changes the meaning of the law body; '
+            ~ 'write the condition as a premise or with ??/!!') unless plain-stmt(@st[0]);
+        $conclusion = extract-prop(@st[0].expression, $ctx);
+    }
     my %sigs = prim-signatures();
     Laws::IR::Theorem.new(:$identity, :name($decl.name), :$unit, :kind($decl.kind), :@params,
         :premises(@params.map({ |.premises })), :$conclusion, :exported($decl.exported), :loc($decl.loc),

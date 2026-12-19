@@ -439,6 +439,70 @@ class Engine is export {
         }
     }
 
+    #| Array lemmas (M9, foundation 0.6.0): properties of `@a[i] = v`
+    #| (List.E.store) and `@a.pop` (List.E.init), proved by structural
+    #| induction on the list (the other variables generalized in the
+    #| hypothesis), like the hash lemmas, when a goal uses them.
+    has %!array-lemmas-ready;
+    method !ensure-array-lemmas(Set $syms) {
+        for Laws::Semantics::ELEMENT-TYPES -> $e {
+            next if %!array-lemmas-ready{$e.name};
+            next unless $syms.keys.first({ $_ eq list-op('store', $e) | list-op('pop', $e) | "List.{$e.name}.store" | "List.{$e.name}.init" });
+            %!array-lemmas-ready{$e.name} = True;
+            self!prove-array-lemmas($e);
+        }
+    }
+    method !prove-array-lemmas($e) {
+        my ($Bt, $It) = Laws::IR::BoolT, Laws::IR::IntT;
+        my $L = ListT($e);
+        my sub lv($n) { Laws::IR::Var.new(:name($n), :type($L)) }
+        my sub iv($n) { Laws::IR::Var.new(:name($n), :type($It)) }
+        my sub vv($n) { Laws::IR::Var.new(:name($n), :type($e)) }
+        my sub op($b, $t, *@a) { ir-prim(list-op($b, $e), $t, |@a) }
+        my sub elems($l) { op('elems', $It, $l) }
+        my sub store($l, $i, $v) { op('store', $L, $l, $i, $v) }
+        my sub at($l, $i) { op('at', $e, $l, $i) }
+        my sub eq($a, $b) { p-holds(ir-eq($a, $b)) }
+        my sub le($a, $b) { p-holds(ir-prim('int.le', $Bt, $a, $b)) }
+        my sub lt($a, $b) { p-holds(ir-prim('int.lt', $Bt, $a, $b)) }
+        my ($xs, $i, $j, $v) = lv('xs'), iv('i'), iv('j'), vv('v');
+        my $zero = ir-int(0);
+        my @lemmas =
+            ('elems-nonnegative', (), (), le($zero, elems($xs))),
+            ('store-elems', ($i, $v), (le($zero, $i), lt($i, elems($xs))), eq(elems(store($xs, $i, $v)), elems($xs))),
+            ('store-elems-end', ($v,), (), eq(elems(store($xs, elems($xs), $v)), ir-prim('int.add', $It, elems($xs), ir-int(1)))),
+            ('store-at', ($i, $v), (le($zero, $i), le($i, elems($xs))), eq(at(store($xs, $i, $v), $i), $v)),
+            ('store-at-other', ($i, $j, $v), (le($zero, $i), le($i, elems($xs)), le($zero, $j), lt($j, elems($xs)), p-not(eq($i, $j))),
+                eq(at(store($xs, $i, $v), $j), at($xs, $j))),
+            ('init-elems', (), (le(ir-int(1), elems($xs)),), eq(elems(op('pop', $L, $xs)), ir-prim('int.sub', $It, elems($xs), ir-int(1)))),
+            ('init-push', ($v,), (), eq(op('pop', $L, op('append', $L, $xs, op('cons', $L, $v, op('nil', $L)))), $xs));
+        my $nonneg = False;     # elems >= 0 proved: its instance for the tail is a hypothesis of later steps
+        for @lemmas -> ($name, @others, @pre, $concl) {
+            my $id = "foundation::array-$name:{$e.name}";
+            my $body = p-implies(p-and(|@pre), $concl);
+            my ($h, $t) = vv('h0'), lv('t');
+            my $cons = op('cons', $L, $h, $t);
+            my $nil = op('nil', $L);
+            my $ih = substitute($body, %(xs => $t));
+            my $ih-all = @others ?? Laws::IR::ForAll.new(:vars(@others), :body($ih)) !! $ih;
+            my $base = Goal.new(:id("$id#base"), :kind<foundation>, :vars(@others), :hyps(@pre.map({ substitute($_, %(xs => $nil)) })),
+                :goal(substitute($concl, %(xs => $nil))), :description("$name: base case"));
+            my $step = Goal.new(:id("$id#step"), :kind<foundation>, :vars(|@others, $h, $t),
+                :hyps(|@pre.map({ substitute($_, %(xs => $cons)) }), $ih-all, |($nonneg ?? (le($zero, elems($t)),) !! ())),
+                :goal(substitute($concl, %(xs => $cons))), :description("$name: step case"));
+            my $ob = self.discharge($base);
+            note "[laws-trace] array lemma $name:{$e.name} base {$ob.status}" if %*ENV<LAWS_TRACE>;
+            next unless $ob.status eq 'PROVEN';
+            my $os = self.discharge($step);
+            note "[laws-trace] array lemma $name:{$e.name} step {$os.status}" if %*ENV<LAWS_TRACE>;
+            next unless $os.status eq 'PROVEN';
+            %!foundation-outcomes{$id} = [$ob, $os];
+            $nonneg = True if $name eq 'elems-nonnegative';
+            my $prop = Laws::IR::ForAll.new(:vars($xs, |@others), :body($body));
+            @!hash-facts.push(Fact.new(:identity($id), :$prop, :symbols(symbols-of($prop))));
+        }
+    }
+
     #| Relevant facts: established theorems sharing definition symbols with the goal.
     method select-facts(Goal $g --> List) {
         return () unless $g.auto-facts;
@@ -489,7 +553,7 @@ class Engine is export {
     method !discharge(Goal $g --> Outcome) {
         unless $g.kind eq 'foundation' {
             my $gs = set (|$g.hyps, $g.goal).map({ |symbols-of($_).keys });
-            self!ensure-hash-lemmas($gs ∪ set(self!reachable($gs)));
+            { my $rs = $gs ∪ set(self!reachable($gs)); self!ensure-hash-lemmas($rs); self!ensure-array-lemmas($rs) }
         }
         my @auto = (|$g.extra-auto, |self.select-facts($g)).unique(:as(*.identity)).grep({ $_.identity ∉ $g.facts.map(*.identity).Set });
         my $gsyms = set (|$g.hyps, $g.goal).map({ symbols-of($_).keys }).flat;
@@ -581,7 +645,7 @@ class Engine is export {
         return Nil if $g.satisfiability;
         unless $g.kind eq 'foundation' {
             my $gs = set (|$g.hyps, $g.goal).map({ |symbols-of($_).keys });
-            self!ensure-hash-lemmas($gs ∪ set(self!reachable($gs)));
+            { my $rs = $gs ∪ set(self!reachable($gs)); self!ensure-hash-lemmas($rs); self!ensure-array-lemmas($rs) }
         }
         my @ids = $q.lines.grep(*.starts-with('; fact ')).map(*.substr(7).trim).unique;
         my %pool = (|$g.extra-auto, |@!library, |@!hash-facts).map({ .identity => $_ });

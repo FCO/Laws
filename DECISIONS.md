@@ -388,3 +388,33 @@ The Lean result is reported (`LEAN-PROVED`, `STATED`, `REJECTED`,
 and a Lean-proved law that Laws cannot prove stays UNKNOWN. The fragment
 is Int, Bool and lists of them. Strings, hashes, rationals, floats and
 objects are refused with the reason.
+
+## D-040 — Local mutable containers and fresh objects (foundation 0.6.0)
+
+Mutation is modelled where its effect is local and can be stated as a
+value: a `my @a` / `my %h` built by copying, and an object built by `C.new`
+in the same body and held by one variable. Each mutation statement is a
+new SSA value (`List.E.store`, `List.E.init`, `tl`, append, cons,
+`hash.set`, or the object rebuilt by its constructor). The rebuild reuses
+the constructor's checks, which are those of an attribute assignment.
+Raku shares containers in non-obvious places: a slip `(|@a,)` shares the
+element containers, `.map` is lazy, and `$q = $p` shares the object
+(checked in Rakudo 2026.09). So before a container's last mutation, it
+may only be read into scalar values. Anything else is UNSUPPORTED rather
+than modelled. Indices past the end leave holes (Any) and are outside the
+model, like reading past the end. Foundation lemmas about `store` and
+`init` (lengths, reading back, push then pop) are proved by structural
+induction when a goal needs them, like the hash lemmas. Law bodies may now
+contain the same statements as routine bodies, so the standard library
+states laws about mutation directly (`Laws::Core::Array`,
+`Laws::Core::Hash`).
+
+## D-041 — Soundness fix: element assignment inside an expression
+
+`$xs[0] = 7` parses as a subscript with an *assignee*, not as an
+assignment infix. The extractor read it as `$xs[0]`, so
+`sub f(IntList $xs) { ($xs[0] = 7) + 0 }` satisfied `f($xs) == $xs[0]`
+(PROVEN), while Raku dies ("Cannot modify an immutable List"). A
+subscript with an assignee is now UNSUPPORTED in expressions. Element
+assignment is modelled only as a statement on a local container (D-040).
+Regression test: `xt/laws/94-containers.rakutest`.

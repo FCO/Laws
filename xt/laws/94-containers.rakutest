@@ -1,0 +1,43 @@
+#| Milestone 9, controlled mutable state (foundation 0.6.0): local Arrays,
+#| Hashes and objects with `is rw` attributes.  Each mutation is a new
+#| value (SSA); aliasing is rejected, never guessed.  Real Z3.
+use lib $?FILE.IO.parent.parent.parent.add('t/laws/lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+
+my $root = temp-project('fixtures/containers');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+sub st($id) { %r{$id} ?? %r{$id}.status !! 'missing' }
+sub why($id) { %r{$id} ?? %r{$id}.diagnostics.map(*.message).join("\n") !! '' }
+
+is st('Containers::pushed-elems'), 'PROVEN', '@a.push adds one element';
+is st('Containers::pushed-last'), 'PROVEN', '... at the end';
+is st('Containers::bump'), 'PROVEN', '@a[0] += 10';
+is st('Containers::store-index'), 'PROVEN', '@a[$i] = $v in a law body (statements before the proposition)';
+is st('Containers::copy-independent'), 'PROVEN', 'my @b = @a is a copy';
+is st('Containers::counts-positive'), 'REFUTED', '%c{$k}++ on an existing negative count: refuted';
+is st('Containers::pop-all-safe'), 'REFUTED', '@a.pop on an empty Array fails (X::Cannot::Empty)';
+like (%r<Containers::pop-all-safe>.counterexample<reproduced> // %r<Containers::pop-all-safe>.counterexample.raku), /'Empty'/,
+    '... reproduced against the implementation';
+isnt st('Containers::store-hole'), 'PROVEN', 'assigning past the end (holes) is not claimed';
+isnt st('Containers::store-hole'), 'REFUTED', '... nor refuted: holes are outside the modelled semantics';
+is st('Containers::aliased-view'), 'UNSUPPORTED', 'a slip taken before a push may share elements: rejected';
+like why('Containers::aliased-view'), /'mutated later'/, '... with the reason';
+# soundness regression: `($xs[0] = 7) + 0` was read as `$xs[0] + 0` (an
+# element assignment parses as a subscript with an assignee)
+is st('Containers::sneaky-first'), 'UNSUPPORTED', 'an element assignment inside an expression is not read as a read';
+is st('Containers::sneaky-local-zero'), 'UNSUPPORTED', '... also on a local Array';
+is st('Containers::param-push-grows'), 'UNSUPPORTED', 'a parameter Array is read-only';
+
+is st('Objects::bumped-adds'), 'PROVEN', '$c.count++ and += on an `is rw` attribute of a fresh object';
+is st('Objects::resized-area'), 'PROVEN', 'a class declared `is rw`';
+is st('Objects::in-law'), 'PROVEN', 'attribute assignment in a law body, then a method call';
+is st('Objects::lowered-ok'), 'PROVEN', 'assignment respecting the where clause';
+is st('Objects::lowered-is'), 'REFUTED', 'assignment violating the where clause fails (X::TypeCheck::Assignment)';
+is st('Objects::shared-five'), 'UNSUPPORTED', 'mutating an object that may be shared (a parameter) is rejected';
+is st('Objects::copied-zero'), 'UNSUPPORTED', 'a second variable holding the object before a mutation is rejected';
+done-testing;

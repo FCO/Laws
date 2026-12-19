@@ -1,0 +1,195 @@
+unit laws Laws::Core::Array;
+use Laws::Core::List;
+use Laws::Types;
+
+# Laws of read-only Arrays (Laws::Types::IntArray / BoolArray), as
+# interpreted by the semantic foundation: an Array has the value of its
+# List.  Mutation of an Array parameter is rejected (D-034).
+
+law elems-nonnegative(IntArray $a) is export {
+    $a.elems >= 0
+}
+
+law list-elems(IntArray $a) is export {
+    $a.List.elems == $a.elems
+}
+
+law list-index(IntArray $a, Int:D $i where 0 <= * < $a.elems) is export {
+    $a.List[$i] == $a[$i]
+}
+
+law sum-is-list-sum(IntArray $a) is export {
+    $a.sum == $a.List.sum
+}
+
+law reverse-elems(IntArray $a) is export {
+    $a.List.reverse.elems == $a.elems
+}
+
+law bool-list-elems(BoolArray $a) is export {
+    $a.List.elems == $a.elems
+}
+
+law bool-list-index(BoolArray $a, Int:D $i where 0 <= * < $a.elems) is export {
+    $a.List[$i] == $a[$i]
+}
+
+# ---- local mutable Arrays (foundation 0.6.0): `my @a = ...` holds copies
+# of the values; push, unshift, pop, shift and element assignment are
+# modelled, each as a new value of @a (docs/language.md, "mutable state")
+
+law copy-is-equal(IntList $xs) is export {
+    my @a = $xs.List;
+    @a.List eqv $xs
+}
+
+law copy-elems(IntList $xs) is export {
+    my @a = $xs.List;
+    @a.elems == $xs.elems
+}
+
+law push-elems(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.push($x);
+    @a.elems == $xs.elems + 1
+}
+
+law push-last(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.push($x);
+    @a[$xs.elems] == $x
+}
+
+law push-is-append(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.push($x);
+    @a.List eqv (|$xs, $x)
+}
+
+law push-pop(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.push($x);
+    @a.pop;
+    @a.List eqv $xs
+}
+
+law pop-elems(IntList $xs where *.elems > 0) is export {
+    my @a = $xs.List;
+    @a.pop;
+    @a.elems == $xs.elems - 1
+}
+
+law unshift-elems(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.unshift($x);
+    @a.elems == $xs.elems + 1
+}
+
+law unshift-first(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.unshift($x);
+    @a[0] == $x
+}
+
+law unshift-is-cons(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.unshift($x);
+    @a.List eqv ($x, |$xs)
+}
+
+law unshift-shift(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.unshift($x);
+    @a.shift;
+    @a.List eqv $xs
+}
+
+law shift-elems(IntList $xs where *.elems > 0) is export {
+    my @a = $xs.List;
+    @a.shift;
+    @a.elems == $xs.elems - 1
+}
+
+law shift-is-drop(IntList $xs where *.elems > 0) is export {
+    my @a = $xs.List;
+    @a.shift;
+    @a.List eqv $xs[1..*]
+}
+
+law store-read(IntList $xs, Int:D $i where 0 <= * < $xs.elems, Int:D $v) is export {
+    my @a = $xs.List;
+    @a[$i] = $v;
+    @a[$i] == $v
+}
+
+law store-elems(IntList $xs, Int:D $i where 0 <= * < $xs.elems, Int:D $v) is export {
+    my @a = $xs.List;
+    @a[$i] = $v;
+    @a.elems == $xs.elems
+}
+
+law store-other(IntList $xs, Int:D $i where 0 <= * < $xs.elems, Int:D $j where { 0 <= $_ < $xs.elems && $_ != $i }, Int:D $v) is export {
+    my @a = $xs.List;
+    @a[$i] = $v;
+    @a[$j] == $xs[$j]
+}
+
+law store-end-is-push(IntList $xs, Int:D $v) is export {
+    my @a = $xs.List;
+    @a[$xs.elems] = $v;
+    my @b = $xs.List;
+    @b.push($v);
+    @a.List eqv @b.List
+}
+
+law store-same(IntList $xs, Int:D $i where 0 <= * < $xs.elems) is export {
+    my @a = $xs.List;
+    @a[$i] = $xs[$i];
+    @a.List eqv $xs
+}
+
+law store-twice(IntList $xs, Int:D $i where 0 <= * < $xs.elems, Int:D $v, Int:D $w) is export {
+    my @a = $xs.List;
+    @a[$i] = $v;
+    @a[$i] = $w;
+    my @b = $xs.List;
+    @b[$i] = $w;
+    @a.List eqv @b.List
+}
+
+law increment-element(IntList $xs, Int:D $i where 0 <= * < $xs.elems) is export {
+    my @a = $xs.List;
+    @a[$i]++;
+    @a[$i] == $xs[$i] + 1
+}
+
+law add-assign-element(IntList $xs, Int:D $i where 0 <= * < $xs.elems, Int:D $d) is export {
+    my @a = $xs.List;
+    @a[$i] += $d;
+    @a[$i] == $xs[$i] + $d
+}
+
+law copy-independent(IntList $xs where *.elems > 0, Int:D $v) is export {
+    my @a = $xs.List;
+    my @b = @a;
+    @a[0] = $v;
+    @b.List eqv $xs
+}
+
+law guarded-push(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.push($x) if $x > 0;
+    @a.elems == ($x > 0 ?? $xs.elems + 1 !! $xs.elems)
+}
+
+law push-sum(IntList $xs, Int:D $x) is export {
+    my @a = $xs.List;
+    @a.push($x);
+    @a.sum == $xs.sum + $x
+}
+
+law bool-push-elems(BoolList $xs, Bool:D $x) is export {
+    my @a = $xs.List;
+    @a.push($x);
+    @a.elems == $xs.elems + 1
+}

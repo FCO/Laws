@@ -29,3 +29,62 @@ law merge-left-kept(IntHash $a, IntHash $b, AsciiStr $k) is export {
     ($b{$k}:exists) || !($a{$k}:exists) || %(|$a, |$b){$k} == $a{$k}
 }
 law literal-lookup(Int:D $x, Int:D $y) is export { %(a => $x, b => $y){"b"} == $y }
+
+# ---- local mutable Hashes (foundation 0.6.0): `my %g = $h` holds a copy;
+# `%g{$k} = v` (and op=, ++) is modelled as a new value of %g
+
+law assign-read(IntHash $h, AsciiStr $k, Int:D $v) is export {
+    my %g = $h;
+    %g{$k} = $v;
+    %g{$k} == $v
+}
+
+law assign-exists(IntHash $h, AsciiStr $k, Int:D $v) is export {
+    my %g = $h;
+    %g{$k} = $v;
+    %g{$k}:exists
+}
+
+law assign-other(IntHash $h, AsciiStr $k, AsciiStr $j where * ne $k, Int:D $v) is export {
+    my %g = $h;
+    %g{$k} = $v;
+    (%g{$j}:exists) == ($h{$j}:exists)
+}
+
+law assign-is-merge(IntHash $h, AsciiStr $k, Int:D $v) is export {
+    my %g = $h;
+    %g{$k} = $v;
+    %g eqv %(|$h, $k => $v)
+}
+
+law assign-twice(IntHash $h, AsciiStr $k, Int:D $v, Int:D $w) is export {
+    my %g = $h;
+    %g{$k} = $v;
+    %g{$k} = $w;
+    %g{$k} == $w
+}
+
+law assign-increment(IntHash $h, AsciiStr $k where { $h{$_}:exists }) is export {
+    my %g = $h;
+    %g{$k}++;
+    %g{$k} == $h{$k} + 1
+}
+
+law assign-copy-independent(IntHash $h, AsciiStr $k, Int:D $v) is export {
+    my %g = $h;
+    my %c = %g;
+    %g{$k} = $v;
+    %c eqv $h
+}
+
+law assign-literal-key(IntHash $h, Int:D $v) is export {
+    my %g = $h;
+    %g<total> = $v;
+    %g<total> == $v
+}
+
+law assign-elems(IntHash $h, AsciiStr $k, Int:D $v) is export {
+    my %g = $h;
+    %g{$k} = $v;
+    %g.elems == ($h{$k}:exists ?? $h.elems !! $h.elems + 1)
+}

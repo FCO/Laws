@@ -630,6 +630,12 @@ our sub extract-expr(Mu $n, Context $ctx, :$whatever, Laws::IR::Var :$topic --> 
                     unless $ctx.self-class && is-object($recv.type) && object-class($recv.type) eq $ctx.self-class;
                 return object-method($n, $recv, $mname, method-args($n, $pf, $ctx).map(&rec).List, $ctx, :private);
             }
+            # `x[i] = v` / `h{k} = v` parse as a subscript with an assignee: an
+            # assignment, never a read
+            $ctx.unsupported($n, 'assignment', 'an element assignment inside an expression is not modelled; '
+                ~ 'only statement-level assignments to elements of local `my @a` / `my %h` containers are',
+                :capability('mutable state'))
+                if $pf ~~ RakuAST::Postcircumfix && $pf.^can('assignee') && $pf.assignee.defined;
             if $pf ~~ RakuAST::Postcircumfix::HashIndex | RakuAST::Postcircumfix::LiteralHashIndex {
                 my $decl = resolved($pf);
                 $ctx.unsupported($n, 'hash subscript', 'postcircumfix { } does not resolve to CORE')
@@ -893,8 +899,14 @@ sub list-literal(Mu $n, Mu $comma, @operands, Context $ctx, &rec --> Laws::IR::E
             @items.push: ['elem', $x];
         }
     }
-    my @etypes = @items.map(-> [$k, $x] { $k eq 'slip' ?? $x.type.params[0] !! $x.type });
+    # a slipped () has no elements: it takes the element type of the others
+    my sub empty-literal($x) { $x ~~ Laws::IR::Prim && $x.op.starts-with('list.nil:') }
+    my @etypes = @items.grep(-> [$k, $x] { !($k eq 'slip' && empty-literal($x)) })
+                       .map(-> [$k, $x] { $k eq 'slip' ?? $x.type.params[0] !! $x.type });
     my $e = @etypes ?? @etypes[0] !! I;   # () has no elements: typed as an Int list (eqv () with any list compares by value)
+    @items = @items.map(-> [$k, $x] {
+        $k eq 'slip' && empty-literal($x) ?? ['slip', $x.clone(:op(list-op('nil', $e)), :type(ListT($e)))] !! [$k, $x]
+    });
     for @etypes -> $t {
         $ctx.unsupported($n, 'list', "a list must have elements of a single type (found {@etypes.map(*.Str).unique.join(', ')})")
             unless $t.same($e);
@@ -1106,9 +1118,41 @@ our sub extract-body(Mu $sub, Context $ctx --> Laws::IR::Expr) is export {
                 if $d.defined && %assigned{$d.WHICH};
         }
     }
-    for @st.head(*-1) -> $s {
+    # local mutable containers (M9, foundation 0.6.0): `my @a = ...` and
+    # `my %h = ...` are fresh copies; each mutation statement is a new
+    # binding (SSA).  Aliasing is excluded: before a container's last
+    # mutation, it may only be read where the result is a copied scalar.
+    my %containers;                    # declarations of this body's `my @a` / `my %h`
+    my %fresh;                         # `my $p` holding an object built here by C.new, never another object
+    my %last-mutation;                 # container declaration => index of its last mutation
+    for @st.head(*-1).kv -> $i, $s {
+        with container-mutation($s) -> %m { with resolved(%m<target>) { %last-mutation{.WHICH} = $i } }
+    }
+    for @st.head(*-1).kv -> $si, $s {
+        # aliasing: a statement before a container's last mutation may read
+        # it only into a scalar value (copied), never bind or keep a view
+        my @early = mentioned-declarations($s).grep({ (%last-mutation{$_} // -1) > $si });
         if $s ~~ RakuAST::Statement::For {
             @lets.push: extract-for($s, $ctx, %locals);
+            next;
+        }
+        with container-mutation($s) -> %m {
+            my $decl = resolved(%m<target>);
+            if %m<kind> eq 'attribute' {
+                $ctx.unsupported($s, 'mutation', "only an object built in this body by C.new (and held only by one `my` variable) may "
+                    ~ "have its attributes assigned: another variable or the caller may share it", :capability('aliased objects'))
+                    unless $decl.defined && %fresh{$decl.WHICH};
+            } else {
+                $ctx.unsupported($s, 'mutation', 'only local `my @a` / `my %h` containers declared earlier in this body may be mutated '
+                    ~ '(parameters are read-only; outer, dynamic and attribute containers are not modelled)', :capability('mutable state'))
+                    unless $decl.defined && %containers{$decl.WHICH};
+            }
+            my $cur = $ctx.vars{$decl.WHICH};
+            my $guard = assignment-guard($s, $ctx);
+            my $value = mutated-value(%m, $cur, $ctx);
+            $value = guarded($value, $guard, $cur);
+            my $var = $ctx.fresh-var(%m<target>.name.substr(1), $value.type, $decl, $ctx.loc($s));
+            @lets.push: [$var, $value];
             next;
         }
         $ctx.unsupported($s, 'statement', 'only `my $name = EXPR;` bindings, assignments to them and accumulating `for` loops may precede the result expression', :capability('statement sequencing'))
@@ -1124,6 +1168,8 @@ our sub extract-body(Mu $sub, Context $ctx --> Laws::IR::Expr) is export {
             my $cur = $ctx.vars{$decl.WHICH};
             my $guard = assignment-guard($s, $ctx);
             my $value = assigned-value($d, $cur, $ctx);
+            no-alias($s, $value, @early, $ctx);
+            %fresh{$decl.WHICH}:delete unless $value ~~ Laws::IR::Prim && $value.op.starts-with('obj.new:');
             $ctx.unsupported($s, 'conditional assignment', "the assignment would change the variable's type (from {$cur.type} to {$value.type}) only when the condition holds")
                 if $guard.defined && !$value.type.same($cur.type);
             $value = guarded($value, $guard, $cur);
@@ -1137,7 +1183,7 @@ our sub extract-body(Mu $sub, Context $ctx --> Laws::IR::Expr) is export {
             :capability('statement sequencing / mutable state')) unless $d ~~ RakuAST::VarDeclaration::Simple;
         $ctx.unsupported($s, 'statement modifier', 'a declaration with a statement modifier is not supported') unless plain-stmt($s);
         $ctx.unsupported($s, 'variable declaration', "only 'my' variables are supported") unless $d.scope eq 'my';
-        $ctx.unsupported($s, 'variable declaration', 'only scalar variables are supported') unless $d.name.starts-with('$');
+        $ctx.unsupported($s, 'variable declaration', 'only scalar, @array and %hash variables are supported') unless $d.name.substr(0, 1) eq any(<$ @ %>);
         $ctx.unsupported($s, 'variable declaration', 'typed local variables are not supported') if $d.type.defined;
         $ctx.unsupported($s, 'variable declaration', 'variables must be initialized') unless $d.initializer.defined;
         $ctx.unsupported($s, 'variable trait', 'traits on variables are not supported') if $d.traits;
@@ -1145,12 +1191,32 @@ our sub extract-body(Mu $sub, Context $ctx --> Laws::IR::Expr) is export {
         $ctx.unsupported($s, 'initializer', 'only = and := initializers are supported')
             unless $init ~~ RakuAST::Initializer::Assign | RakuAST::Initializer::Bind;
         my $value = extract-expr($init.expression, $ctx);
+        if $d.name.substr(0, 1) eq '@' | '%' {
+            $ctx.unsupported($s, 'variable declaration', "binding {$d.name} with := makes it an alias of its value, not a copy; write =",
+                :capability('aliased containers')) if $init ~~ RakuAST::Initializer::Bind;
+            if $d.name.starts-with('@') {
+                my $l = as-list($value, $init.expression, $ctx);
+                $value = Laws::IR::Prim.new(:op(list-op('to-array', $l.type.params[0])), :type(ArrayT($l.type.params[0])), :args($l),
+                    :loc($ctx.loc($d)), :provenance($ctx.provenance));
+            } else {
+                $ctx.unsupported($s, 'variable declaration', "{$d.name} must be initialized with a hash (IntHash, StrHash, BoolHash or %( ... )), got {$value.type}")
+                    unless is-hash($value.type);
+            }
+            my $var = $ctx.fresh-var($d.name.substr(1), $value.type, $d, $ctx.loc($d));
+            %containers{$d.WHICH} = True;
+            @lets.push: [$var, $value];
+            next;
+        }
+        $ctx.unsupported($s, 'binding', "\${$d.name.substr(1)} := ... would alias a container that is mutated later; write =",
+            :capability('aliased containers')) if @early && $init ~~ RakuAST::Initializer::Bind;
+        no-alias($s, $value, @early, $ctx);
         $ctx.unsupported($s, 'variable declaration', "\${$d.name.substr(1)} would hold a Seq, which can be iterated only once; "
             ~ "call .List on it", :capability('Seq values in variables')) if $value.type.name eq 'Seq';
         # The variable is a container: a later statement-level assignment
         # (below) rebinds it to a new IR variable (SSA).
         my $var = $ctx.fresh-var($d.name.substr(1), $value.type, $d, $ctx.loc($d));
         %locals{$d.WHICH} = True;
+        %fresh{$d.WHICH} = True if $value ~~ Laws::IR::Prim && $value.op.starts-with('obj.new:');
         @lets.push: [$var, $value];
     }
     my $last = @st[*-1];
@@ -1309,6 +1375,148 @@ sub assignment-guard(Mu $s, Context $ctx, :$topic) {
 sub guarded(Laws::IR::Expr $v, $guard, Laws::IR::Expr $cur --> Laws::IR::Expr) {
     return $v without $guard;
     Laws::IR::If.new(:cond($guard), :then($v), :else($cur.clone(:loc($v.loc))), :type($v.type), :loc($v.loc), :provenance($v.provenance))
+}
+
+#| A value computed from a container that is mutated later must be a
+#| scalar: a List, Seq or slip may share the container's element
+#| containers, or be lazy, and then see the later mutation
+#| (experiments/m9/NOTES.md, "mutable containers").
+sub no-alias(Mu $s, Laws::IR::Expr $value, @early, Context $ctx) {
+    return unless @early;
+    $ctx.unsupported($s, 'aliasing', "this value ({$value.type}) is computed from a container that is mutated later; it could share "
+        ~ 'its elements or be computed lazily. Only Int, Bool, Str, FatRat and Num values may be taken before the last mutation',
+        :capability('aliased containers')) unless $value.type.name eq any(<Int Bool Str FatRat Num>);
+}
+
+#| The declarations (.WHICH) a node refers to.
+sub mentioned-declarations(Mu $node --> List) {
+    my @w;
+    my sub go(Mu $n) {
+        if $n ~~ RakuAST::Var::Lexical { with resolved($n) { @w.push: .WHICH } }
+        $n.visit-children(&go) if $n.^can('visit-children');
+    }
+    go($node);
+    @w.unique.List
+}
+
+#| A statement mutating a local container: `@a.push(e)`, `@a.unshift(e)`,
+#| `@a.pop`, `@a.shift`, `@a[i] = e` (also op=, ++, --) and `%h{k} = e`.
+#| Returns %( target => the variable node, kind, node ) or Nil.
+sub container-mutation(Mu $s) {
+    return Nil unless $s ~~ RakuAST::Statement::Expression;
+    my $d = $s.expression;
+    my sub cvar(Mu $v) { $v ~~ RakuAST::Var::Lexical && $v.name.substr(0, 1) eq '@' | '%' }
+    if $d ~~ RakuAST::ApplyPostfix && $d.postfix ~~ RakuAST::Call::Method && cvar($d.operand) {
+        my $m = $d.postfix.name ~~ Str ?? $d.postfix.name !! $d.postfix.name.canonicalize;
+        return %( :target($d.operand), :kind<method>, :method($m), :node($d) ) if $m eq any(<push unshift append prepend pop shift>);
+        return Nil;
+    }
+    my $elem;
+    if $d ~~ RakuAST::ApplyPostfix && $d.postfix ~~ RakuAST::Postcircumfix && $d.postfix.^can('assignee') && $d.postfix.assignee.defined {
+        return Nil unless cvar($d.operand);
+        return %( :target($d.operand), :kind<element>, :elem($d), :node($d), :assignee($d.postfix.assignee) );
+    }
+    if $d ~~ RakuAST::ApplyInfix && ($d.infix ~~ RakuAST::Assignment || $d.infix ~~ RakuAST::MetaInfix::Assign) { $elem = $d.left }
+    elsif ($d ~~ RakuAST::ApplyPostfix && $d.postfix ~~ RakuAST::Postfix && $d.postfix.operator eq any(<++ -->))
+       || ($d ~~ RakuAST::ApplyPrefix && $d.prefix ~~ RakuAST::Prefix && $d.prefix.operator eq any(<++ -->)) { $elem = $d.operand }
+    return Nil without $elem;
+    # $p.a = v / $p.a op= v / $p.a++ on an `is rw` attribute
+    if $elem ~~ RakuAST::ApplyPostfix && $elem.postfix ~~ RakuAST::Call::Method && $elem.operand ~~ RakuAST::Var::Lexical
+       && $elem.operand.name.starts-with('$') && !$elem.postfix.args.args {
+        my $a = $elem.postfix.name ~~ Str ?? $elem.postfix.name !! $elem.postfix.name.canonicalize;
+        return %( :target($elem.operand), :kind<attribute>, :attr($a), :$elem, :node($d) );
+    }
+    return Nil unless $elem ~~ RakuAST::ApplyPostfix && cvar($elem.operand)
+        && $elem.postfix ~~ RakuAST::Postcircumfix::ArrayIndex | RakuAST::Postcircumfix::HashIndex | RakuAST::Postcircumfix::LiteralHashIndex;
+    %( :target($elem.operand), :kind<element>, :$elem, :node($d) )
+}
+
+#| The key of `%h{k}` / `%h<k>` (an AsciiStr).
+sub hash-key(Mu $elem, Context $ctx --> Laws::IR::Expr) {
+    my $pf = $elem.postfix;
+    my $loc = $ctx.loc($elem);
+    if $pf ~~ RakuAST::Postcircumfix::LiteralHashIndex {
+        my $k = try $pf.index.literal-value;
+        $ctx.unsupported($elem, 'hash subscript', 'only a single AsciiStr key is supported') unless $k ~~ Str && Laws::Types::is-ascii-str($k);
+        return Laws::IR::Const.new(:value($k), :type(S), :$loc, :provenance($ctx.provenance));
+    }
+    my @ix = $pf.index.statements;
+    $ctx.unsupported($elem, 'hash subscript', 'only a single key is supported (slices are not)') unless @ix == 1 && plain-stmt(@ix[0]);
+    my $key = extract-expr(@ix[0].expression, $ctx);
+    $ctx.unsupported($elem, 'hash subscript', "the key must be an AsciiStr (got {$key.type})") unless $key.type.same(S);
+    $ctx.unsupported($elem, 'hash subscript adverb', 'adverbs (:delete, :exists) are not mutations modelled here') if $pf.colonpairs.list;
+    $key
+}
+
+#| The new value of a container after a mutation statement.
+sub mutated-value(%m, Laws::IR::Expr $cur, Context $ctx --> Laws::IR::Expr) {
+    my $n = %m<node>;
+    my $loc = $ctx.loc($n);
+    my $prov = $ctx.provenance;
+    my sub no(Str $why) { $ctx.unsupported($n, 'mutation', $why, :capability('mutable state')) }
+    my sub prim(Str $op, $type, *@args) { Laws::IR::Prim.new(:$op, :$type, :@args, :$loc, :provenance($prov)) }
+    if %m<kind> eq 'attribute' {
+        no("{$cur.type} is not an object of an analysed class") unless is-object($cur.type);
+        my $cid = object-class($cur.type);
+        my $info = $ctx.class-info{$cid};
+        my $at = $info<attrs>.first(*.name eq %m<attr>);
+        no("$cid has no public attribute {%m<attr>}") unless $at && $at.public;
+        no("\$.{%m<attr>} of $cid is not `is rw`: assigning it dies (X::Assignment::RO)") unless $at.rw;
+        my sub get($a) { prim("obj.get:$cid:{$a.name}", $a.type, $cur.clone(:$loc)) }
+        my $v = %m<node> ~~ RakuAST::ApplyInfix && %m<node>.infix ~~ RakuAST::Assignment
+            ?? extract-expr(%m<node>.right, $ctx) !! assigned-value(%m<node>, get($at), $ctx);
+        no("\$.{%m<attr>} must be {$at.type} (got {$v.type})") unless $v.type.same($at.type);
+        # the object with this attribute replaced: the type and where
+        # checks of the assignment are those of the constructor
+        my @args = $info<attrs>.map({ .name eq $at.name ?? $v !! .public ?? get($_) !! .default.clone(:$loc) });
+        return prim("obj.new:$cid", $cur.type, |@args);
+    }
+    if is-hash($cur.type) {
+        no('only %h{$k} = value (and op=, ++, --) mutate a hash here; :delete and methods are not modelled') unless %m<kind> eq 'element';
+        my $e = $cur.type.params[0];
+        my $pf = %m<elem>.postfix;
+        no('a hash is subscripted with { } or < >') unless $pf ~~ RakuAST::Postcircumfix::HashIndex | RakuAST::Postcircumfix::LiteralHashIndex;
+        my $key = hash-key(%m<elem>, $ctx);
+        my $v = %m<assignee>:exists ?? extract-expr(%m<assignee>, $ctx)
+            !! %m<node> ~~ RakuAST::ApplyInfix && %m<node>.infix ~~ RakuAST::Assignment ?? extract-expr(%m<node>.right, $ctx)
+            !! assigned-value(%m<node>, prim(hash-op('get', $e), $e, $cur.clone(:$loc), $key), $ctx);   # the key must exist
+        no("the value must be {$e} (got {$v.type})") unless $v.type.same($e);
+        return prim(hash-op('set', $e), $cur.type, $cur.clone(:$loc), $key, $v);
+    }
+    my $e = $cur.type.params[0];
+    my $list = prim(list-op('array-list', $e), ListT($e), $cur.clone(:$loc));
+    my sub arr($l) { prim(list-op('to-array', $e), ArrayT($e), $l) }
+    no("Array.{%m<method> // 'mutation'} is not the CORE method (the class was modified at run time)")
+        if %m<kind> eq 'method' && !core-method-intact('Array', %m<method>);
+    if %m<kind> eq 'method' {
+        my @args = %m<node>.postfix.args.args;
+        given %m<method> {
+            when 'pop' | 'shift' {
+                no(".$_ takes no arguments here") if @args;
+                return arr(prim(list-op($_, $e), ListT($e), $list));
+            }
+            when 'push' | 'unshift' | 'append' | 'prepend' {
+                no(".$_ with exactly one element is supported (several, or a list, would flatten differently for push and append)")
+                    unless @args == 1 && @args[0] !~~ RakuAST::ColonPair | RakuAST::FatArrow;
+                my $v = extract-expr(@args[0], $ctx);
+                no(".$_ of a {$v.type}: the element must be {$e} (append and prepend flatten lists)") unless $v.type.same($e);
+                my $one = prim(list-op('cons', $e), ListT($e), $v, prim(list-op('nil', $e), ListT($e)));
+                return arr($_ eq 'push' | 'append' ?? prim(list-op('append', $e), ListT($e), $list, $one)
+                                                   !! prim(list-op('cons', $e), ListT($e), $v, $list));
+            }
+        }
+    }
+    my $pf = %m<elem>.postfix;
+    no('an Array is subscripted with [ ]') unless $pf ~~ RakuAST::Postcircumfix::ArrayIndex;
+    my @ix = $pf.index.statements;
+    no('only a single index is supported (slices are not)') unless @ix == 1 && plain-stmt(@ix[0]);
+    my $i = extract-expr(@ix[0].expression, $ctx);
+    no("the index must be an Int (got {$i.type})") unless $i.type.same(I);
+    my $v = %m<assignee>:exists ?? extract-expr(%m<assignee>, $ctx)
+        !! %m<node> ~~ RakuAST::ApplyInfix && %m<node>.infix ~~ RakuAST::Assignment ?? extract-expr(%m<node>.right, $ctx)
+        !! assigned-value(%m<node>, prim(list-op('at', $e), $e, $list, $i), $ctx);   # reads the element: it must exist
+    no("the value must be {$e} (got {$v.type})") unless $v.type.same($e);
+    arr(prim(list-op('store', $e), ListT($e), $list, $i, $v))
 }
 
 #| Declarations reassigned by statement-level assignments (keys: .WHICH),
@@ -1545,7 +1753,7 @@ our sub analyse-classes(@nodes, Context $ctx, Str $module --> List) is export {
                 } else { problem("it does {$t.type.DEPARSE}, which is not a role analysed in this module") }
                 next;
             }
-            if $t ~~ RakuAST::Trait::Is && trait-name($t) eq 'rw' { problem('is rw makes its attributes mutable'); next }
+            if $t ~~ RakuAST::Trait::Is && trait-name($t) eq 'rw' { %info<rw> = True; next }   # all public attributes are rw
             if $t ~~ RakuAST::Trait::Is { problem("trait {$t.DEPARSE}: class inheritance is not supported (a parent's methods and construction would have to be analysed)"); next }
             problem("trait {$t.DEPARSE} is not supported");
         }
@@ -1581,6 +1789,7 @@ our sub analyse-classes(@nodes, Context $ctx, Str $module --> List) is export {
             };
             %info<attrs>.push: $at if $at;
         }
+        %info<attrs> = %info<attrs>.map({ .public && !.rw ?? .clone(:rw) !! $_ }).Array if %info<rw>;
         next if %info<problem> || $c.declarator eq 'role';
         # method table of the concrete class: accessors, role methods, own methods
         for %info<attrs>.grep(*.public) -> $at { %info<methods>{$at.name} = %( :accessor($at.name), :result($at.type) ) }
@@ -1637,9 +1846,15 @@ sub analyse-attribute(Mu $a, Context $ctx, Str $cid --> Laws::IR::AttrDef) {
     $ctx.unsupported($a, 'attribute', "$name: unsupported twigil") unless $twigil eq '.' | '!';
     my $bare = $name.substr(2);
     my $required = False;
+    my $rw = False;
     for $a.traits -> $t {
         next if $t.^name eq 'RakuAST::Trait::WillBuild';     # compiler-generated for a default
         if $t ~~ RakuAST::Trait::Is && trait-name($t) eq 'required' && !$t.argument.defined { $required = True; next }
+        if $t ~~ RakuAST::Trait::Is && trait-name($t) eq 'rw' && !$t.argument.defined {
+            $ctx.unsupported($a, 'attribute trait', "$name: is rw on a private attribute is not supported") unless $twigil eq '.';
+            $rw = True;
+            next;
+        }
         $ctx.unsupported($a, 'attribute trait', "{$t.DEPARSE}: " ~ ($t ~~ RakuAST::Trait::Is && trait-name($t) eq 'rw'
             ?? 'mutable attributes are not supported (objects must be immutable)' !! 'not supported'));
     }
@@ -1671,7 +1886,7 @@ sub analyse-attribute(Mu $a, Context $ctx, Str $cid --> Laws::IR::AttrDef) {
         @premises.push: p-holds(ir-eq($it, $default));
     }
     $ctx.unsupported($a, 'attribute', "$name needs `is required` or a default") unless $required || $default.defined;
-    Laws::IR::AttrDef.new(:name($bare), :type(%dom<type>), :$it, :@premises, :$required, :default($required ?? Laws::IR::Expr !! $default),
+    Laws::IR::AttrDef.new(:name($bare), :type(%dom<type>), :$it, :@premises, :$required, :$rw, :default($required ?? Laws::IR::Expr !! $default),
         :public($twigil eq '.'), :raku-type($base ~ ($smiley ?? ":$smiley" !! '')), :loc($ctx.loc($a)))
 }
 

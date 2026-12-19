@@ -275,6 +275,7 @@ class AttrDef {
     has Bool $.required = False;
     has Expr $.default;                 #= closed default value, if any
     has Bool $.public = True;
+    has Bool $.rw = False;              #= `is rw` (M9): assignable on a fresh local object
     has Str  $.raku-type = '';
     has Loc  $.loc = NOWHERE;
 }

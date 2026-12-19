@@ -16,3 +16,37 @@ law new-normalizes(Int:D $n, Int:D $d where * != 0) is export { FatRat.new($n * 
 law floor-bounds(FatRat:D $a) is export { $a.floor <= $a && $a < $a.floor + 1 }
 law order-total(FatRat:D $a, FatRat:D $b) is export { $a < $b || $a == $b || $a > $b }
 law square-nonnegative(FatRat:D $a) is export { $a * $a >= 0 }
+
+# ---- more laws (M9)
+
+law add-identity(FatRat:D $a) is export {
+    $a + FatRat.new(0, 1) == $a
+}
+
+law mul-identity(FatRat:D $a) is export {
+    $a * FatRat.new(1, 1) == $a
+}
+
+law sub-self(FatRat:D $a) is export {
+    $a - $a == FatRat.new(0, 1)
+}
+
+law div-mul(FatRat:D $a, FatRat:D $b where * != 0) is export {
+    ($a / $b) * $b == $a
+}
+
+law lt-transitive(FatRat:D $a, FatRat:D $b where * > $a, FatRat:D $c where * > $b) is export {
+    $a < $c
+}
+
+law lt-irreflexive(FatRat:D $a) is export {
+    !($a < $a)
+}
+
+law add-monotone(FatRat:D $a, FatRat:D $b where * >= $a, FatRat:D $c) is export {
+    $a + $c <= $b + $c
+}
+
+law floor-of-int(Int:D $n) is export {
+    $n.FatRat.floor == $n
+}
