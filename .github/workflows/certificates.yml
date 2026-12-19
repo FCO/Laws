@@ -44,7 +44,7 @@ jobs:
           cp -R $T/dl/cvc5-cvc5-1.5.0/proofs/eo/cpc $T/cpc
           echo "$T" >> $GITHUB_PATH
       - name: Versions
-        run: z3 --version && cvc5 --version | head -1 && $LAWS_ETHOS --version
+        run: z3 --version && cvc5 --version | head -1 && $LAWS_ETHOS --show-config | head -1
       - run: zef install --deps-only --/test .
       - name: Certify
         run: raku -Ilib bin/laws certify

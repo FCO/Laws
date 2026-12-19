@@ -27,7 +27,7 @@ jobs:
           cp -R $T/dl/cvc5-cvc5-1.5.0/proofs/eo/cpc $HOME/.local/share/cvc5-1.5.0/cpc
           echo "$T" >> $GITHUB_PATH
           echo "LAWS_ETHOS=$T/ethos" >> $GITHUB_ENV
-      - run: zef install --deps-only --/test .
+      - run: zef install --deps-only --/test . App::Prove6
       - run: prove6 -Ilib -j2 t
       - name: Packaged certificates are up to date
         run: raku tools/package-certs.raku --check
