@@ -57,7 +57,8 @@
     "SMT::Solver::CVC5": "lib/SMT/Solver/CVC5.rakumod",
     "SMT::Solver::Process": "lib/SMT/Solver/Process.rakumod",
     "SMT::Solver::Z3": "lib/SMT/Solver/Z3.rakumod",
-    "SMT::Solver::Z3Native": "lib/SMT/Solver/Z3Native.rakumod"
+    "SMT::Solver::Z3Native": "lib/SMT/Solver/Z3Native.rakumod",
+    "Laws::LeanProofs": "lib/Laws/LeanProofs.rakumod"
   },
   "provides-laws": {
     "Laws::Core::Array": "resources/laws/Laws/Core/Array.rakulaw",

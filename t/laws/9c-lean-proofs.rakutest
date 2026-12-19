@@ -1,0 +1,44 @@
+#| User-written Lean proofs (proofs/*.lean): a law the solver does not
+#| prove becomes PROVEN (trust: lean) when a theorem of exactly its
+#| statement type checks in the Lean kernel with standard axioms only.
+#| Needs Lean and an OS sandbox; skipped otherwise.
+use lib $?FILE.IO.parent.add('lib');
+use Test;
+use LawsTest;
+use Laws::CLI;
+use Laws::LeanProofs;
+use Laws::Isolation;
+
+plan :skip-all('lean is not installed') unless lean-prefix();
+plan :skip-all('no OS sandbox (sandbox-exec / bwrap)') if isolation-method() eq 'none';
+
+my $root = temp-project('fixtures/lean-proofs');
+END remove-tree($root) if $root;
+my $s = Session.open($root);
+LEAVE { $s.close if $s }
+my %r = $s.check.map({ .identity => $_ }).Hash;
+sub r($id) { %r{"Tri::$id"} }
+sub st($id) { r($id) ?? r($id).status !! 'missing' }
+sub notes($id) { r($id) ?? r($id).diagnostics.map(*.message).join("\n") !! '' }
+
+is st('rev-acc-elems'), 'PROVEN', 'the solver proves what it can';
+is r('rev-acc-elems').trust, 'solver', '... solver-trusted';
+is st('rev-acc-reverse'), 'PROVEN', 'a law the solver does not prove, proved in proofs/Tri.lean';
+is r('rev-acc-reverse').trust, 'lean', '... with trust lean';
+like r('rev-acc-reverse').strategy, /'lean: theorem Tri::rev-acc-reverse in proofs/Tri.lean'/, '... naming the theorem';
+is st('rev-acc-twice'), 'PROVEN', 'a Lean theorem assuming another (PROVEN) law';
+is-deeply r('rev-acc-twice').theorems.List, ('Tri::rev-acc-reverse',), '... which is recorded as a dependency';
+is st('rev-acc-wrong'), 'REFUTED', 'a false law stays REFUTED';
+like notes('rev-acc-wrong'), /'non-standard axioms: wrong'/, 'a user axiom is rejected';
+like notes('rev-acc-wrong'), /'sorryAx'/, 'sorry is rejected';
+like notes('rev-acc-wrong'), /'kernel rejected'/, 'a theorem added with debug.skipKernelTC is rejected by the kernel replay';
+is st('uses-lean'), 'PROVEN', 'a solver proof of another law';
+nok %r.values.grep({ .status eq 'PROVEN' && .identity eq 'Tri::rev-acc-wrong' }), 'nothing false is PROVEN';
+
+# laws check --no-lean: solver trust only
+my $s2 = Session.open($root, :!lean);
+LEAVE { $s2.close if $s2 }
+my %r2 = $s2.check.map({ .identity => $_ }).Hash;
+isnt %r2<Tri::rev-acc-reverse>.status, 'PROVEN', '--no-lean ignores proofs/*.lean';
+is %r2<Tri::rev-acc-elems>.status, 'PROVEN', '... and still proves with the solver';
+done-testing;

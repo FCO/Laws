@@ -77,9 +77,34 @@ representation before use.
 | `UInt:D` | `subset UInt of Int where * >= 0` | `x >= 0` |
 | `Bool:D` | `True`, `False` | — |
 
-Types are recognised by **identity**: `Int` must resolve to CORE `Int`. A
-type without `:D` admits the type object (an undefined value), so it is
-UNSUPPORTED. `Int:D` also accepts instances of `Int` subclasses: `Bool`,
+Types are recognised by **identity**: `Int` must resolve to CORE `Int`.
+
+**Type objects (foundation 0.7.0).** `Int $x` and `Int:_ $x` admit a
+defined Int or a type object; `Int:U $x` admits only type objects. The
+same holds for `Bool`, `FatRat` and `Num`. Such a parameter's value is
+`undef | some(v)` (an SMT datatype `Maybe.T`):
+
+* `$x.defined` is `some?`. This requires that the receiver's class does
+  not override `Mu.defined`.
+* `$x // e` is `$x.defined ?? $x !! e`.
+* Every other use of `$x` is its value, which requires `$x` to be
+  defined. This is a safety obligation, so `$x.defined ?? $x + 1 !! 0` is
+  fine. Raku only warns on `Int + 1` and computes 1, which the model
+  treats as outside the modelled semantics: such a law is UNKNOWN, never
+  PROVEN, and never REFUTED.
+* Passing `$x` to a routine with a parameter of the same kind passes it
+  as is; a defined value is passed as `some(v)`.
+* `--> Int` (no `:D`) admits a defined Int, so a body returning one is
+  accepted; `--> Int:U` is rejected.
+
+There is **one** type object per type in the model. `Int $x` also admits
+the type objects `Bool`, `IntStr` and user subclasses of Int. The
+interpreted operations (`.defined`, `//`) cannot tell them apart, so the
+operations that can (`.WHAT`, `===`, `~~`, `.^name`, `with`/`without`)
+are UNSUPPORTED. `Str` and collection types without `:D` remain
+UNSUPPORTED.
+
+`Int:D` also accepts instances of `Int` subclasses: `Bool`,
 `IntStr`, and user subclasses. CORE integer operators act on their integer
 value, so the integer model applies to them (assumption **A2**).
 

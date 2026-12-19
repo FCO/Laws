@@ -46,6 +46,10 @@ sub ArrayT(Type $e --> Type) is export { Type.new(:name<Array>, :params($e)) }
 #| A hash with AsciiStr keys and values of type $e (Laws::Types::IntHash etc.), M9.
 sub HashT(Type $e --> Type) is export { Type.new(:name<Hash>, :params($e)) }
 sub is-hash(Type $t --> Bool) is export { $t.name eq 'Hash' }
+#| A value of type $e or a type object (an `Int $x` / `Int:U $x`
+#| parameter, foundation 0.7.0): `undef | some(v)`.
+sub MaybeT(Type $e --> Type) is export { Type.new(:name<Maybe>, :params($e)) }
+sub is-maybe(Type $t --> Bool) is export { $t.name eq 'Maybe' }
 sub is-collection(Type $t --> Bool) is export { $t.name eq 'List' || $t.name eq 'Seq' || $t.name eq 'Array' }
 #| An object whose class is known exactly (an analysed, immutable class).
 sub ObjT(Str $class --> Type) is export { Type.new(:name("Obj[$class]")) }

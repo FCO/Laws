@@ -1,0 +1,8 @@
+unit laws Tri;
+use Laws::Types;
+use Tri;
+law rev-acc-reverse(IntList $xs) { rev-acc($xs, ()) eqv $xs.reverse.List }
+law rev-acc-elems(IntList $xs, IntList $acc) { rev-acc($xs, $acc).elems == $xs.elems + $acc.elems }
+law rev-acc-wrong(IntList $xs) { rev-acc($xs, ()) eqv $xs }
+law rev-acc-twice(IntList $xs) { rev-acc(rev-acc($xs, ()), ()) eqv $xs }
+law uses-lean(IntList $xs) { rev-acc($xs, ()).elems == $xs.elems }

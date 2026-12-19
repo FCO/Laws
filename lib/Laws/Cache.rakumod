@@ -104,7 +104,16 @@ class Cache is export {
             kind => $r.kind, definitions => $r.definitions.List, dependencies => %deps,
             obligations => $r.outcomes.map(*.Hash).Array,
             |(counterexample => $r.counterexample if $r.counterexample);
-        my $payload = to-json(%p, :sorted-keys, :!pretty);
+        # model values that are not JSON (objects, type objects): their .raku
+        my sub plain($x) {
+            given $x {
+                when Associative { $x.map({ .key => plain(.value) }).Hash }
+                when Positional | Seq { $x.map(&plain).Array }
+                when Int | Bool | Str | Num | Rat | FatRat | Any:U { $x }
+                default { $x.raku }
+            }
+        }
+        my $payload = to-json(plain(%p), :sorted-keys, :!pretty);
         $!dir.mkdir unless $!dir.e;
         my $tmp = self!file($id).sibling(self!file($id).basename ~ ".tmp$*PID");
         $tmp.spurt(to-json(%( format => FORMAT, :$payload, mac => hmac-hex($!secret, $payload, &sha256) ), :sorted-keys));

@@ -178,6 +178,14 @@ class Lowering is export {
                 }
                 %out
             }
+            when 'Maybe' {
+                my $e = $type.params[0];
+                my $n = "Maybe.{$e.name}";
+                return TypeObject.new(:type($e.name)) if ($t ~~ SMT::LIB::Var && $t.name eq "$n.undef")
+                                                     || ($t ~~ SMT::LIB::App && $t.op eq "$n.undef" && !$t.args);
+                return Nil unless $t ~~ SMT::LIB::App && $t.op eq "$n.some" && $t.args == 1;
+                self.decode($t.args[0], $e)
+            }
             when 'List' | 'Seq' | 'Array' {
                 my $e = $type.params[0];
                 my @out;

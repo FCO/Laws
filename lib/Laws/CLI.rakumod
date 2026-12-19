@@ -29,7 +29,7 @@ class Session is export {
         # proof search, never the solving (Laws::ProofEngine %.hints)
         my %hints = %options<hints> ?? certificate-hints($root) !! %();
         my $engine = Engine.new(:defs($project.definitions), :$limits, :keep-smt(so %options<keep-smt>), :%hints);
-        my %vo = :$project, :$engine;
+        my %vo = :$project, :$engine, :use-lean(%options<lean> // True);
         %vo<reproduce> = -> $ti, %v { reproduce($project, $ti, %v) } if %options<reproduce> // True;
         if %options<cache> {
             my $c = %options<cache>;

@@ -139,6 +139,11 @@ our sub certify($session, @ids --> Hash) is export {
             %out{$id} = %( error => 'the result came from the cache; certify with --no-cache so that every query is posed' );
             next;
         }
+        if $r.trust ne 'solver' {
+            %out{$id} = %( error => 'the result rests on a Lean proof (proofs/*.lean); certificates hold SMT queries only, '
+                ~ 'so `laws check` re-checks it with Lean' );
+            next;
+        }
         my @obl = obligations($r);
         my %c = format => FORMAT, identity => $id, kind => $r.kind, strategy => $r.strategy,
                 |bindings($session, $id), obligations => @obl,

@@ -303,6 +303,10 @@ sub parameter-type(Mu $p, Context $ctx) {
         when RakuAST::Type::Simple {
             return ($t.name.canonicalize, '', ctv(resolved($t)));
         }
+        when RakuAST::Type::AnyDefinedness {   # Int:_ (the same as Int)
+            my $base = $t.base-type;
+            return ($base.name.canonicalize, '_', ctv(resolved($base)));
+        }
         when RakuAST::Type::Setting {
             return ($t.name.canonicalize, '', ctv(resolved($t)));
         }
@@ -402,7 +406,13 @@ our sub extract-expr(Mu $n, Context $ctx, :$whatever, Laws::IR::Var :$topic --> 
         when RakuAST::Var::Lexical {
             my $d = resolved($n);
             if $topic && $n.name eq '$_' { return $topic.clone(:$loc) }
-            with $d { with $ctx.vars{$d.WHICH} { return $_.clone(:$loc) } }
+            with $d { with $ctx.vars{$d.WHICH} {
+                # a parameter that may hold a type object (Int $x, Int:U $x):
+                # its value, which requires it to be defined; .defined, //
+                # and calls with such parameters take the variable itself
+                return maybe-read($_.clone(:$loc), $ctx) if is-maybe(.type);
+                return $_.clone(:$loc)
+            } }
             $ctx.unsupported($n, 'variable ' ~ $n.name,
                 'not a parameter or supported local binding (outer lexicals, closures, dynamic and mutable variables have no established value)',
                 :capability('captured-variable semantics'));
@@ -470,6 +480,18 @@ our sub extract-expr(Mu $n, Context $ctx, :$whatever, Laws::IR::Var :$topic --> 
             }
             my $l = rec($n.left);
             my $r = rec($n.right);
+            if $op eq '//' {
+                my $decl = resolved($infix);
+                $ctx.unsupported($n, 'operator //', 'resolves to a non-CORE routine')
+                    unless $decl.defined && is-setting($decl) && ctv($decl) === &CORE::infix:<//>;
+                my $raw = maybe-raw($l);
+                my $t = $raw ?? $raw.type.params[0] !! $l.type;
+                $ctx.unsupported($n, 'operator //', "the alternative is {$r.type} where {$t} is expected") unless $r.type.same($t);
+                # a defined left side is the result; a type object yields the right side
+                return $l unless $raw;
+                return Laws::IR::If.new(:cond(Laws::IR::Prim.new(:op("maybe.defined:{$t.name}"), :type(B), :args($raw), :$loc, :provenance($prov))),
+                    :then($l), :else($r), :type($t), :$loc, :provenance($prov));
+            }
             return binary($n, $infix, $op, $l, $r, $ctx);
         }
         when RakuAST::ApplyListInfix {
@@ -530,6 +552,7 @@ our sub extract-expr(Mu $n, Context $ctx, :$whatever, Laws::IR::Var :$topic --> 
                 my $rt = $ctx.sub-results{$id} // $ctx.unsupported($n, "call to $name", 'return type unknown');
                 $ctx.unsupported($n, "call to $name", "$id is not in the supported subset: {$ctx.sub-problems{$id} // 'see its diagnostics'}",
                     :capability('analysis of the called routine')) if $rt.name eq 'Unsupported';
+                @args = coerce-maybe-args($decl, @args, $ctx);
                 return Laws::IR::Call.new(:fn($id), :args(@args), :type($rt), :$loc, :provenance($prov));
             }
             if $decl.defined && is-setting($decl) {
@@ -573,6 +596,19 @@ our sub extract-expr(Mu $n, Context $ctx, :$whatever, Laws::IR::Var :$topic --> 
                     }
                 }
                 my $recv = rec($n.operand);
+                if $mname eq 'defined' {
+                    $ctx.unsupported($n, 'method .defined', '.defined takes no arguments') if method-args($n, $pf, $ctx);
+                    my $raw = maybe-raw($recv);
+                    my $cls = $raw ?? $raw.type.params[0].name !! $recv.type.name;
+                    if $cls eq any(<Int Bool FatRat Num Str List Seq Array Hash>) {
+                        # the receiver's class must not override Mu.defined
+                        $ctx.unsupported($n, 'method .defined', "$cls.defined is not the CORE method (Mu.defined)")
+                            unless core-method-intact($cls, 'defined') && $cls.&{ ::($_).^find_method('defined') } === Mu.^find_method('defined');
+                        return Laws::IR::Prim.new(:op("maybe.defined:$cls"), :type(B), :args($raw), :$loc, :provenance($prov)) if $raw;
+                        # every other value of the IR is a defined object
+                        return Laws::IR::Const.new(:value(True), :type(B), :$loc, :provenance($prov));
+                    }
+                }
                 return collection-method($n, $pf, $mname, $recv, $ctx, &rec) if is-collection($recv.type);
                 if is-hash($recv.type) {
                     $ctx.unsupported($n, "method .$mname", "Hash.$mname is in an unspecified order (it differs between runs); "
@@ -722,6 +758,35 @@ our sub extract-expr(Mu $n, Context $ctx, :$whatever, Laws::IR::Var :$topic --> 
                 :capability('extended Raku subset'));
         }
     }
+}
+
+#| The value of a Maybe variable: maybe.val (pre: defined).
+sub maybe-read(Laws::IR::Var $v, Context $ctx --> Laws::IR::Expr) {
+    my $e = $v.type.params[0];
+    Laws::IR::Prim.new(:op("maybe.val:{$e.name}"), :type($e), :args($v), :loc($v.loc), :provenance($ctx.provenance))
+}
+#| The Maybe variable behind a maybe-read, if the expression is one.
+sub maybe-raw(Laws::IR::Expr $x) {
+    $x ~~ Laws::IR::Prim && $x.op.starts-with('maybe.val:') && $x.args[0] ~~ Laws::IR::Var ?? $x.args[0] !! Nil
+}
+#| The base type names of a routine's positional parameters that admit a
+#| type object (Int $x, Int:U $x), by position (Nil for the others).
+sub maybe-params(Mu $decl, Context $ctx) {
+    $decl.signature.parameters.map(-> $p {
+        my ($base, $smiley) = parameter-type($p, $ctx);
+        $smiley ne 'D' && $base eq any(Laws::Semantics::MAYBE-TYPES.map(*.name)) ?? $base !! Nil
+    }).List
+}
+#| Arguments for a call: a Maybe parameter takes a Maybe variable as is,
+#| and a defined value wrapped as one.
+sub coerce-maybe-args(Mu $decl, @args, Context $ctx) {
+    my @m = maybe-params($decl, $ctx);
+    (@args.kv.map(-> $i, $a {
+        my $b = @m[$i];
+        if !$b.defined { $a }
+        orwith maybe-raw($a) -> $raw { $raw }
+        else { Laws::IR::Prim.new(:op("maybe.some:$b"), :type(MaybeT($a.type)), :args($a), :loc($a.loc), :provenance($ctx.provenance)) }
+    })).List
 }
 
 sub call-args(Mu $n, Context $ctx) {
@@ -1584,6 +1649,14 @@ sub extract-return(Mu $sub, Context $ctx, Laws::IR::Type $body-type --> List) {
     }
     my %dom = parameter-domain($base, $resolved, $smiley, $probe);
     $ctx.unsupported($sub, 'return constraint', %dom<reason>) if %dom<reason>;
+    # `--> Int` (no :D) admits a defined Int; :U would admit only type objects
+    if is-maybe(%dom<type>) {
+        $ctx.unsupported($sub, 'return constraint', "--> {$base}:U: the routine returns a defined value (dies with X::TypeCheck::Return)")
+            if $smiley eq 'U';
+        $ctx.unsupported($sub, 'return constraint', "returns {$body-type} where $base is declared (returning a type object is not modelled)")
+            unless %dom<type>.params[0].same($body-type);
+        return ($body-type, ());
+    }
     if $body-type.name eq 'Seq' && %dom<type>.name eq 'List' {
         $ctx.unsupported($sub, 'return constraint', "the routine returns a Seq where $base (a List) is declared: every call would die "
             ~ "with X::TypeCheck::Return; return .List");

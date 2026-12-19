@@ -21,7 +21,18 @@ guidance (every step is a checked obligation), and lemmas (verified like
 laws).
 
 Reports state this as trust level `solver` ("solver-trusted … not
-independently checked"). Independent certificate checking is Milestone 8
+independently checked").
+
+A law proved by a user-written Lean proof (`proofs/*.lean`, docs/lean.md)
+has trust `lean`, and its dependents have `solver+lean`. In place of
+items 4–5 above, such a result trusts the Lean kernel, which replays
+every declaration, and **Laws::Lean's translation** of the law into a
+Lean statement. The translation is differentially tested but not
+verified. A Lean proof cannot use `sorry` or `axiom`: only Lean's three
+standard axioms are accepted. Reports list these laws separately.
+`laws check --no-lean` disables this path, so an agent cannot make a law
+PROVEN by exploiting a translation bug where only solver trust is
+accepted. Independent certificate checking is Milestone 8
 and is not implemented. No result claims it.
 
 ## Threat model

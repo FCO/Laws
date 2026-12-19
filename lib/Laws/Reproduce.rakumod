@@ -31,6 +31,7 @@ sub raku-literal($v --> Str) {
             my @e = $v.list.map(&raku-literal);
             @e == 0 ?? '()' !! @e == 1 ?? "({@e[0]},)" !! "({@e.join(', ')})"
         }
+        when TypeObject { $v.type }   # the type object itself: Int, Bool, FatRat, Num
         when ObjVal {
             # the default constructor with the public attributes (private
             # attributes always hold their defaults); the class is exported
