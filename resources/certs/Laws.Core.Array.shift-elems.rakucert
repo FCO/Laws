@@ -1,0 +1,85 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "ae353bdec0e6757ddc0993628e08587af270722718582149d50dba616a98ad91",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Array::shift-elems",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Array::shift-elems#main-4",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (+ 1 (List.Int.elems (List.Int.tl @t1))))\n(define @t3 () (ite (= @t1 List.Int.nil) 0 @t2))\n(define @t4 () (List.Int.elems @t1))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (@list @t1))\n(define @t7 () (forall @t6 @t5))\n(define @t8 () (List.Int.elems $xs))\n(define @t9 () (- @t8 1))\n(define @t10 () (List.Int.elems (List.Int.tl $xs)))\n(define @t11 () (= @t10 @t9))\n(define @t12 () (not @t11))\n(define @t13 () (>= @t8 1))\n(define @t14 () (+ 0 1))\n(define @t15 () (>= @t8 @t14))\n(define @t16 () (+ 1 @t10))\n(define @t17 () (+ -1 @t8))\n(define @t18 () (- @t17 @t10))\n(define @t19 () (= @t17 @t10))\n(define @t20 () (* -1 1))\n(define @t21 () (+ @t8 @t20))\n(define @t22 () (= List.Int.nil $xs))\n(define @t23 () (ite @t22 0 @t16))\n(define @t24 () (@purify @t23))\n(define @t25 () (= @t24 @t8))\n(define @t26 () (= @t24 @t23))\n(define @t27 () (= @t8 @t23))\n(define @t28 () (forall @t6 (= @t4 (ite (= List.Int.nil @t1) 0 @t2))))\n(define @t29 () (@list false))\n(define @t30 () (@list @t28))\n(define @t31 () (= @t24 @t16))\n(define @t32 () (= @t23 @t16))\n(define @t33 () (= @t23 0))\n(define @t34 () (= @t24 0))\n(define @t35 () (= @t8 0))\n(define @t36 () (= 0 @t8))\n(define @t37 () (+ 0 @t20))\n(define @t38 () (+ @t8 (* -1 @t8)))\n(define @t39 () (and @t36 @t13))\n(assume @p1 @t7)\n(assume @p2 (> @t8 0))\n(assume @p3 @t12)\n(step @p4 :rule bool-double-not-elim :args (@t13))\n(step @p5 :rule evaluate :args (@t14))\n(step @p6 :rule cong :premises (@p5) :args (@t15))\n(step @p7 :rule cong :premises (@p6) :args ((not @t15)))\n(step @p8 :rule arith-leq-norm :args (@t8 0))\n(step @p9 :rule trans :premises (@p8 @p7))\n(step @p10 :rule cong :premises (@p9) :args ((not (<= @t8 0))))\n(step @p11 :rule trans :premises (@p10 @p4))\n(step @p12 :rule arith-elim-leq :args (@t8 0))\n(step @p13 :rule symm :premises (@p12))\n(step @p14 :rule cong :premises (@p13) :args ((not (>= 0 @t8))))\n(step @p15 :rule arith-elim-gt :args (@t8 0))\n(step @p16 :rule trans :premises (@p15 @p14))\n(step @p17 :rule trans :premises (@p16 @p11))\n(step @p18 :rule eq_resolve :premises (@p2 @p17))\n(step @p19 :rule arith_poly_norm :args ((= (* -1 @t18) (* -1 (- @t8 @t16)))))\n(step @p20 :rule arith_poly_norm_rel :premises (@p19) :args ((= @t19 (= @t8 @t16))))\n(step @p21 :rule cong :premises (@p20) :args ((not @t19)))\n(step @p22 :rule arith_poly_norm :args ((= (* -1 (- @t10 @t17)) (* 1 @t18))))\n(step @p23 :rule arith_poly_norm_rel :premises (@p22) :args ((= (= @t10 @t17) @t19)))\n(step @p24 :rule arith_poly_norm :args ((= (+ @t8 -1) @t17)))\n(step @p25 :rule evaluate :args (@t20))\n(step @p26 :rule refl :args (@t8))\n(step @p27 :rule nary_cong :premises (@p26 @p25) :args (@t21))\n(step @p28 :rule trans :premises (@p27 @p24))\n(step @p29 :rule arith_poly_norm :args ((= @t9 @t21)))\n(step @p30 :rule trans :premises (@p29 @p28))\n(step @p31 :rule cong :premises (@p30) :args (@t11))\n(step @p32 :rule trans :premises (@p31 @p23))\n(step @p33 :rule cong :premises (@p32) :args (@t12))\n(step @p34 :rule trans :premises (@p33 @p21))\n(step @p35 :rule eq_resolve :premises (@p3 @p34))\n(step @p36 :rule false_intro :premises (@p35))\n(step @p37 :rule refl :args (@t16))\n(step @p38 :rule refl :args (@t2))\n(step @p39 :rule refl :args (0))\n(step @p40 :rule eq-symm :args (@t1 List.Int.nil))\n(step @p41 :rule cong :premises (@p40 @p39 @p38) :args (@t3))\n(step @p42 :rule cong :premises (@p41) :args (@t5))\n(step @p43 :rule cong :premises (@p42) :args (@t7))\n(step @p44 :rule eq_resolve :premises (@p1 @p43))\n(step @p45 :rule arith_poly_norm :args ((= (* -1 (- @t8 @t24)) (* 1 (- @t24 @t8)))))\n(step @p46 :rule arith_poly_norm_rel :premises (@p45) :args ((= (= @t8 @t24) @t25)))\n(step @p47 :rule eq-refl :args (@t23))\n(step @p48 :rule refl :args (@t23))\n(step @p49 :rule skolem_intro :args (@t24))\n(step @p50 :rule cong :premises (@p49 @p48) :args (@t26))\n(step @p51 :rule arith_poly_norm :args ((= (* -1 (- @t23 @t24)) (* 1 (- @t24 @t23)))))\n(step @p52 :rule arith_poly_norm_rel :premises (@p51) :args ((= (= @t23 @t24) @t26)))\n(step @p53 :rule trans :premises (@p52 @p50 @p47))\n(step @p54 :rule true_elim :premises (@p53))\n(step @p55 :rule cong :premises (@p54) :args (@t27))\n(step @p56 :rule trans :premises (@p55 @p46))\n(step @p57 :rule cong :premises (@p56) :args ((=> @t28 @t27)))\n(step @p58 :rule instantiate :premises (@p44) :args ((@list $xs)))\n(assume-push @p120 @t28)\n(step-pop @p121 :rule scope :premises (@p58))\n(step @p60 :rule process_scope :premises (@p121) :args (@t27))\n(step @p62 :rule eq_resolve :premises (@p60 @p57))\n(step @p63 :rule implies_elim :premises (@p62))\n(step @p64 :rule chain_m_resolution :premises (@p63 @p44) :args (@t25 @t29 @t30))\n(step @p65 :rule cong :premises (@p64 @p37) :args (@t31))\n(step @p66 :rule trans :premises (@p65 @p36))\n(step @p67 :rule false_elim :premises (@p66))\n(step @p68 :rule cong :premises (@p54 @p37) :args (@t32))\n(step @p69 :rule cong :premises (@p54 @p39) :args (@t33))\n(step @p70 :rule cong :premises (@p69 @p68) :args ((ite @t22 @t33 @t32)))\n(step @p71 :rule ite_eq :args (@t23))\n(step @p72 :rule eq_resolve :premises (@p71 @p70))\n(step @p73 :rule ite_elim2 :premises (@p72))\n(step @p74 :rule chain_m_resolution :premises (@p73 @p67) :args (@t22 (@list true) (@list @t31)))\n(step @p75 :rule ite_elim1 :premises (@p72))\n(step @p76 :rule chain_m_resolution :premises (@p75 @p74) :args (@t34 @t29 (@list @t22)))\n(step @p77 :rule arith_poly_norm :args ((= (* 1 (- 0 @t8)) (* -1 (- @t8 0)))))\n(step @p78 :rule arith_poly_norm_rel :premises (@p77) :args ((= @t36 @t35)))\n(step @p79 :rule chain_m_resolution :premises (@p63 @p44) :args (@t25 @t29 @t30))\n(step @p80 :rule symm :premises (@p76))\n(step @p81 :rule trans :premises (@p80 @p79))\n(step @p82 :rule eq_resolve :premises (@p81 @p78))\n(step @p83 :rule arith_mult_neg :args (-1 @t13))\n(step @p84 :rule evaluate :args ((< -1 0)))\n(step @p85 :rule true_elim :premises (@p84))\n(step @p86 :rule and_intro :premises (@p85 @p18))\n(step @p87 :rule modus_ponens :premises (@p86 @p83))\n(step @p88 :rule evaluate :args ((<= 0 -1)))\n(step @p89 :rule evaluate :args ((+ 0 -1)))\n(step @p90 :rule nary_cong :premises (@p39 @p25) :args (@t37))\n(step @p91 :rule trans :premises (@p90 @p89))\n(step @p92 :rule arith_poly_norm :args ((= @t38 0)))\n(step @p93 :rule cong :premises (@p92 @p91) :args ((<= @t38 @t37)))\n(step @p94 :rule trans :premises (@p93 @p88))\n(assume-push @p122 @t36)\n(assume-push @p123 @t13)\n(assume-push @p124 @t35)\n(step @p98 :rule arith_sum_ub :premises (@p124 @p87))\n(step @p99 false :rule eq_resolve :premises (@p98 @p94))\n(step-pop @p125 :rule scope :premises (@p99))\n(step @p100 :rule process_scope :premises (@p125) :args (false))\n(step @p102 false :rule contra :premises (@p82 @p100))\n(step-pop @p126 :rule scope :premises (@p102))\n(step-pop @p127 :rule scope :premises (@p126))\n(step @p103 :rule process_scope :premises (@p127) :args (false))\n(step @p106 :rule trans :premises (@p80 @p64))\n(step @p107 :rule and_intro :premises (@p106 @p18))\n(assume-push @p128 @t13)\n(assume-push @p129 @t34)\n(assume-push @p130 @t25)\n(step-pop @p131 :rule scope :premises (@p107))\n(step-pop @p132 :rule scope :premises (@p131))\n(step-pop @p133 :rule scope :premises (@p132))\n(step @p111 :rule process_scope :premises (@p133) :args (@t39))\n(step @p115 :rule implies_elim :premises (@p111))\n(step @p116 :rule resolution :premises (@p115 @p103) :args (true @t39))\n(step @p117 :rule not_and :premises (@p116))\n(step @p118 :rule reordering :premises (@p117) :args ((or (not @t13) (not @t25) (not @t34))))\n(step @p119 false :rule chain_m_resolution :premises (@p118 @p64 @p76 @p18) :args (false (@list false false false) (@list @t25 @t34 @t13)))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(declare-const $xs List.Int)\n(assert (> (List.Int.elems $xs) 0))\n(assert (not (= (List.Int.elems (List.Int.tl $xs)) (- (List.Int.elems $xs) 1))))\n(check-sat)",
+      "query-digest": "5b7405664529bf20ad2e722a1fa88d8c6abeed1b3e902a58872b07cbd4b399fe",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "list.shift:Int at resources/laws/Laws/Core/Array.rakulaw:109:5: the Array must not be empty (X::Cannot::Empty)",
+      "id": "Laws::Core::Array::shift-elems#safety-2",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (List.Int.elems $xs))\n(define @t3 () (>= @t2 1))\n(define @t4 () (+ 0 1))\n(define @t5 () (>= @t2 @t4))\n(assume @p1 (forall (@list @t1) (= (List.Int.elems @t1) (ite (= @t1 List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl @t1)))))))\n(assume @p2 (> @t2 0))\n(assume @p3 (not @t3))\n(step @p4 :rule bool-double-not-elim :args (@t3))\n(step @p5 :rule evaluate :args (@t4))\n(step @p6 :rule cong :premises (@p5) :args (@t5))\n(step @p7 :rule cong :premises (@p6) :args ((not @t5)))\n(step @p8 :rule arith-leq-norm :args (@t2 0))\n(step @p9 :rule trans :premises (@p8 @p7))\n(step @p10 :rule cong :premises (@p9) :args ((not (<= @t2 0))))\n(step @p11 :rule trans :premises (@p10 @p4))\n(step @p12 :rule arith-elim-leq :args (@t2 0))\n(step @p13 :rule symm :premises (@p12))\n(step @p14 :rule cong :premises (@p13) :args ((not (>= 0 @t2))))\n(step @p15 :rule arith-elim-gt :args (@t2 0))\n(step @p16 :rule trans :premises (@p15 @p14))\n(step @p17 :rule trans :premises (@p16 @p11))\n(step @p18 :rule eq_resolve :premises (@p2 @p17))\n(step @p19 false :rule contra :premises (@p18 @p3))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(declare-const $xs List.Int)\n(assert (> (List.Int.elems $xs) 0))\n(assert (not (>= (List.Int.elems $xs) 1)))\n(check-sat)",
+      "query-digest": "2681e69f97db93884ce3a718beca5eb5af68550002c2c3759a9d66dadbd10d1b",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "list.shift:Int at resources/laws/Laws/Core/Array.rakulaw:109:5: the Array must not be empty (X::Cannot::Empty)",
+      "id": "Laws::Core::Array::shift-elems#safety-3",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (List.Int.elems $xs))\n(define @t3 () (>= @t2 1))\n(define @t4 () (+ 0 1))\n(define @t5 () (>= @t2 @t4))\n(assume @p1 (forall (@list @t1) (= (List.Int.elems @t1) (ite (= @t1 List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl @t1)))))))\n(assume @p2 (> @t2 0))\n(assume @p3 (not @t3))\n(step @p4 :rule bool-double-not-elim :args (@t3))\n(step @p5 :rule evaluate :args (@t4))\n(step @p6 :rule cong :premises (@p5) :args (@t5))\n(step @p7 :rule cong :premises (@p6) :args ((not @t5)))\n(step @p8 :rule arith-leq-norm :args (@t2 0))\n(step @p9 :rule trans :premises (@p8 @p7))\n(step @p10 :rule cong :premises (@p9) :args ((not (<= @t2 0))))\n(step @p11 :rule trans :premises (@p10 @p4))\n(step @p12 :rule arith-elim-leq :args (@t2 0))\n(step @p13 :rule symm :premises (@p12))\n(step @p14 :rule cong :premises (@p13) :args ((not (>= 0 @t2))))\n(step @p15 :rule arith-elim-gt :args (@t2 0))\n(step @p16 :rule trans :premises (@p15 @p14))\n(step @p17 :rule trans :premises (@p16 @p11))\n(step @p18 :rule eq_resolve :premises (@p2 @p17))\n(step @p19 false :rule contra :premises (@p18 @p3))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(declare-const $xs List.Int)\n(assert (> (List.Int.elems $xs) 0))\n(assert (not (>= (List.Int.elems $xs) 1)))\n(check-sat)",
+      "query-digest": "2681e69f97db93884ce3a718beca5eb5af68550002c2c3759a9d66dadbd10d1b",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|)) (implies (holds (int.gt (|list.elems:Int| (var xs |List[Int]|)) 0)) (holds (let (var a |Array[Int]|) (|list.to-array:Int| (var xs |List[Int]|)) (let (var a%1 |Array[Int]|) (|list.to-array:Int| (|list.shift:Int| (|list.array-list:Int| (var a |Array[Int]|)))) (int.eq (|list.elems:Int| (|list.array-list:Int| (var a%1 |Array[Int]|))) (int.sub (|list.elems:Int| (var xs |List[Int]|)) 1)))))))",
+  "proposition-digest": "0cb0b6211d40ceeaddb9d607827011e44422f0632dadd20a8f859dcf787850a7",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

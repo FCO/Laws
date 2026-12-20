@@ -10,9 +10,9 @@
   },
   "definitions": {
   },
-  "digest": "f9b8acb48ecb9e68ec6c3f32d4d625d3458256e1f9b1a69b25dc65f8e82ab302",
+  "digest": "d57dadfbcb6bb58e17a29c77fa0f79e7f3105630c00d880134190d62a9c456ad",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::List::reverse-elems",
   "kind": "law",
   "obligations": [

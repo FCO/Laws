@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "12665dd7a7f71aa778967eb6c6989e4fe142d937bac4fb44398a8515949ef274",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::mul-zero",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::mul-zero#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= (* $a 0) 0))\n(define @t2 () (not @t1))\n(assume @p1 @t2)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule evaluate :args ((= 0 0)))\n(step @p4 :rule refl :args (0))\n(step @p5 :rule arith_poly_norm :args (@t1))\n(step @p6 :rule cong :premises (@p5 @p4) :args (@t1))\n(step @p7 :rule trans :premises (@p6 @p3))\n(step @p8 :rule cong :premises (@p7) :args (@t2))\n(step @p9 :rule trans :premises (@p8 @p2))\n(step @p10 false :rule eq_resolve :premises (@p1 @p9))\n"
+      },
+      "query": "(declare-const $a Int)\n(assert (not (= (* $a 0) 0)))\n(check-sat)",
+      "query-digest": "1c09011df56b570c64b8729dc5b176f1fedecd6d50533820fb8d6cb2cd026cd6",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (holds (int.eq (int.mul (var a Int) 0) 0)))",
+  "proposition-digest": "38286c22fab8cdf542d8b0a031c8b2d12409c8af16492a5a65697bcb10ec5689",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

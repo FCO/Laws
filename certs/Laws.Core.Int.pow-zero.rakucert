@@ -1,0 +1,28 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "2ed930e6cc76ab8a3ccbe0f3582b1a7cc45e5c524c5e925cc22e7474a55b23a8",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::pow-zero",
+  "kind": "law",
+  "obligations": [
+    {
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::pow-zero#main-1",
+      "kind": "main",
+      "method": "normalization"
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (holds (int.eq 1 1)))",
+  "proposition-digest": "6e6ebcad5f3d4ae9ac0e0616a7111ec93c2e625797fe38a5ccda13461efe7b29",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

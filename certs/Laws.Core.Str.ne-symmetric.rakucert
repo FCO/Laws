@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "69fc5858e357da4ba8215d7a1866ca5953437daa7c0b54d457b56314c02512d2",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Str::ne-symmetric",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::ne-symmetric#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))\n(define @t2 () (= $t $s))\n(define @t3 () (not @t2))\n(assume @p1 (str.in_re $s @t1))\n(assume @p2 (str.in_re $t @t1))\n(assume @p3 @t3)\n(assume @p4 (not @t3))\n(step @p5 :rule symm :premises (@p3))\n(step @p6 :rule eq-symm :args ($t $s))\n(step @p7 :rule bool-double-not-elim :args (@t2))\n(step @p8 :rule trans :premises (@p7 @p6))\n(step @p9 :rule eq_resolve :premises (@p4 @p8))\n(step @p10 false :rule contra :premises (@p9 @p5))\n"
+      },
+      "query": "(declare-const $s String)\n(declare-const $t String)\n(assert (str.in_re $s (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $t (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= $t $s)))\n(assert (not (not (= $t $s))))\n(check-sat)",
+      "query-digest": "9110d6e6e357ad727e91bcdf254aa6fe26180156294da63b75f00b6cf4c7ae9f",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var s Str) (var t Str)) (implies (and (holds (str.wf (var s Str))) (holds (str.wf (var t Str))) (holds (str.ne (var t Str) (var s Str)))) (holds (str.ne (var t Str) (var s Str)))))",
+  "proposition-digest": "853f1fc925f0809ac64260216f1c3cad8c591a43666229d60b18acff37d53748",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

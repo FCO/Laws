@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "f2e560574d8165b7255eea07ad8af651db45557f1f4f319299282a17f4673827",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::max-idempotent",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::max-idempotent#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (>= $a $a))\n(define @t2 () (= (ite @t1 $a $a) $a))\n(define @t3 () (not @t2))\n(assume @p1 @t3)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($a))\n(step @p4 :rule refl :args ($a))\n(step @p5 :rule ite-eq-branch :args (@t1 $a))\n(step @p6 :rule cong :premises (@p5 @p4) :args (@t2))\n(step @p7 :rule trans :premises (@p6 @p3))\n(step @p8 :rule cong :premises (@p7) :args (@t3))\n(step @p9 :rule trans :premises (@p8 @p2))\n(step @p10 false :rule eq_resolve :premises (@p1 @p9))\n"
+      },
+      "query": "(declare-const $a Int)\n(assert (not (= (ite (>= $a $a) $a $a) $a)))\n(check-sat)",
+      "query-digest": "26acb74a76cff3d5e84cd821f8ba8d331e5ccaf310096823a1e7659b71481a7e",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (holds (int.eq (int.max (var a Int) (var a Int)) (var a Int))))",
+  "proposition-digest": "6f29caf3e3534ff5a16ce985d13e4be0a93b900ff7389d0ad0cef91eedf58abf",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

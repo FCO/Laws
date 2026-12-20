@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "6058fb0d7df84f2452a50766bd27db9db0470158bbc93f30c7d1886217794a3d",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::neg-distributes",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::neg-distributes#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (- $a))\n(define @t2 () (- @t1 $b))\n(define @t3 () (+ $a $b))\n(define @t4 () (- @t3))\n(define @t5 () (= @t4 @t2))\n(define @t6 () (not @t5))\n(define @t7 () (* -1 $b))\n(define @t8 () (* -1 $a))\n(define @t9 () (+ @t8 @t7))\n(define @t10 () (+ @t1 @t7))\n(define @t11 () (* -1 @t3))\n(assume @p1 @t6)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args (@t9))\n(step @p4 :rule refl :args (@t7))\n(step @p5 :rule arith_poly_norm :args ((= @t1 @t8)))\n(step @p6 :rule nary_cong :premises (@p5 @p4) :args (@t10))\n(step @p7 :rule arith_poly_norm :args ((= @t2 @t10)))\n(step @p8 :rule trans :premises (@p7 @p6))\n(step @p9 :rule arith_poly_norm :args ((= @t11 @t9)))\n(step @p10 :rule arith_poly_norm :args ((= @t4 @t11)))\n(step @p11 :rule trans :premises (@p10 @p9))\n(step @p12 :rule cong :premises (@p11 @p8) :args (@t5))\n(step @p13 :rule trans :premises (@p12 @p3))\n(step @p14 :rule cong :premises (@p13) :args (@t6))\n(step @p15 :rule trans :premises (@p14 @p2))\n(step @p16 false :rule eq_resolve :premises (@p1 @p15))\n"
+      },
+      "query": "(declare-const $a Int)\n(declare-const $b Int)\n(assert (not (= (- (+ $a $b)) (- (- $a) $b))))\n(check-sat)",
+      "query-digest": "7cdf7c0780ea58f9c5ea9604482671da81e2591bdcc3ccf059c31328e17a2322",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int) (var b Int)) (holds (int.eq (int.neg (int.add (var a Int) (var b Int))) (int.sub (int.neg (var a Int)) (var b Int)))))",
+  "proposition-digest": "deb3972ac2f585ec3df00226f56fdd3a1e8fda2f41ebd3800d8bdedaeae096ec",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

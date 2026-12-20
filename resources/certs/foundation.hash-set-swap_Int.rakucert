@@ -1,0 +1,251 @@
+{
+  "assumes": [
+  ],
+  "digest": "33cccb80dc6ddc77114d98734e0a1827b621ae57463581c51f3ef4138a7fca22",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "foundation::hash-set-swap:Int",
+  "kind": "foundation",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#base",
+      "id": "foundation::hash-set-swap:Int#base",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(assert (not (= $j $k)))\n(assert (not (= (Hash.Int.set (Hash.Int.set Hash.Int.nil $k $v) $j $w) (Hash.Int.set (Hash.Int.set Hash.Int.nil $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "36c35907c9ba33a7f589c8f83c360ed17b4f6e59475b41f026dc44d72ebcab59",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-0",
+      "id": "foundation::hash-set-swap:Int#step-0",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (str.< $k $k0))\n(assert (str.< $j $k0))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "252c5a71816e2050708824f86162e5e8b3af661185aff64786f73b5d8c6ebba1",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-1",
+      "id": "foundation::hash-set-swap:Int#step-1",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (str.< $k $k0))\n(assert (= $j $k0))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "0cbedd807b37c8809dde7b2117240ca86a6b80daf530dfac51820d31baaa1c5a",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-2",
+      "id": "foundation::hash-set-swap:Int#step-2",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (str.< $k $k0))\n(assert (str.< $k0 $j))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "3818a890cace3efbd9c9653c8d809567bd6fdde17f346214f237191873bd1988",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-3",
+      "id": "foundation::hash-set-swap:Int#step-3",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (= $k $k0))\n(assert (str.< $j $k0))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "8c98caf5c41880821da75342fa9dc87f5d3ac902369df74d12ceef864196455c",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-4",
+      "id": "foundation::hash-set-swap:Int#step-4",
+      "kind": "foundation",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"val\" Int))\n(define @t2 () (@var \"key\" String))\n(define @t3 () (@var \"h\" Hash.Int))\n(define @t4 () (Hash.Int.t @t3))\n(define @t5 () (Hash.Int.k @t3))\n(define @t6 () (@var \"$v\" Int))\n(define @t7 () (@var \"$k\" String))\n(define @t8 () (@var \"$w\" Int))\n(define @t9 () (@var \"$j\" String))\n(define @t10 () (Hash.Int.cons $k0 $v0 $t))\n(define @t11 () (= $k $j))\n(assume @p1 (forall (@list @t3 @t2 @t1) (= (Hash.Int.set @t3 @t2 @t1) (ite (= @t3 Hash.Int.nil) (Hash.Int.cons @t2 @t1 Hash.Int.nil) (ite (= @t2 @t5) (Hash.Int.cons @t2 @t1 @t4) (ite (str.< @t2 @t5) (Hash.Int.cons @t2 @t1 @t3) (Hash.Int.cons @t5 (Hash.Int.v @t3) (Hash.Int.set @t4 @t2 @t1))))))))\n(assume @p2 (not (= $j $k)))\n(assume @p3 (forall (@list @t7 @t9 @t6 @t8) (=> (not (= @t9 @t7)) (= (Hash.Int.set (Hash.Int.set $t @t7 @t6) @t9 @t8) (Hash.Int.set (Hash.Int.set $t @t9 @t8) @t7 @t6)))))\n(assume @p4 (= $k $k0))\n(assume @p5 (= $j $k0))\n(assume @p6 (not (= (Hash.Int.set (Hash.Int.set @t10 $k $v) $j $w) (Hash.Int.set (Hash.Int.set @t10 $j $w) $k $v))))\n(step @p7 :rule evaluate :args ((not true)))\n(step @p8 :rule eq-refl :args ($k0))\n(step @p9 :rule cong :premises (@p8) :args ((not (= $k0 $k0))))\n(step @p10 :rule trans :premises (@p9 @p7))\n(step @p11 :rule cong :premises (@p4 @p5) :args (@t11))\n(step @p12 :rule cong :premises (@p11) :args ((not @t11)))\n(step @p13 :rule trans :premises (@p12 @p10))\n(step @p14 :rule symm :premises (@p2))\n(step @p15 false :rule eq_resolve :premises (@p14 @p13))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (= $k $k0))\n(assert (= $j $k0))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "162c6b1243e1e4d742f4553624b3298561d48cb9570a1ddcfc0a880c4c36ca6a",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-5",
+      "id": "foundation::hash-set-swap:Int#step-5",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (= $k $k0))\n(assert (str.< $k0 $j))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "9067ac6c7d2b8f141e0dfc7bd1c4965265977815fa06107f493aac7d013273c3",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-6",
+      "id": "foundation::hash-set-swap:Int#step-6",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (str.< $k0 $k))\n(assert (str.< $j $k0))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "9381a454660a2c45148a710737bef9e20b0275ba35b547feba23b5c4af30641c",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-7",
+      "id": "foundation::hash-set-swap:Int#step-7",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (str.< $k0 $k))\n(assert (= $j $k0))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "ca63e10df8bdcf7c7749d16722316c41a6cd978e2181a5724bcfe496bd336c7b",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-8-head-0",
+      "id": "foundation::hash-set-swap:Int#step-8-head-0",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (str.< $k0 $k))\n(assert (str.< $k0 $j))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.cons $k0 $v0 (Hash.Int.set (Hash.Int.set $t $k $v) $j $w)))))\n(check-sat)",
+      "query-digest": "2b99282d9771141aa03cbd4b3bc9d53ec60a7c18c48ca2de6a1ac34015cb7d22",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-8-head-1",
+      "id": "foundation::hash-set-swap:Int#step-8-head-1",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (str.< $k0 $k))\n(assert (str.< $k0 $j))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v) (Hash.Int.cons $k0 $v0 (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(check-sat)",
+      "query-digest": "1be3dd7fdbf5d231ede89867088a10458432cb7b94435490390a58fcc79fbc19",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#step-8",
+      "id": "foundation::hash-set-swap:Int#step-8",
+      "kind": "foundation",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"val\" Int))\n(define @t2 () (@var \"key\" String))\n(define @t3 () (@var \"h\" Hash.Int))\n(define @t4 () (Hash.Int.t @t3))\n(define @t5 () (Hash.Int.k @t3))\n(define @t6 () (@var \"$v\" Int))\n(define @t7 () (@var \"$k\" String))\n(define @t8 () (@var \"$w\" Int))\n(define @t9 () (@var \"$j\" String))\n(define @t10 () (= (Hash.Int.set (Hash.Int.set $t @t7 @t6) @t9 @t8) (Hash.Int.set (Hash.Int.set $t @t9 @t8) @t7 @t6)))\n(define @t11 () (not (= @t9 @t7)))\n(define @t12 () (=> @t11 @t10))\n(define @t13 () (@list @t7 @t9 @t6 @t8))\n(define @t14 () (forall @t13 @t12))\n(define @t15 () (Hash.Int.set (Hash.Int.set $t $k $v) $j $w))\n(define @t16 () (Hash.Int.cons $k0 $v0 @t15))\n(define @t17 () (Hash.Int.cons $k0 $v0 $t))\n(define @t18 () (Hash.Int.set (Hash.Int.set @t17 $k $v) $j $w))\n(define @t19 () (= @t18 @t16))\n(define @t20 () (Hash.Int.set (Hash.Int.set $t $j $w) $k $v))\n(define @t21 () (Hash.Int.set (Hash.Int.set @t17 $j $w) $k $v))\n(define @t22 () (= @t21 (Hash.Int.cons $k0 $v0 @t20)))\n(define @t23 () (= @t18 @t21))\n(define @t24 () (= @t7 @t9))\n(define @t25 () (not @t24))\n(define @t26 () (= @t15 @t20))\n(define @t27 () (= $k $j))\n(define @t28 () (or @t27 @t26))\n(define @t29 () (not @t28))\n(define @t30 () (and @t19 @t22 @t26))\n(assume @p1 (forall (@list @t3 @t2 @t1) (= (Hash.Int.set @t3 @t2 @t1) (ite (= @t3 Hash.Int.nil) (Hash.Int.cons @t2 @t1 Hash.Int.nil) (ite (= @t2 @t5) (Hash.Int.cons @t2 @t1 @t4) (ite (str.< @t2 @t5) (Hash.Int.cons @t2 @t1 @t3) (Hash.Int.cons @t5 (Hash.Int.v @t3) (Hash.Int.set @t4 @t2 @t1))))))))\n(assume @p2 (not (= $j $k)))\n(assume @p3 @t14)\n(assume @p4 (str.< $k0 $k))\n(assume @p5 (str.< $k0 $j))\n(assume @p6 @t19)\n(assume @p7 @t22)\n(assume @p8 (not @t23))\n(step @p9 :rule refl :args (@t10))\n(step @p10 :rule bool-double-not-elim :args (@t24))\n(step @p11 :rule nary_cong :premises (@p10 @p9) :args ((or (not @t25) @t10)))\n(step @p12 :rule bool-impl-elim :args (@t25 @t10))\n(step @p13 :rule trans :premises (@p12 @p11))\n(step @p14 :rule cong :premises (@p13) :args ((forall @t13 (=> @t25 @t10))))\n(step @p15 :rule refl :args (@t10))\n(step @p16 :rule eq-symm :args (@t9 @t7))\n(step @p17 :rule cong :premises (@p16) :args (@t11))\n(step @p18 :rule cong :premises (@p17 @p15) :args (@t12))\n(step @p19 :rule cong :premises (@p18) :args (@t14))\n(step @p20 :rule trans :premises (@p19 @p14))\n(step @p21 :rule eq_resolve :premises (@p3 @p20))\n(step @p22 :rule instantiate :premises (@p21) :args ((@list $k $j $v $w)))\n(step @p23 :rule symm :premises (@p2))\n(step @p24 :rule cnf_or_pos :args (@t28))\n(step @p25 :rule reordering :premises (@p24) :args ((or @t27 @t26 @t29)))\n(step @p26 :rule chain_m_resolution :premises (@p25 @p23) :args ((or @t26 @t29) (@list true) (@list @t27)))\n(step @p27 :rule chain_m_resolution :premises (@p26 @p22) :args (@t26 (@list false) (@list @t28)))\n(step @p28 :rule symm :premises (@p7))\n(step @p29 :rule cong :premises (@p27) :args (@t16))\n(step @p30 :rule trans :premises (@p6 @p29 @p28))\n(assume-push @p43 @t19)\n(assume-push @p44 @t22)\n(assume-push @p45 @t26)\n(step-pop @p46 :rule scope :premises (@p30))\n(step-pop @p47 :rule scope :premises (@p46))\n(step-pop @p48 :rule scope :premises (@p47))\n(step @p34 :rule process_scope :premises (@p48) :args (@t23))\n(step @p38 :rule implies_elim :premises (@p34))\n(step @p39 :rule cnf_and_neg :args (@t30))\n(step @p40 :rule resolution :premises (@p39 @p38) :args (true @t30))\n(step @p41 :rule reordering :premises (@p40) :args ((or @t23 (not @t19) (not @t22) (not @t26))))\n(step @p42 false :rule chain_m_resolution :premises (@p41 @p27 @p7 @p6 @p8) :args (false (@list false false false true) (@list @t26 @t22 @t19 @t23)))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(declare-const $k String)\n(declare-const $j String)\n(declare-const $v Int)\n(declare-const $w Int)\n(declare-const $k0 String)\n(declare-const $v0 Int)\n(declare-const $t Hash.Int)\n(assert (not (= $j $k)))\n(assert (forall (($k String) ($j String) ($v Int) ($w Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $t $k $v) $j $w) (Hash.Int.set (Hash.Int.set $t $j $w) $k $v)))))\n(assert (str.< $k0 $k))\n(assert (str.< $k0 $j))\n(assert (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.cons $k0 $v0 (Hash.Int.set (Hash.Int.set $t $k $v) $j $w))))\n(assert (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v) (Hash.Int.cons $k0 $v0 (Hash.Int.set (Hash.Int.set $t $j $w) $k $v))))\n(assert (not (= (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $k $v) $j $w) (Hash.Int.set (Hash.Int.set (Hash.Int.cons $k0 $v0 $t) $j $w) $k $v))))\n(check-sat)",
+      "query-digest": "024c1795f16e2dabac69c3fcefbbd51553d66c89803c53e929f4a3b6a21a0da3",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "foundation lemma: foundation::hash-set-swap:Int#cover",
+      "id": "foundation::hash-set-swap:Int#cover",
+      "kind": "foundation",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered cvc5 interrupted by timeout.",
+        "status": "no-proof"
+      },
+      "query": "(declare-const $k String)\n(declare-const $j String)\n(declare-const $k0 String)\n(assert (not (and (or (str.< $k $k0) (= $k $k0) (str.< $k0 $k)) (or (str.< $j $k0) (= $j $k0) (str.< $k0 $j)))))\n(check-sat)",
+      "query-digest": "0c1a5f1f2d6b0bbf78e110a9c58c941503303ceae4c92c26c263236bf2d3115d",
+      "results": {
+        "cvc5": "timeout",
+        "z3": "unsat"
+      }
+    }
+  ]
+}

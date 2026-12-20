@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "f2899a6e44fef8f1ed983a63ddc3f7c243af9f600653f904a5dc69181dfe0b9d",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Array::bool-list-elems",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Array::bool-list-elems#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Bool))\n(define @t2 () (List.Bool.elems $a))\n(define @t3 () (not (= @t2 @t2)))\n(assume @p1 (forall (@list @t1) (= (List.Bool.elems @t1) (ite (= @t1 List.Bool.nil) 0 (+ 1 (List.Bool.elems (List.Bool.tl @t1)))))))\n(assume @p2 @t3)\n(step @p3 :rule evaluate :args ((not true)))\n(step @p4 :rule eq-refl :args (@t2))\n(step @p5 :rule cong :premises (@p4) :args (@t3))\n(step @p6 :rule trans :premises (@p5 @p3))\n(step @p7 false :rule eq_resolve :premises (@p2 @p6))\n"
+      },
+      "query": "(declare-datatypes ((List.Bool 0)) (((List.Bool.nil) (List.Bool.cons (List.Bool.hd Bool) (List.Bool.tl List.Bool)))))\n(define-fun-rec List.Bool.elems ((a List.Bool)) Int (ite (= a List.Bool.nil) 0 (+ 1 (List.Bool.elems (List.Bool.tl a)))))\n(declare-const $a List.Bool)\n(assert (not (= (List.Bool.elems $a) (List.Bool.elems $a))))\n(check-sat)",
+      "query-digest": "4fd7dca2876ee4c487f85bd5d2dd2e5ef7c39ee44b8d27c344809753ac341e32",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a |Array[Bool]|)) (holds (int.eq (|list.elems:Bool| (|list.array-list:Bool| (var a |Array[Bool]|))) (|list.elems:Bool| (|list.array-list:Bool| (var a |Array[Bool]|))))))",
+  "proposition-digest": "164b0af96eab8a3e54a10533e26e024ad0727038832e9022db17ddef46cf9622",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

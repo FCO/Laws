@@ -1,9 +1,9 @@
 {
   "assumes": [
   ],
-  "digest": "c2b5fc7acb0accbb56b718476b2ac45bcf5786b2391970edfa0af6a9ad366914",
+  "digest": "b54f7b87043009273f515ca5211a17d70e4688d3ed8c61d1a4c9c216f0bb3956",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "foundation::hash-get-set-other:Int",
   "kind": "foundation",
   "obligations": [

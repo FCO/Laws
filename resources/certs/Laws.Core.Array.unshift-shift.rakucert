@@ -1,0 +1,115 @@
+{
+  "assumes": [
+    "Laws::Core::Array::copy-elems",
+    "Laws::Core::Array::copy-is-equal",
+    "Laws::Core::Array::elems-nonnegative",
+    "Laws::Core::Array::list-elems",
+    "Laws::Core::Array::unshift-elems",
+    "Laws::Core::Array::unshift-is-cons",
+    "Laws::Core::List::cons-elems",
+    "Laws::Core::List::elems-nonnegative",
+    "foundation::array-elems-nonnegative:Int",
+    "foundation::elems-nonnegative:Int"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "cda245c13e57f28b79189ac3896cb57e839f93108aa5675c0dc6a0ceb16bab6c",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Array::unshift-shift",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Array::unshift-shift#main-3",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= (List.Int.tl (List.Int.cons $x $xs)) $xs))\n(define @t2 () (not @t1))\n(assume @p1 @t2)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($xs))\n(step @p4 :rule refl :args ($xs))\n(step @p5 :rule dt-collapse-selector :args (@t1))\n(step @p6 :rule cong :premises (@p5 @p4) :args (@t1))\n(step @p7 :rule trans :premises (@p6 @p3))\n(step @p8 :rule cong :premises (@p7) :args (@t2))\n(step @p9 :rule trans :premises (@p8 @p2))\n(step @p10 false :rule eq_resolve :premises (@p1 @p9))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(declare-const $xs List.Int)\n(declare-const $x Int)\n(assert (not (= (List.Int.tl (List.Int.cons $x $xs)) $xs)))\n(check-sat)",
+      "query-digest": "268a70eed3ff094806c81226c4307cbd512fb30c42c7a9fcfa48858d2ee8c5cb",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+        "Laws::Core::Array::copy-elems",
+        "Laws::Core::Array::unshift-elems",
+        "Laws::Core::Array::copy-is-equal",
+        "Laws::Core::Array::elems-nonnegative",
+        "Laws::Core::Array::list-elems",
+        "Laws::Core::Array::unshift-is-cons",
+        "Laws::Core::List::cons-elems",
+        "Laws::Core::List::elems-nonnegative",
+        "foundation::array-elems-nonnegative:Int",
+        "foundation::elems-nonnegative:Int"
+      ],
+      "description": "list.shift:Int at resources/laws/Laws/Core/Array.rakulaw:103:5: the Array must not be empty (X::Cannot::Empty)",
+      "id": "Laws::Core::Array::unshift-shift#safety-1",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (+ 1 (List.Int.elems (List.Int.tl @t1))))\n(define @t3 () (ite (= @t1 List.Int.nil) 0 @t2))\n(define @t4 () (List.Int.elems @t1))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (@list @t1))\n(define @t7 () (forall @t6 @t5))\n(define @t8 () (@var \"$xs\" List.Int))\n(define @t9 () (List.Int.elems @t8))\n(define @t10 () (@list @t8))\n(define @t11 () (+ @t9 1))\n(define @t12 () (@var \"$x\" Int))\n(define @t13 () (List.Int.cons @t12 @t8))\n(define @t14 () (@list @t8 @t12))\n(define @t15 () (@var \"$a\" List.Int))\n(define @t16 () (List.Int.elems @t15))\n(define @t17 () (@list @t15))\n(define @t18 () (List.Int.cons $x $xs))\n(define @t19 () (List.Int.elems @t18))\n(define @t20 () (* -1 1))\n(define @t21 () (* -1 0))\n(define @t22 () (+ @t21 @t20 1))\n(define @t23 () (List.Int.elems $xs))\n(define @t24 () (+ (* -1 @t19) @t23))\n(define @t25 () (* -1 @t23))\n(define @t26 () (+ @t19 @t25))\n(define @t27 () (* -1 @t26))\n(define @t28 () (+ @t25 @t27 @t19))\n(define @t29 () (>= @t28 @t22))\n(define @t30 () (= @t26 1))\n(define @t31 () (+ 1 @t23))\n(define @t32 () (= @t19 @t31))\n(define @t33 () (List.Int.tl @t18))\n(define @t34 () (List.Int.elems @t33))\n(define @t35 () (+ 1 @t34))\n(define @t36 () (= List.Int.nil @t18))\n(define @t37 () (ite @t36 0 @t35))\n(define @t38 () (= @t19 @t37))\n(define @t39 () (forall @t6 (= @t4 (ite (= List.Int.nil @t1) 0 @t2))))\n(assume @p1 @t7)\n(assume @p2 (forall @t10 (= @t9 @t9)))\n(assume @p3 (forall @t14 (= (List.Int.elems @t13) @t11)))\n(assume @p4 (forall @t10 (= @t8 @t8)))\n(assume @p5 (forall @t17 (>= @t16 0)))\n(assume @p6 (forall @t17 (= @t16 @t16)))\n(assume @p7 (forall @t14 (= @t13 @t13)))\n(assume @p8 (forall (@list @t12 @t8) (= (+ 1 @t9) @t11)))\n(assume @p9 (forall @t10 (>= @t9 0)))\n(assume @p10 (forall @t10 (<= 0 @t9)))\n(assume @p11 (>= @t19 0))\n(assume @p12 (not (>= @t19 1)))\n(step @p13 :rule evaluate :args ((not true)))\n(step @p14 :rule evaluate :args ((>= 0 0)))\n(step @p15 :rule evaluate :args ((+ 0 -1 1)))\n(step @p16 :rule refl :args (1))\n(step @p17 :rule evaluate :args (@t20))\n(step @p18 :rule evaluate :args (@t21))\n(step @p19 :rule nary_cong :premises (@p18 @p17 @p16) :args (@t22))\n(step @p20 :rule trans :premises (@p19 @p15))\n(step @p21 :rule arith_poly_norm :args ((= (+ @t25 @t24 @t19) 0)))\n(step @p22 :rule refl :args (@t19))\n(step @p23 :rule arith_poly_norm :args ((= @t27 @t24)))\n(step @p24 :rule refl :args (@t25))\n(step @p25 :rule nary_cong :premises (@p24 @p23 @p22) :args (@t28))\n(step @p26 :rule trans :premises (@p25 @p21))\n(step @p27 :rule cong :premises (@p26 @p20) :args (@t29))\n(step @p28 :rule trans :premises (@p27 @p14))\n(step @p29 :rule cong :premises (@p28) :args ((not @t29)))\n(step @p30 :rule trans :premises (@p29 @p13))\n(step @p31 :rule arith-elim-lt :args (@t28 @t22))\n(step @p32 :rule trans :premises (@p31 @p30))\n(step @p33 :rule arith-elim-lt :args (@t19 1))\n(step @p34 :rule symm :premises (@p33))\n(step @p35 :rule eq_resolve :premises (@p12 @p34))\n(step @p36 :rule arith_mult_neg :args (-1 @t30))\n(step @p37 :rule arith_poly_norm :args ((= (* -1 (- @t19 @t31)) (* -1 (- @t26 1)))))\n(step @p38 :rule arith_poly_norm_rel :premises (@p37) :args ((= @t32 @t30)))\n(step @p39 :rule refl :args (@t2))\n(step @p40 :rule refl :args (0))\n(step @p41 :rule eq-symm :args (@t1 List.Int.nil))\n(step @p42 :rule cong :premises (@p41 @p40 @p39) :args (@t3))\n(step @p43 :rule cong :premises (@p42) :args (@t5))\n(step @p44 :rule cong :premises (@p43) :args (@t7))\n(step @p45 :rule eq_resolve :premises (@p1 @p44))\n(step @p46 :rule ite-false-cond :args (0 @t31))\n(step @p47 :rule dt-collapse-selector :args ((= @t33 $xs)))\n(step @p48 :rule cong :premises (@p47) :args (@t34))\n(step @p49 :rule nary_cong :premises (@p16 @p48) :args (@t35))\n(step @p50 :rule dt-cons-eq-clash :args ((= @t36 false)))\n(step @p51 :rule cong :premises (@p50 @p40 @p49) :args (@t37))\n(step @p52 :rule trans :premises (@p51 @p46))\n(step @p53 :rule cong :premises (@p52) :args (@t38))\n(step @p54 :rule cong :premises (@p53) :args ((=> @t39 @t38)))\n(step @p55 :rule instantiate :premises (@p45) :args ((@list @t18)))\n(assume-push @p73 @t39)\n(step-pop @p74 :rule scope :premises (@p55))\n(step @p57 :rule process_scope :premises (@p74) :args (@t38))\n(step @p59 :rule eq_resolve :premises (@p57 @p54))\n(step @p60 :rule implies_elim :premises (@p59))\n(step @p61 :rule chain_m_resolution :premises (@p60 @p45) :args (@t32 (@list false) (@list @t39)))\n(step @p62 :rule eq_resolve :premises (@p61 @p38))\n(step @p63 :rule evaluate :args ((< -1 0)))\n(step @p64 :rule true_elim :premises (@p63))\n(step @p65 :rule and_intro :premises (@p64 @p62))\n(step @p66 :rule modus_ponens :premises (@p65 @p36))\n(step @p67 :rule arith_mult_neg :args (-1 (>= @t23 0)))\n(step @p68 :rule instantiate :premises (@p5) :args ((@list $xs)))\n(step @p69 :rule and_intro :premises (@p64 @p68))\n(step @p70 :rule modus_ponens :premises (@p69 @p67))\n(step @p71 :rule arith_sum_ub :premises (@p70 @p66 @p35))\n(step @p72 false :rule eq_resolve :premises (@p71 @p32))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(declare-const $xs List.Int)\n(declare-const $x Int)\n; fact Laws::Core::Array::copy-elems\n(assert (! (forall (($xs List.Int)) (= (List.Int.elems $xs) (List.Int.elems $xs))) :named fact!0))\n; fact Laws::Core::Array::unshift-elems\n(assert (! (forall (($xs List.Int) ($x Int)) (= (List.Int.elems (List.Int.cons $x $xs)) (+ (List.Int.elems $xs) 1))) :named fact!1))\n; fact Laws::Core::Array::copy-is-equal\n(assert (! (forall (($xs List.Int)) (= $xs $xs)) :named fact!2))\n; fact Laws::Core::Array::elems-nonnegative\n(assert (! (forall (($a List.Int)) (>= (List.Int.elems $a) 0)) :named fact!3))\n; fact Laws::Core::Array::list-elems\n(assert (! (forall (($a List.Int)) (= (List.Int.elems $a) (List.Int.elems $a))) :named fact!4))\n; fact Laws::Core::Array::unshift-is-cons\n(assert (! (forall (($xs List.Int) ($x Int)) (= (List.Int.cons $x $xs) (List.Int.cons $x $xs))) :named fact!5))\n; fact Laws::Core::List::cons-elems\n(assert (! (forall (($x Int) ($xs List.Int)) (= (+ 1 (List.Int.elems $xs)) (+ (List.Int.elems $xs) 1))) :named fact!6))\n; fact Laws::Core::List::elems-nonnegative\n(assert (! (forall (($xs List.Int)) (>= (List.Int.elems $xs) 0)) :named fact!7))\n; fact foundation::array-elems-nonnegative:Int\n(assert (! (forall (($xs List.Int)) (<= 0 (List.Int.elems $xs))) :named fact!8))\n; fact foundation::elems-nonnegative:Int\n(assert (! (>= (List.Int.elems (List.Int.cons $x $xs)) 0) :named fact!9))\n(assert (not (>= (List.Int.elems (List.Int.cons $x $xs)) 1)))\n(check-sat)",
+      "query-digest": "eb59cbba15baa660dc5005881b9a0d71bde985df06f6f96de6d7be194f94ea71",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+        "Laws::Core::Array::copy-elems",
+        "Laws::Core::Array::unshift-elems",
+        "Laws::Core::Array::copy-is-equal",
+        "Laws::Core::Array::elems-nonnegative",
+        "Laws::Core::Array::list-elems",
+        "Laws::Core::Array::unshift-is-cons",
+        "Laws::Core::List::cons-elems",
+        "Laws::Core::List::elems-nonnegative",
+        "foundation::array-elems-nonnegative:Int",
+        "foundation::elems-nonnegative:Int"
+      ],
+      "description": "list.shift:Int at resources/laws/Laws/Core/Array.rakulaw:103:5: the Array must not be empty (X::Cannot::Empty)",
+      "id": "Laws::Core::Array::unshift-shift#safety-2",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (+ 1 (List.Int.elems (List.Int.tl @t1))))\n(define @t3 () (ite (= @t1 List.Int.nil) 0 @t2))\n(define @t4 () (List.Int.elems @t1))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (@list @t1))\n(define @t7 () (forall @t6 @t5))\n(define @t8 () (@var \"$xs\" List.Int))\n(define @t9 () (List.Int.elems @t8))\n(define @t10 () (@list @t8))\n(define @t11 () (+ @t9 1))\n(define @t12 () (@var \"$x\" Int))\n(define @t13 () (List.Int.cons @t12 @t8))\n(define @t14 () (@list @t8 @t12))\n(define @t15 () (@var \"$a\" List.Int))\n(define @t16 () (List.Int.elems @t15))\n(define @t17 () (@list @t15))\n(define @t18 () (List.Int.cons $x $xs))\n(define @t19 () (List.Int.elems @t18))\n(define @t20 () (* -1 1))\n(define @t21 () (* -1 0))\n(define @t22 () (+ @t21 @t20 1))\n(define @t23 () (List.Int.elems $xs))\n(define @t24 () (+ (* -1 @t19) @t23))\n(define @t25 () (* -1 @t23))\n(define @t26 () (+ @t19 @t25))\n(define @t27 () (* -1 @t26))\n(define @t28 () (+ @t25 @t27 @t19))\n(define @t29 () (>= @t28 @t22))\n(define @t30 () (= @t26 1))\n(define @t31 () (+ 1 @t23))\n(define @t32 () (= @t19 @t31))\n(define @t33 () (List.Int.tl @t18))\n(define @t34 () (List.Int.elems @t33))\n(define @t35 () (+ 1 @t34))\n(define @t36 () (= List.Int.nil @t18))\n(define @t37 () (ite @t36 0 @t35))\n(define @t38 () (= @t19 @t37))\n(define @t39 () (forall @t6 (= @t4 (ite (= List.Int.nil @t1) 0 @t2))))\n(assume @p1 @t7)\n(assume @p2 (forall @t10 (= @t9 @t9)))\n(assume @p3 (forall @t14 (= (List.Int.elems @t13) @t11)))\n(assume @p4 (forall @t10 (= @t8 @t8)))\n(assume @p5 (forall @t17 (>= @t16 0)))\n(assume @p6 (forall @t17 (= @t16 @t16)))\n(assume @p7 (forall @t14 (= @t13 @t13)))\n(assume @p8 (forall (@list @t12 @t8) (= (+ 1 @t9) @t11)))\n(assume @p9 (forall @t10 (>= @t9 0)))\n(assume @p10 (forall @t10 (<= 0 @t9)))\n(assume @p11 (>= @t19 0))\n(assume @p12 (not (>= @t19 1)))\n(step @p13 :rule evaluate :args ((not true)))\n(step @p14 :rule evaluate :args ((>= 0 0)))\n(step @p15 :rule evaluate :args ((+ 0 -1 1)))\n(step @p16 :rule refl :args (1))\n(step @p17 :rule evaluate :args (@t20))\n(step @p18 :rule evaluate :args (@t21))\n(step @p19 :rule nary_cong :premises (@p18 @p17 @p16) :args (@t22))\n(step @p20 :rule trans :premises (@p19 @p15))\n(step @p21 :rule arith_poly_norm :args ((= (+ @t25 @t24 @t19) 0)))\n(step @p22 :rule refl :args (@t19))\n(step @p23 :rule arith_poly_norm :args ((= @t27 @t24)))\n(step @p24 :rule refl :args (@t25))\n(step @p25 :rule nary_cong :premises (@p24 @p23 @p22) :args (@t28))\n(step @p26 :rule trans :premises (@p25 @p21))\n(step @p27 :rule cong :premises (@p26 @p20) :args (@t29))\n(step @p28 :rule trans :premises (@p27 @p14))\n(step @p29 :rule cong :premises (@p28) :args ((not @t29)))\n(step @p30 :rule trans :premises (@p29 @p13))\n(step @p31 :rule arith-elim-lt :args (@t28 @t22))\n(step @p32 :rule trans :premises (@p31 @p30))\n(step @p33 :rule arith-elim-lt :args (@t19 1))\n(step @p34 :rule symm :premises (@p33))\n(step @p35 :rule eq_resolve :premises (@p12 @p34))\n(step @p36 :rule arith_mult_neg :args (-1 @t30))\n(step @p37 :rule arith_poly_norm :args ((= (* -1 (- @t19 @t31)) (* -1 (- @t26 1)))))\n(step @p38 :rule arith_poly_norm_rel :premises (@p37) :args ((= @t32 @t30)))\n(step @p39 :rule refl :args (@t2))\n(step @p40 :rule refl :args (0))\n(step @p41 :rule eq-symm :args (@t1 List.Int.nil))\n(step @p42 :rule cong :premises (@p41 @p40 @p39) :args (@t3))\n(step @p43 :rule cong :premises (@p42) :args (@t5))\n(step @p44 :rule cong :premises (@p43) :args (@t7))\n(step @p45 :rule eq_resolve :premises (@p1 @p44))\n(step @p46 :rule ite-false-cond :args (0 @t31))\n(step @p47 :rule dt-collapse-selector :args ((= @t33 $xs)))\n(step @p48 :rule cong :premises (@p47) :args (@t34))\n(step @p49 :rule nary_cong :premises (@p16 @p48) :args (@t35))\n(step @p50 :rule dt-cons-eq-clash :args ((= @t36 false)))\n(step @p51 :rule cong :premises (@p50 @p40 @p49) :args (@t37))\n(step @p52 :rule trans :premises (@p51 @p46))\n(step @p53 :rule cong :premises (@p52) :args (@t38))\n(step @p54 :rule cong :premises (@p53) :args ((=> @t39 @t38)))\n(step @p55 :rule instantiate :premises (@p45) :args ((@list @t18)))\n(assume-push @p73 @t39)\n(step-pop @p74 :rule scope :premises (@p55))\n(step @p57 :rule process_scope :premises (@p74) :args (@t38))\n(step @p59 :rule eq_resolve :premises (@p57 @p54))\n(step @p60 :rule implies_elim :premises (@p59))\n(step @p61 :rule chain_m_resolution :premises (@p60 @p45) :args (@t32 (@list false) (@list @t39)))\n(step @p62 :rule eq_resolve :premises (@p61 @p38))\n(step @p63 :rule evaluate :args ((< -1 0)))\n(step @p64 :rule true_elim :premises (@p63))\n(step @p65 :rule and_intro :premises (@p64 @p62))\n(step @p66 :rule modus_ponens :premises (@p65 @p36))\n(step @p67 :rule arith_mult_neg :args (-1 (>= @t23 0)))\n(step @p68 :rule instantiate :premises (@p5) :args ((@list $xs)))\n(step @p69 :rule and_intro :premises (@p64 @p68))\n(step @p70 :rule modus_ponens :premises (@p69 @p67))\n(step @p71 :rule arith_sum_ub :premises (@p70 @p66 @p35))\n(step @p72 false :rule eq_resolve :premises (@p71 @p32))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(declare-const $xs List.Int)\n(declare-const $x Int)\n; fact Laws::Core::Array::copy-elems\n(assert (! (forall (($xs List.Int)) (= (List.Int.elems $xs) (List.Int.elems $xs))) :named fact!0))\n; fact Laws::Core::Array::unshift-elems\n(assert (! (forall (($xs List.Int) ($x Int)) (= (List.Int.elems (List.Int.cons $x $xs)) (+ (List.Int.elems $xs) 1))) :named fact!1))\n; fact Laws::Core::Array::copy-is-equal\n(assert (! (forall (($xs List.Int)) (= $xs $xs)) :named fact!2))\n; fact Laws::Core::Array::elems-nonnegative\n(assert (! (forall (($a List.Int)) (>= (List.Int.elems $a) 0)) :named fact!3))\n; fact Laws::Core::Array::list-elems\n(assert (! (forall (($a List.Int)) (= (List.Int.elems $a) (List.Int.elems $a))) :named fact!4))\n; fact Laws::Core::Array::unshift-is-cons\n(assert (! (forall (($xs List.Int) ($x Int)) (= (List.Int.cons $x $xs) (List.Int.cons $x $xs))) :named fact!5))\n; fact Laws::Core::List::cons-elems\n(assert (! (forall (($x Int) ($xs List.Int)) (= (+ 1 (List.Int.elems $xs)) (+ (List.Int.elems $xs) 1))) :named fact!6))\n; fact Laws::Core::List::elems-nonnegative\n(assert (! (forall (($xs List.Int)) (>= (List.Int.elems $xs) 0)) :named fact!7))\n; fact foundation::array-elems-nonnegative:Int\n(assert (! (forall (($xs List.Int)) (<= 0 (List.Int.elems $xs))) :named fact!8))\n; fact foundation::elems-nonnegative:Int\n(assert (! (>= (List.Int.elems (List.Int.cons $x $xs)) 0) :named fact!9))\n(assert (not (>= (List.Int.elems (List.Int.cons $x $xs)) 1)))\n(check-sat)",
+      "query-digest": "eb59cbba15baa660dc5005881b9a0d71bde985df06f6f96de6d7be194f94ea71",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|) (var x Int)) (holds (let (var a |Array[Int]|) (|list.to-array:Int| (var xs |List[Int]|)) (let (var a%1 |Array[Int]|) (|list.to-array:Int| (|list.cons:Int| (var x Int) (|list.array-list:Int| (var a |Array[Int]|)))) (let (var a%2 |Array[Int]|) (|list.to-array:Int| (|list.shift:Int| (|list.array-list:Int| (var a%1 |Array[Int]|)))) (|list.eq:Int| (|list.array-list:Int| (var a%2 |Array[Int]|)) (var xs |List[Int]|)))))))",
+  "proposition-digest": "1c6728d0de7853595ddca4461aeac7489777b017568921540205e50c474a29e9",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

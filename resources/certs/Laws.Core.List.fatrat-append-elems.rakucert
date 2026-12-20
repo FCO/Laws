@@ -1,0 +1,64 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "093bbc656b3680003567696094ed34473967eefb020c58a88e3cc5a93e66966e",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::fatrat-append-elems",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::fatrat-append-elems#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.FatRat))\n(define @t2 () (List.FatRat.elems $ys))\n(define @t3 () (+ 0 @t2))\n(define @t4 () (= @t2 @t3))\n(define @t5 () (not @t4))\n(assume @p1 (forall (@list @t1) (= (List.FatRat.elems @t1) (ite (= @t1 List.FatRat.nil) 0 (+ 1 (List.FatRat.elems (List.FatRat.tl @t1)))))))\n(assume @p2 @t5)\n(step @p3 :rule evaluate :args ((not true)))\n(step @p4 :rule eq-refl :args (@t2))\n(step @p5 :rule arith_poly_norm :args ((= @t3 @t2)))\n(step @p6 :rule cong :premises (@p5) :args (@t4))\n(step @p7 :rule trans :premises (@p6 @p4))\n(step @p8 :rule cong :premises (@p7) :args (@t5))\n(step @p9 :rule trans :premises (@p8 @p3))\n(step @p10 false :rule eq_resolve :premises (@p2 @p9))\n"
+      },
+      "query": "(declare-datatypes ((List.FatRat 0)) (((List.FatRat.nil) (List.FatRat.cons (List.FatRat.hd Real) (List.FatRat.tl List.FatRat)))))\n(define-fun-rec List.FatRat.elems ((a List.FatRat)) Int (ite (= a List.FatRat.nil) 0 (+ 1 (List.FatRat.elems (List.FatRat.tl a)))))\n(declare-const $ys List.FatRat)\n(assert (not (= (List.FatRat.elems $ys) (+ 0 (List.FatRat.elems $ys)))))\n(check-sat)",
+      "query-digest": "5ef50e976e37433f2cff2164764c5cec4f3a9e9e951d75ff4b115574652001d0",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%85, |$xs_t%86)",
+      "id": "Laws::Core::List::fatrat-append-elems#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"b\" List.FatRat))\n(define @t2 () (@var \"a\" List.FatRat))\n(define @t3 () (List.FatRat.tl @t2))\n(define @t4 () (= @t2 List.FatRat.nil))\n(define @t5 () (List.FatRat.elems $ys))\n(define @t6 () (List.FatRat.elems $xs_t%86))\n(define @t7 () (+ @t6 @t5))\n(define @t8 () (List.FatRat.elems (List.FatRat.append $xs_t%86 $ys)))\n(define @t9 () (= @t8 @t7))\n(define @t10 () (+ (+ 1 @t6) @t5))\n(define @t11 () (+ 1 @t8))\n(define @t12 () (= @t11 @t10))\n(define @t13 () (not @t12))\n(define @t14 () (+ 1 @t6 @t5))\n(define @t15 () (= @t11 @t14))\n(define @t16 () (+ @t5 @t6 1))\n(assume @p1 (forall (@list @t2 @t1) (= (List.FatRat.append @t2 @t1) (ite @t4 @t1 (List.FatRat.cons (List.FatRat.hd @t2) (List.FatRat.append @t3 @t1))))))\n(assume @p2 (forall (@list @t2) (= (List.FatRat.elems @t2) (ite @t4 0 (+ 1 (List.FatRat.elems @t3))))))\n(assume @p3 @t9)\n(assume @p4 @t13)\n(step @p5 :rule arith_poly_norm :args ((= (* 1 (- @t11 @t14)) (* 1 (- @t8 @t7)))))\n(step @p6 :rule arith_poly_norm_rel :premises (@p5) :args ((= @t15 @t9)))\n(step @p7 :rule cong :premises (@p6) :args ((not @t15)))\n(step @p8 :rule arith_poly_norm :args ((= @t16 @t14)))\n(step @p9 :rule arith_poly_norm :args ((= @t10 @t16)))\n(step @p10 :rule trans :premises (@p9 @p8))\n(step @p11 :rule cong :premises (@p10) :args (@t12))\n(step @p12 :rule cong :premises (@p11) :args (@t13))\n(step @p13 :rule trans :premises (@p12 @p7))\n(step @p14 :rule eq_resolve :premises (@p4 @p13))\n(step @p15 false :rule chain_m_resolution :premises (@p14 @p3) :args (false (@list false) (@list @t9)))\n"
+      },
+      "query": "(declare-datatypes ((List.FatRat 0)) (((List.FatRat.nil) (List.FatRat.cons (List.FatRat.hd Real) (List.FatRat.tl List.FatRat)))))\n(define-fun-rec List.FatRat.append ((a List.FatRat) (b List.FatRat)) List.FatRat (ite (= a List.FatRat.nil) b (List.FatRat.cons (List.FatRat.hd a) (List.FatRat.append (List.FatRat.tl a) b))))\n(define-fun-rec List.FatRat.elems ((a List.FatRat)) Int (ite (= a List.FatRat.nil) 0 (+ 1 (List.FatRat.elems (List.FatRat.tl a)))))\n(declare-const $ys List.FatRat)\n(declare-const $xs_h%85 Real)\n(declare-const $xs_t%86 List.FatRat)\n(assert (= (List.FatRat.elems (List.FatRat.append $xs_t%86 $ys)) (+ (List.FatRat.elems $xs_t%86) (List.FatRat.elems $ys))))\n(assert (not (= (+ 1 (List.FatRat.elems (List.FatRat.append $xs_t%86 $ys))) (+ (+ 1 (List.FatRat.elems $xs_t%86)) (List.FatRat.elems $ys)))))\n(check-sat)",
+      "query-digest": "30cf045a03eebba74872a9d8ac80e5d4f0feadfcce87d0861544dc60f7212d14",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[FatRat]|) (var ys |List[FatRat]|)) (holds (int.eq (|list.elems:FatRat| (|list.append:FatRat| (var xs |List[FatRat]|) (var ys |List[FatRat]|))) (int.add (|list.elems:FatRat| (var xs |List[FatRat]|)) (|list.elems:FatRat| (var ys |List[FatRat]|))))))",
+  "proposition-digest": "ac87b67982c10ff4106ed0a90fa92af87b0d75c2942b4dd704c6bee465539411",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

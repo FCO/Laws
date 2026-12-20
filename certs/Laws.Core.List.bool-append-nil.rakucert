@@ -1,0 +1,64 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "4e0738693a83b82a119fa18c3adeaa1fadea7d7ecd713ba2e187a8195071d9bd",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::bool-append-nil",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::bool-append-nil#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (not (= List.Bool.nil List.Bool.nil)))\n(assume @p1 @t1)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule refl :args (List.Bool.nil))\n(step @p4 :rule true_intro :premises (@p3))\n(step @p5 :rule cong :premises (@p4) :args (@t1))\n(step @p6 :rule trans :premises (@p5 @p2))\n(step @p7 false :rule eq_resolve :premises (@p1 @p6))\n"
+      },
+      "query": "(declare-datatypes ((List.Bool 0)) (((List.Bool.nil) (List.Bool.cons (List.Bool.hd Bool) (List.Bool.tl List.Bool)))))\n(assert (not (= List.Bool.nil List.Bool.nil)))\n(check-sat)",
+      "query-digest": "518062cb3d94b53e2279ece19318e7bc2c6d9aad4fd3f7518b7daac2a02be0da",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%59, |$xs_t%60)",
+      "id": "Laws::Core::List::bool-append-nil#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"b\" List.Bool))\n(define @t2 () (@var \"a\" List.Bool))\n(define @t3 () (List.Bool.append $xs_t%60 List.Bool.nil))\n(define @t4 () (= @t3 $xs_t%60))\n(define @t5 () (= (List.Bool.cons $xs_h%59 @t3) (List.Bool.cons $xs_h%59 $xs_t%60)))\n(define @t6 () (not @t5))\n(define @t7 () (and (= $xs_h%59 $xs_h%59) @t4))\n(assume @p1 (forall (@list @t2 @t1) (= (List.Bool.append @t2 @t1) (ite (= @t2 List.Bool.nil) @t1 (List.Bool.cons (List.Bool.hd @t2) (List.Bool.append (List.Bool.tl @t2) @t1))))))\n(assume @p2 @t4)\n(assume @p3 @t6)\n(step @p4 :rule symm :premises (@p2))\n(step @p5 :rule eq-symm :args (@t3 $xs_t%60))\n(step @p6 :rule cong :premises (@p5) :args ((not @t4)))\n(step @p7 :rule aci_norm :args ((= (and true @t4) @t4)))\n(step @p8 :rule refl :args (@t4))\n(step @p9 :rule eq-refl :args ($xs_h%59))\n(step @p10 :rule nary_cong :premises (@p9 @p8) :args (@t7))\n(step @p11 :rule dt-cons-eq :args ((= @t5 @t7)))\n(step @p12 :rule trans :premises (@p11 @p10))\n(step @p13 :rule trans :premises (@p12 @p7))\n(step @p14 :rule cong :premises (@p13) :args (@t6))\n(step @p15 :rule trans :premises (@p14 @p6))\n(step @p16 :rule eq_resolve :premises (@p3 @p15))\n(step @p17 false :rule chain_m_resolution :premises (@p16 @p4) :args (false (@list false) (@list (= $xs_t%60 @t3))))\n"
+      },
+      "query": "(declare-datatypes ((List.Bool 0)) (((List.Bool.nil) (List.Bool.cons (List.Bool.hd Bool) (List.Bool.tl List.Bool)))))\n(define-fun-rec List.Bool.append ((a List.Bool) (b List.Bool)) List.Bool (ite (= a List.Bool.nil) b (List.Bool.cons (List.Bool.hd a) (List.Bool.append (List.Bool.tl a) b))))\n(declare-const $xs_h%59 Bool)\n(declare-const $xs_t%60 List.Bool)\n(assert (= (List.Bool.append $xs_t%60 List.Bool.nil) $xs_t%60))\n(assert (not (= (List.Bool.cons $xs_h%59 (List.Bool.append $xs_t%60 List.Bool.nil)) (List.Bool.cons $xs_h%59 $xs_t%60))))\n(check-sat)",
+      "query-digest": "3ff2c96b7d912cfce37e361690fa636d3fe53759c665922fbd5e89a21b1b90e0",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Bool]|)) (holds (|list.eq:Bool| (|list.append:Bool| (var xs |List[Bool]|) (|list.nil:Bool|)) (var xs |List[Bool]|))))",
+  "proposition-digest": "5d9e34f8a3c4f0010e3346f64df484eec4b370f25b95bddc2f8217d7a4e31072",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

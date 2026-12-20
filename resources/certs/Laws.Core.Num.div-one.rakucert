@@ -1,0 +1,46 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "6c9f295118e45b38f49f520e3a39a5444ab7012b9b60e22ff93a271def218577",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Num::div-one",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Num::div-one#main-3",
+      "kind": "main",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4318-87D198AF/query.smt2:2.19: Could not find symbol Float64",
+        "status": "rejected"
+      },
+      "query": "(declare-const $x Float64)\n(assert (fp.eq $x $x))\n(assert (not (fp.eq (fp.div RNE $x (fp #b0 #b01111111111 #b0000000000000000000000000000000000000000000000000000)) $x)))\n(check-sat)",
+      "query-digest": "0005d0b199fcc335433a5b477433ef12e719b30cfff1cf92cc763c9c91ba5954",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "description": "num.div at resources/laws/Laws/Core/Num.rakulaw:34:5: the divisor must not be zero, 0e0 or -0e0 (X::Numeric::DivideByZero)",
+      "id": "Laws::Core::Num::div-one#safety-2",
+      "kind": "safety",
+      "method": "normalization"
+    }
+  ],
+  "proposition": "(forall ((var x Num)) (implies (holds (num.eq (var x Num) (var x Num))) (holds (num.eq (num.div (var x Num) (num 4607182418800017408)) (var x Num)))))",
+  "proposition-digest": "8ad53ea6eeec1f41f3ca4fe5a5b496d69e24fe92a5f6dbc092ac7c8907ef14b0",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

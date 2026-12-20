@@ -1,0 +1,91 @@
+{
+  "assumes": [
+    "Laws::Core::Hash::assign-exists",
+    "Laws::Core::Hash::assign-is-merge",
+    "Laws::Core::Hash::assign-other",
+    "Laws::Core::Hash::copy-eqv",
+    "Laws::Core::Hash::eqv-reflexive",
+    "Laws::Core::Hash::store-exists",
+    "Laws::Core::Hash::store-other",
+    "Laws::Core::Hash::store-twice",
+    "foundation::hash-exists-set:Int",
+    "foundation::hash-get-set:Int",
+    "foundation::hash-set-set:Int",
+    "foundation::hash-set-swap:Int",
+    "foundation::hash-sorted-set:Int"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "59a1677f2e17704ce0e6a8f3ef5d361bf9f83ba67f34687cab275ab8aff70d84",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Hash::assign-twice",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+        "foundation::hash-get-set:Int",
+        "foundation::hash-set-set:Int"
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Hash::assign-twice#main-3",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"key\" String))\n(define @t2 () (@var \"h\" Hash.Int))\n(define @t3 () (Hash.Int.t @t2))\n(define @t4 () (Hash.Int.v @t2))\n(define @t5 () (Hash.Int.k @t2))\n(define @t6 () (= @t2 Hash.Int.nil))\n(define @t7 () (@var \"val\" Int))\n(define @t8 () (Hash.Int.set $h $k $v))\n(define @t9 () (Hash.Int.get (Hash.Int.set @t8 $k $w) $k))\n(define @t10 () (= @t9 $w))\n(assume @p1 (forall (@list @t2 @t1) (= (Hash.Int.get @t2 @t1) (ite (or @t6 (= @t5 @t1)) @t4 (Hash.Int.get @t3 @t1)))))\n(assume @p2 (forall (@list @t2 @t1 @t7) (= (Hash.Int.set @t2 @t1 @t7) (ite @t6 (Hash.Int.cons @t1 @t7 Hash.Int.nil) (ite (= @t1 @t5) (Hash.Int.cons @t1 @t7 @t3) (ite (str.< @t1 @t5) (Hash.Int.cons @t1 @t7 @t2) (Hash.Int.cons @t5 @t4 (Hash.Int.set @t3 @t1 @t7))))))))\n(assume @p3 (forall (@list @t2) (= (Hash.Int.sorted @t2) (ite @t6 true (and (or (= @t3 Hash.Int.nil) (str.< @t5 (Hash.Int.k @t3))) (Hash.Int.sorted @t3))))))\n(assume @p4 @t10)\n(assume @p5 (= (Hash.Int.set @t8 $k @t9) (Hash.Int.set $h $k @t9)))\n(assume @p6 (Hash.Int.sorted $h))\n(assume @p7 (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assume @p8 (not @t10))\n(step @p9 :rule symm :premises (@p8))\n(step @p10 :rule symm :premises (@p4))\n(step @p11 false :rule contra :premises (@p10 @p9))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.get ((h Hash.Int) (key String)) Int (ite (or (= h Hash.Int.nil) (= (Hash.Int.k h) key)) (Hash.Int.v h) (Hash.Int.get (Hash.Int.t h) key)))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(define-fun-rec Hash.Int.sorted ((h Hash.Int)) Bool (ite (= h Hash.Int.nil) true (and (or (= (Hash.Int.t h) Hash.Int.nil) (str.< (Hash.Int.k h) (Hash.Int.k (Hash.Int.t h)))) (Hash.Int.sorted (Hash.Int.t h)))))\n(declare-const $h Hash.Int)\n(declare-const $k String)\n(declare-const $v Int)\n(declare-const $w Int)\n; fact foundation::hash-get-set:Int\n(assert (! (= (Hash.Int.get (Hash.Int.set (Hash.Int.set $h $k $v) $k $w) $k) $w) :named fact!0))\n; fact foundation::hash-set-set:Int\n(assert (! (= (Hash.Int.set (Hash.Int.set $h $k $v) $k (Hash.Int.get (Hash.Int.set (Hash.Int.set $h $k $v) $k $w) $k)) (Hash.Int.set $h $k (Hash.Int.get (Hash.Int.set (Hash.Int.set $h $k $v) $k $w) $k))) :named fact!1))\n(assert (Hash.Int.sorted $h))\n(assert (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= (Hash.Int.get (Hash.Int.set (Hash.Int.set $h $k $v) $k $w) $k) $w)))\n(check-sat)",
+      "query-digest": "25880887d05dca1641b5546fca46c5822559e9eea5d0a1388a41f23cf23bcb24",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+        "Laws::Core::Hash::assign-exists",
+        "Laws::Core::Hash::assign-other",
+        "Laws::Core::Hash::store-exists",
+        "Laws::Core::Hash::store-other",
+        "Laws::Core::Hash::assign-is-merge",
+        "Laws::Core::Hash::store-twice",
+        "foundation::hash-exists-set:Int",
+        "foundation::hash-sorted-set:Int",
+        "Laws::Core::Hash::copy-eqv",
+        "Laws::Core::Hash::eqv-reflexive",
+        "foundation::hash-set-set:Int",
+        "foundation::hash-set-swap:Int"
+      ],
+      "description": "hash.get:Int at resources/laws/Laws/Core/Hash.rakulaw:64:5: the key must exist (a missing key gives Any, not a value of the hash's type)",
+      "id": "Laws::Core::Hash::assign-twice#safety-2",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"key\" String))\n(define @t2 () (@var \"h\" Hash.Int))\n(define @t3 () (Hash.Int.t @t2))\n(define @t4 () (Hash.Int.k @t2))\n(define @t5 () (= @t2 Hash.Int.nil))\n(define @t6 () (@var \"val\" Int))\n(define @t7 () (@var \"$k\" String))\n(define @t8 () (@var \"$v\" Int))\n(define @t9 () (@var \"$h\" Hash.Int))\n(define @t10 () (Hash.Int.set @t9 @t7 @t8))\n(define @t11 () (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))\n(define @t12 () (str.in_re @t7 @t11))\n(define @t13 () (Hash.Int.sorted @t9))\n(define @t14 () (and @t13 @t12))\n(define @t15 () (@list @t9 @t7 @t8))\n(define @t16 () (@var \"$j\" String))\n(define @t17 () (Hash.Int.exists @t9 @t16))\n(define @t18 () (Hash.Int.exists @t10 @t16))\n(define @t19 () (= @t18 @t17))\n(define @t20 () (= @t16 @t7))\n(define @t21 () (not @t20))\n(define @t22 () (str.in_re @t16 @t11))\n(define @t23 () (@list @t9 @t7 @t16 @t8))\n(define @t24 () (@var \"$w\" Int))\n(define @t25 () (= (Hash.Int.set @t10 @t7 @t24) (Hash.Int.set @t9 @t7 @t24)))\n(define @t26 () (or @t20 @t17))\n(define @t27 () (= @t18 @t26))\n(define @t28 () (@list @t7 @t16 @t8 @t9))\n(define @t29 () (forall @t28 @t27))\n(define @t30 () (Hash.Int.set $h $k $v))\n(define @t31 () (Hash.Int.exists (Hash.Int.set @t30 $k $w) $k))\n(define @t32 () (Hash.Int.exists @t30 $k))\n(define @t33 () (or (= $k $k) @t32))\n(define @t34 () (= @t31 @t33))\n(define @t35 () (forall @t28 (= @t18 (or (= @t7 @t16) @t17))))\n(assume @p1 (forall (@list @t2 @t1) (= (Hash.Int.exists @t2 @t1) (ite @t5 false (or (= @t4 @t1) (Hash.Int.exists @t3 @t1))))))\n(assume @p2 (forall (@list @t2 @t1 @t6) (= (Hash.Int.set @t2 @t1 @t6) (ite @t5 (Hash.Int.cons @t1 @t6 Hash.Int.nil) (ite (= @t1 @t4) (Hash.Int.cons @t1 @t6 @t3) (ite (str.< @t1 @t4) (Hash.Int.cons @t1 @t6 @t2) (Hash.Int.cons @t4 (Hash.Int.v @t2) (Hash.Int.set @t3 @t1 @t6))))))))\n(assume @p3 (forall (@list @t2) (= (Hash.Int.sorted @t2) (ite @t5 true (and (or (= @t3 Hash.Int.nil) (str.< @t4 (Hash.Int.k @t3))) (Hash.Int.sorted @t3))))))\n(assume @p4 (forall @t15 (=> @t14 (Hash.Int.exists @t10 @t7))))\n(assume @p5 (forall @t23 (=> (and @t13 @t12 @t22 @t21) @t19)))\n(assume @p6 (forall @t23 (=> (and @t13 @t12 @t22) (or @t20 @t19))))\n(assume @p7 (forall @t15 (=> @t14 (= @t10 @t10))))\n(assume @p8 (forall (@list @t9 @t7 @t8 @t24) (=> @t14 @t25)))\n(assume @p9 @t29)\n(assume @p10 (forall (@list @t7 @t8 @t9) (=> @t13 (Hash.Int.sorted @t10))))\n(assume @p11 (forall (@list @t9) (=> @t13 (= @t9 @t9))))\n(assume @p12 (forall (@list @t7 @t8 @t24 @t9) @t25))\n(assume @p13 (forall (@list @t7 @t16 @t8 @t24 @t9) (=> @t21 (= (Hash.Int.set @t10 @t16 @t24) (Hash.Int.set (Hash.Int.set @t9 @t16 @t24) @t7 @t8)))))\n(assume @p14 (Hash.Int.sorted $h))\n(assume @p15 (str.in_re $k @t11))\n(assume @p16 (not @t31))\n(step @p17 :rule refl :args (@t17))\n(step @p18 :rule eq-symm :args (@t16 @t7))\n(step @p19 :rule nary_cong :premises (@p18 @p17) :args (@t26))\n(step @p20 :rule cong :premises (@p19) :args (@t27))\n(step @p21 :rule cong :premises (@p20) :args (@t29))\n(step @p22 :rule eq_resolve :premises (@p9 @p21))\n(step @p23 :rule bool-eq-true :args (@t31))\n(step @p24 :rule absorb :args ((= (or true @t32) true)))\n(step @p25 :rule refl :args (@t32))\n(step @p26 :rule eq-refl :args ($k))\n(step @p27 :rule nary_cong :premises (@p26 @p25) :args (@t33))\n(step @p28 :rule trans :premises (@p27 @p24))\n(step @p29 :rule cong :premises (@p28) :args (@t34))\n(step @p30 :rule trans :premises (@p29 @p23))\n(step @p31 :rule cong :premises (@p30) :args ((=> @t35 @t34)))\n(step @p32 :rule instantiate :premises (@p22) :args ((@list $k $k $w @t30)))\n(assume-push @p40 @t35)\n(step-pop @p41 :rule scope :premises (@p32))\n(step @p34 :rule process_scope :premises (@p41) :args (@t34))\n(step @p36 :rule eq_resolve :premises (@p34 @p31))\n(step @p37 :rule implies_elim :premises (@p36))\n(step @p38 :rule reordering :premises (@p37) :args ((or @t31 (not @t35))))\n(step @p39 false :rule chain_m_resolution :premises (@p38 @p16 @p22) :args (false (@list true false) (@list @t31 @t35)))\n"
+      },
+      "query": "(declare-datatypes ((Hash.Int 0)) (((Hash.Int.nil) (Hash.Int.cons (Hash.Int.k String) (Hash.Int.v Int) (Hash.Int.t Hash.Int)))))\n(define-fun-rec Hash.Int.exists ((h Hash.Int) (key String)) Bool (ite (= h Hash.Int.nil) false (or (= (Hash.Int.k h) key) (Hash.Int.exists (Hash.Int.t h) key))))\n(define-fun-rec Hash.Int.set ((h Hash.Int) (key String) (val Int)) Hash.Int (ite (= h Hash.Int.nil) (Hash.Int.cons key val Hash.Int.nil) (ite (= key (Hash.Int.k h)) (Hash.Int.cons key val (Hash.Int.t h)) (ite (str.< key (Hash.Int.k h)) (Hash.Int.cons key val h) (Hash.Int.cons (Hash.Int.k h) (Hash.Int.v h) (Hash.Int.set (Hash.Int.t h) key val))))))\n(define-fun-rec Hash.Int.sorted ((h Hash.Int)) Bool (ite (= h Hash.Int.nil) true (and (or (= (Hash.Int.t h) Hash.Int.nil) (str.< (Hash.Int.k h) (Hash.Int.k (Hash.Int.t h)))) (Hash.Int.sorted (Hash.Int.t h)))))\n(declare-const $h Hash.Int)\n(declare-const $k String)\n(declare-const $v Int)\n(declare-const $w Int)\n; fact Laws::Core::Hash::assign-exists\n(assert (! (forall (($h Hash.Int) ($k String) ($v Int)) (=> (and (Hash.Int.sorted $h) (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))) (Hash.Int.exists (Hash.Int.set $h $k $v) $k))) :named fact!0))\n; fact Laws::Core::Hash::assign-other\n(assert (! (forall (($h Hash.Int) ($k String) ($j String) ($v Int)) (=> (and (Hash.Int.sorted $h) (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))) (str.in_re $j (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))) (not (= $j $k))) (= (Hash.Int.exists (Hash.Int.set $h $k $v) $j) (Hash.Int.exists $h $j)))) :named fact!1))\n; fact Laws::Core::Hash::store-exists\n(assert (! (forall (($h Hash.Int) ($k String) ($v Int)) (=> (and (Hash.Int.sorted $h) (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))) (Hash.Int.exists (Hash.Int.set $h $k $v) $k))) :named fact!2))\n; fact Laws::Core::Hash::store-other\n(assert (! (forall (($h Hash.Int) ($k String) ($j String) ($v Int)) (=> (and (Hash.Int.sorted $h) (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))) (str.in_re $j (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))) (or (= $j $k) (= (Hash.Int.exists (Hash.Int.set $h $k $v) $j) (Hash.Int.exists $h $j))))) :named fact!3))\n; fact Laws::Core::Hash::assign-is-merge\n(assert (! (forall (($h Hash.Int) ($k String) ($v Int)) (=> (and (Hash.Int.sorted $h) (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))) (= (Hash.Int.set $h $k $v) (Hash.Int.set $h $k $v)))) :named fact!4))\n; fact Laws::Core::Hash::store-twice\n(assert (! (forall (($h Hash.Int) ($k String) ($v Int) ($w Int)) (=> (and (Hash.Int.sorted $h) (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))) (= (Hash.Int.set (Hash.Int.set $h $k $v) $k $w) (Hash.Int.set $h $k $w)))) :named fact!5))\n; fact foundation::hash-exists-set:Int\n(assert (! (forall (($k String) ($j String) ($v Int) ($h Hash.Int)) (= (Hash.Int.exists (Hash.Int.set $h $k $v) $j) (or (= $j $k) (Hash.Int.exists $h $j)))) :named fact!6))\n; fact foundation::hash-sorted-set:Int\n(assert (! (forall (($k String) ($v Int) ($h Hash.Int)) (=> (Hash.Int.sorted $h) (Hash.Int.sorted (Hash.Int.set $h $k $v)))) :named fact!7))\n; fact Laws::Core::Hash::copy-eqv\n(assert (! (forall (($h Hash.Int)) (=> (Hash.Int.sorted $h) (= $h $h))) :named fact!8))\n; fact Laws::Core::Hash::eqv-reflexive\n(assert (! (forall (($h Hash.Int)) (=> (Hash.Int.sorted $h) (= $h $h))) :named fact!9))\n; fact foundation::hash-set-set:Int\n(assert (! (forall (($k String) ($v Int) ($w Int) ($h Hash.Int)) (= (Hash.Int.set (Hash.Int.set $h $k $v) $k $w) (Hash.Int.set $h $k $w))) :named fact!10))\n; fact foundation::hash-set-swap:Int\n(assert (! (forall (($k String) ($j String) ($v Int) ($w Int) ($h Hash.Int)) (=> (not (= $j $k)) (= (Hash.Int.set (Hash.Int.set $h $k $v) $j $w) (Hash.Int.set (Hash.Int.set $h $j $w) $k $v)))) :named fact!11))\n(assert (Hash.Int.sorted $h))\n(assert (str.in_re $k (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (Hash.Int.exists (Hash.Int.set (Hash.Int.set $h $k $v) $k $w) $k)))\n(check-sat)",
+      "query-digest": "820ed57d4b4d96922243eed99e53c53f1218da5a351635b37a0cd6171b76dc79",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var h |Hash[Int]|) (var k Str) (var v Int) (var w Int)) (implies (and (holds (|hash.wf:Int| (var h |Hash[Int]|))) (holds (str.wf (var k Str)))) (holds (let (var g |Hash[Int]|) (var h |Hash[Int]|) (let (var g%1 |Hash[Int]|) (|hash.set:Int| (var g |Hash[Int]|) (var k Str) (var v Int)) (let (var g%2 |Hash[Int]|) (|hash.set:Int| (var g%1 |Hash[Int]|) (var k Str) (var w Int)) (int.eq (|hash.get:Int| (var g%2 |Hash[Int]|) (var k Str)) (var w Int))))))))",
+  "proposition-digest": "5b3b2990444f36b7f061cf5e2257f919cd03f01c435236cd6592487e6bb702b9",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

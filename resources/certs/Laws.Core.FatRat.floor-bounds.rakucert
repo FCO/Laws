@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "d402de90cbfdf7e855135555803fba3f270355710f18a056182098e910c6b4d9",
+  "digest": "726f1764b828e9bfe977cd887340d3cfbdd87405d6161e43a9147cf20d8eaeb3",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::FatRat::floor-bounds",
   "kind": "law",
   "obligations": [

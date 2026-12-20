@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "d2033cb1c61594625ccfbe041ac8842b302b652a6be369d3d1a2be39eb1d1c3f",
+  "digest": "724299aeb73cbc5c82f24da88fb8e3a3844f37d74969c9b1d240146fb2d08654",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::int-promotion-exact",
   "kind": "law",
   "obligations": [
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-11775-BA67475E/query.smt2:4.15: Could not find symbol fp.eq",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4318-F39AAF61/query.smt2:4.15: Could not find symbol fp.eq",
         "status": "rejected"
       },
       "query": "(declare-const $i Int)\n(assert (and (<= (- 9007199254740992) $i) (<= $i 9007199254740992)))\n(assert (not (fp.eq ((_ to_fp 11 53) RNE (to_real $i)) ((_ to_fp 11 53) RNE (to_real $i)))))\n(check-sat)",

@@ -1,0 +1,64 @@
+{
+  "assumes": [
+    "Laws::Core::List::num-append-assoc",
+    "Laws::Core::List::num-append-nil"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "68cd82c7922ee1e83cb9a9fbe2ecfd952c14533098d9787d1f1a87b1705221c8",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::num-reverse-append",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+        "Laws::Core::List::num-append-assoc",
+        "Laws::Core::List::num-append-nil"
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::num-reverse-append#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(define-fun-rec List.Num.reverse ((a List.Num)) List.Num (ite (= a List.Num.nil) List.Num.nil (List.Num.append (List.Num.reverse (List.Num.tl a)) (List.Num.cons (List.Num.hd a) List.Num.nil))))\n(declare-const $ys List.Num)\n; fact Laws::Core::List::num-append-assoc\n(assert (! (forall (($xs List.Num) ($ys List.Num) ($zs List.Num)) (= (List.Num.append (List.Num.append $xs $ys) $zs) (List.Num.append $xs (List.Num.append $ys $zs)))) :named fact!0))\n; fact Laws::Core::List::num-append-nil\n(assert (! (forall (($xs List.Num)) (= (List.Num.append $xs List.Num.nil) $xs)) :named fact!1))\n(assert (not (= (List.Num.reverse $ys) (List.Num.append (List.Num.reverse $ys) (List.Num.reverse List.Num.nil)))))\n(check-sat)",
+      "query-digest": "6cc97b8555878473a875cb7bcfb21a3935bf7d37b3f09ebc0e12d6c1b84b4c39",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+        "Laws::Core::List::num-append-assoc",
+        "Laws::Core::List::num-append-nil"
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%103, |$xs_t%104)",
+      "id": "Laws::Core::List::num-reverse-append#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(define-fun-rec List.Num.reverse ((a List.Num)) List.Num (ite (= a List.Num.nil) List.Num.nil (List.Num.append (List.Num.reverse (List.Num.tl a)) (List.Num.cons (List.Num.hd a) List.Num.nil))))\n(declare-const $ys List.Num)\n(declare-const $xs_h%103 Float64)\n(declare-const $xs_t%104 List.Num)\n; fact Laws::Core::List::num-append-assoc\n(assert (! (forall (($xs List.Num) ($ys List.Num) ($zs List.Num)) (= (List.Num.append (List.Num.append $xs $ys) $zs) (List.Num.append $xs (List.Num.append $ys $zs)))) :named fact!0))\n; fact Laws::Core::List::num-append-nil\n(assert (! (forall (($xs List.Num)) (= (List.Num.append $xs List.Num.nil) $xs)) :named fact!1))\n(assert (= (List.Num.reverse (List.Num.append $xs_t%104 $ys)) (List.Num.append (List.Num.reverse $ys) (List.Num.reverse $xs_t%104))))\n(assert (not (= (List.Num.reverse (List.Num.cons $xs_h%103 (List.Num.append $xs_t%104 $ys))) (List.Num.append (List.Num.reverse $ys) (List.Num.reverse (List.Num.cons $xs_h%103 $xs_t%104))))))\n(check-sat)",
+      "query-digest": "72844ea6ba8157e8c9a198bc80a432f258f673b4516aa43fbfa753d1feb24bd8",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Num]|) (var ys |List[Num]|)) (holds (|list.eq:Num| (|list.seq-list:Num| (|list.reverse:Num| (|list.append:Num| (var xs |List[Num]|) (var ys |List[Num]|)))) (|list.append:Num| (|list.seq-list:Num| (|list.reverse:Num| (var ys |List[Num]|))) (|list.seq-list:Num| (|list.reverse:Num| (var xs |List[Num]|)))))))",
+  "proposition-digest": "58b1787f672305fb8fa2e35189aa4e449c9b23b3190777790e17f0f992a86a3f",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

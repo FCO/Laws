@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "8e29d7e9426db463b7b9e09f284dd372e3582c5eb7d8160f5410613ea48693d1",
+  "digest": "e09193fed680b028572a2e2aeb2a9ff0cc7d170de919d1e85ff4b6c752a12ef7",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Int::succ-greater",
   "kind": "lemma",
   "obligations": [

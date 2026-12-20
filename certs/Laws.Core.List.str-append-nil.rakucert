@@ -1,0 +1,64 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "004010e83e025fccdf0ce9c83692e8c020334afe85f04f5fcfe1fd35d83a5b66",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::str-append-nil",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::str-append-nil#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (not (= List.Str.nil List.Str.nil)))\n(assume @p1 @t1)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule refl :args (List.Str.nil))\n(step @p4 :rule true_intro :premises (@p3))\n(step @p5 :rule cong :premises (@p4) :args (@t1))\n(step @p6 :rule trans :premises (@p5 @p2))\n(step @p7 false :rule eq_resolve :premises (@p1 @p6))\n"
+      },
+      "query": "(declare-datatypes ((List.Str 0)) (((List.Str.nil) (List.Str.cons (List.Str.hd String) (List.Str.tl List.Str)))))\n(assert (not (= List.Str.nil List.Str.nil)))\n(check-sat)",
+      "query-digest": "ab72164eebecd2f5313a65d92a0346f38eef00a03adc79961c0bbf24e3d91523",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%71, |$xs_t%72)",
+      "id": "Laws::Core::List::str-append-nil#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"b\" List.Str))\n(define @t2 () (@var \"a\" List.Str))\n(define @t3 () (List.Str.append $xs_t%72 List.Str.nil))\n(define @t4 () (= @t3 $xs_t%72))\n(define @t5 () (= (List.Str.cons $xs_h%71 @t3) (List.Str.cons $xs_h%71 $xs_t%72)))\n(define @t6 () (not @t5))\n(define @t7 () (and (= $xs_h%71 $xs_h%71) @t4))\n(assume @p1 (forall (@list @t2 @t1) (= (List.Str.append @t2 @t1) (ite (= @t2 List.Str.nil) @t1 (List.Str.cons (List.Str.hd @t2) (List.Str.append (List.Str.tl @t2) @t1))))))\n(assume @p2 @t4)\n(assume @p3 @t6)\n(step @p4 :rule symm :premises (@p2))\n(step @p5 :rule eq-symm :args (@t3 $xs_t%72))\n(step @p6 :rule cong :premises (@p5) :args ((not @t4)))\n(step @p7 :rule aci_norm :args ((= (and true @t4) @t4)))\n(step @p8 :rule refl :args (@t4))\n(step @p9 :rule eq-refl :args ($xs_h%71))\n(step @p10 :rule nary_cong :premises (@p9 @p8) :args (@t7))\n(step @p11 :rule dt-cons-eq :args ((= @t5 @t7)))\n(step @p12 :rule trans :premises (@p11 @p10))\n(step @p13 :rule trans :premises (@p12 @p7))\n(step @p14 :rule cong :premises (@p13) :args (@t6))\n(step @p15 :rule trans :premises (@p14 @p6))\n(step @p16 :rule eq_resolve :premises (@p3 @p15))\n(step @p17 false :rule chain_m_resolution :premises (@p16 @p4) :args (false (@list false) (@list (= $xs_t%72 @t3))))\n"
+      },
+      "query": "(declare-datatypes ((List.Str 0)) (((List.Str.nil) (List.Str.cons (List.Str.hd String) (List.Str.tl List.Str)))))\n(define-fun-rec List.Str.append ((a List.Str) (b List.Str)) List.Str (ite (= a List.Str.nil) b (List.Str.cons (List.Str.hd a) (List.Str.append (List.Str.tl a) b))))\n(declare-const $xs_h%71 String)\n(declare-const $xs_t%72 List.Str)\n(assert (= (List.Str.append $xs_t%72 List.Str.nil) $xs_t%72))\n(assert (not (= (List.Str.cons $xs_h%71 (List.Str.append $xs_t%72 List.Str.nil)) (List.Str.cons $xs_h%71 $xs_t%72))))\n(check-sat)",
+      "query-digest": "f8a048e365c789c722c62819985a6e105f88864647fbb6f80b0987e754f8dd0b",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Str]|)) (holds (|list.eq:Str| (|list.append:Str| (var xs |List[Str]|) (|list.nil:Str|)) (var xs |List[Str]|))))",
+  "proposition-digest": "e7c4685222e742f83135a910152be8c0b53a915bc82293ed709ead26f20e142c",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

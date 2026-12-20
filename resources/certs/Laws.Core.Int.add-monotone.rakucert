@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "eeb2e988f915702329df969b43353b7aff5e48ebbf7bbc72acc82266dbac4750",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::add-monotone",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::add-monotone#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (>= $b $a))\n(define @t2 () (+ $b $c))\n(define @t3 () (+ $a $c))\n(define @t4 () (not (<= @t3 @t2)))\n(define @t5 () (+ $a (* -1 $b)))\n(define @t6 () (+ @t5 1))\n(define @t7 () (>= @t5 1))\n(define @t8 () (+ @t2 1))\n(define @t9 () (>= @t3 @t8))\n(assume @p1 @t1)\n(assume @p2 @t4)\n(step @p3 :rule arith_poly_norm :args ((= (* -1 (- 1 @t6)) (* -1 (- $b $a)))))\n(step @p4 :rule arith_poly_norm_rel :premises (@p3) :args ((= (>= 1 @t6) @t1)))\n(step @p5 :rule arith-geq-tighten :args (@t5 1))\n(step @p6 :rule trans :premises (@p5 @p4))\n(step @p7 :rule symm :premises (@p6))\n(step @p8 :rule eq_resolve :premises (@p1 @p7))\n(step @p9 :rule bool-double-not-elim :args (@t7))\n(step @p10 :rule arith_poly_norm :args ((= (* -1 (- @t3 @t8)) (* -1 (- @t5 1)))))\n(step @p11 :rule arith_poly_norm_rel :premises (@p10) :args ((= @t9 @t7)))\n(step @p12 :rule cong :premises (@p11) :args ((not @t9)))\n(step @p13 :rule arith-leq-norm :args (@t3 @t2))\n(step @p14 :rule trans :premises (@p13 @p12))\n(step @p15 :rule cong :premises (@p14) :args (@t4))\n(step @p16 :rule trans :premises (@p15 @p9))\n(step @p17 :rule eq_resolve :premises (@p2 @p16))\n(step @p18 false :rule contra :premises (@p17 @p8))\n"
+      },
+      "query": "(declare-const $a Int)\n(declare-const $b Int)\n(declare-const $c Int)\n(assert (>= $b $a))\n(assert (not (<= (+ $a $c) (+ $b $c))))\n(check-sat)",
+      "query-digest": "2b25a08d26053482cf4c964e2d6d228825adfe015ad99b7b3b648f51dd4d4ffa",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int) (var b Int) (var c Int)) (implies (holds (int.ge (var b Int) (var a Int))) (holds (int.le (int.add (var a Int) (var c Int)) (int.add (var b Int) (var c Int))))))",
+  "proposition-digest": "9a1f859eb30ab24ae61c486dd6993f7033a6bbb5104fac65b7bb78c7133be451",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

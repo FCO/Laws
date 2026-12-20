@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "5114e478ec1d2ffe0e997aee44dc155d880865fe2e6df9a4ce6c2b6939d15c35",
+  "digest": "9db0713b6dec064f7ff96d784c09d11070dcdd459fd7d983746e849404d4ac78",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Bool::de-morgan-or",
   "kind": "law",
   "obligations": [

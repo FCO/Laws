@@ -1,0 +1,64 @@
+{
+  "assumes": [
+    "Laws::Core::List::num-append-assoc",
+    "Laws::Core::List::num-append-elems",
+    "Laws::Core::List::num-append-nil"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "7e4ca0e0116bd393ea0d26fe8b728da99079da24227992dd2ea0ae03f214b2db",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::num-reverse-elems",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::num-reverse-elems#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.elems ((a List.Num)) Int (ite (= a List.Num.nil) 0 (+ 1 (List.Num.elems (List.Num.tl a)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(define-fun-rec List.Num.reverse ((a List.Num)) List.Num (ite (= a List.Num.nil) List.Num.nil (List.Num.append (List.Num.reverse (List.Num.tl a)) (List.Num.cons (List.Num.hd a) List.Num.nil))))\n(assert (not (= (List.Num.elems (List.Num.reverse List.Num.nil)) 0)))\n(check-sat)",
+      "query-digest": "a76c0c904f7c1cdb0740320fadcd33050e6e8f97f4eb95d72d925d5c8efd332a",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+        "Laws::Core::List::num-append-elems",
+        "Laws::Core::List::num-append-assoc",
+        "Laws::Core::List::num-append-nil"
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%101, |$xs_t%102)",
+      "id": "Laws::Core::List::num-reverse-elems#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(define-fun-rec List.Num.elems ((a List.Num)) Int (ite (= a List.Num.nil) 0 (+ 1 (List.Num.elems (List.Num.tl a)))))\n(define-fun-rec List.Num.reverse ((a List.Num)) List.Num (ite (= a List.Num.nil) List.Num.nil (List.Num.append (List.Num.reverse (List.Num.tl a)) (List.Num.cons (List.Num.hd a) List.Num.nil))))\n(declare-const $xs_h%101 Float64)\n(declare-const $xs_t%102 List.Num)\n; fact Laws::Core::List::num-append-elems\n(assert (! (forall (($xs List.Num) ($ys List.Num)) (= (List.Num.elems (List.Num.append $xs $ys)) (+ (List.Num.elems $xs) (List.Num.elems $ys)))) :named fact!0))\n; fact Laws::Core::List::num-append-assoc\n(assert (! (forall (($xs List.Num) ($ys List.Num) ($zs List.Num)) (= (List.Num.append (List.Num.append $xs $ys) $zs) (List.Num.append $xs (List.Num.append $ys $zs)))) :named fact!1))\n; fact Laws::Core::List::num-append-nil\n(assert (! (forall (($xs List.Num)) (= (List.Num.append $xs List.Num.nil) $xs)) :named fact!2))\n(assert (= (List.Num.elems (List.Num.reverse $xs_t%102)) (List.Num.elems $xs_t%102)))\n(assert (not (= (List.Num.elems (List.Num.reverse (List.Num.cons $xs_h%101 $xs_t%102))) (+ 1 (List.Num.elems $xs_t%102)))))\n(check-sat)",
+      "query-digest": "a81ee5958ce51d4b94daf5346389c48be6713d2fa0b2b47eb3bd6b40ba25e545",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Num]|)) (holds (int.eq (|list.elems:Num| (|list.seq-list:Num| (|list.reverse:Num| (var xs |List[Num]|)))) (|list.elems:Num| (var xs |List[Num]|)))))",
+  "proposition-digest": "c951602359352893110c570c7a7b00f6dd156ac1e01adb34d94de4b43f73f57c",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "bd87ab6c449be36c4a7d1458b9414ea9201910ae418e66ace54b51ca9938c3b5",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Str::cat-chars-commute",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Str::cat-chars-commute#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\"))))\n(define @t2 () (= (str.len (str.++ $s $t)) (str.len (str.++ $t $s))))\n(define @t3 () (not @t2))\n(define @t4 () (str.len $t))\n(define @t5 () (str.len $s))\n(define @t6 () (+ @t5 @t4))\n(assume @p1 (str.in_re $s @t1))\n(assume @p2 (str.in_re $t @t1))\n(assume @p3 @t3)\n(step @p4 :rule evaluate :args ((not true)))\n(step @p5 :rule eq-refl :args (@t6))\n(step @p6 :rule arith_poly_norm :args ((= (+ @t4 @t5) @t6)))\n(step @p7 :rule str-len-concat-rec :args ($t $s \"\"))\n(step @p8 :rule trans :premises (@p7 @p6))\n(step @p9 :rule str-len-concat-rec :args ($s $t \"\"))\n(step @p10 :rule cong :premises (@p9 @p8) :args (@t2))\n(step @p11 :rule trans :premises (@p10 @p5))\n(step @p12 :rule cong :premises (@p11) :args (@t3))\n(step @p13 :rule trans :premises (@p12 @p4))\n(step @p14 false :rule eq_resolve :premises (@p3 @p13))\n"
+      },
+      "query": "(declare-const $s String)\n(declare-const $t String)\n(assert (str.in_re $s (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (str.in_re $t (re.* (re.union (re.range \"\\u{0}\" \"\\u{c}\") (re.range \"\\u{e}\" \"\\u{7f}\")))))\n(assert (not (= (str.len (str.++ $s $t)) (str.len (str.++ $t $s)))))\n(check-sat)",
+      "query-digest": "bf03c2b928cbd0913415fa44660a7376f35f2f39a541697b984b4f4c28faa32b",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var s Str) (var t Str)) (implies (and (holds (str.wf (var s Str))) (holds (str.wf (var t Str)))) (holds (int.eq (str.chars (str.cat (var s Str) (var t Str))) (str.chars (str.cat (var t Str) (var s Str)))))))",
+  "proposition-digest": "2bb091e64691c4fb7fe1ec01578b95d567016ea0e1c18981cd87d47a9ff43e21",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

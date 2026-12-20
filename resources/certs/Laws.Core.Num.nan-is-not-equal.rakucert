@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "9fab5aa7871645b59e9851215e98c4f2e7cced09903f684395712e77e3246166",
+  "digest": "f3e49a817ee5777c344318de63ff94c57e8ee65773aa8f80334ded4c57ec25a2",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::nan-is-not-equal",
   "kind": "law",
   "obligations": [
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-11775-3476D759/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4318-D36C713C/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (fp.isNaN $x))\n(assert (not (and (not (fp.eq $x $x)) (not (fp.eq $x $x)))))\n(check-sat)",

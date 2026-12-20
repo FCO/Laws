@@ -1,0 +1,70 @@
+{
+  "assumes": [
+    "Laws::Core::List::cons-elems",
+    "Laws::Core::List::elems-nonnegative",
+    "foundation::elems-nonnegative:Int"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "b80f2dc53215c7c843525e596ba31bb0d772063c6565738025bfbdf7513e4053",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::cons-head",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::List::cons-head#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (not (= $x $x)))\n(assume @p1 @t1)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($x))\n(step @p4 :rule cong :premises (@p3) :args (@t1))\n(step @p5 :rule trans :premises (@p4 @p2))\n(step @p6 false :rule eq_resolve :premises (@p1 @p5))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(declare-const $x Int)\n(declare-const $xs List.Int)\n(assert (not (= $x $x)))\n(check-sat)",
+      "query-digest": "5c0141132457e1d029eeca1774e1137fd735c5450215d3f3cb971494cd31522f",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+        "Laws::Core::List::cons-elems",
+        "Laws::Core::List::elems-nonnegative",
+        "foundation::elems-nonnegative:Int"
+      ],
+      "description": "list.at:Int at resources/laws/Laws/Core/List.rakulaw:80:5: the index must be in range (0 <= index < elems); otherwise Raku returns Any or an X::OutOfRange Failure",
+      "id": "Laws::Core::List::cons-head#safety-1",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (@var \"$xs\" List.Int))\n(define @t3 () (List.Int.elems @t2))\n(define @t4 () (List.Int.elems $xs))\n(define @t5 () (>= @t4 0))\n(define @t6 () (+ 1 @t4))\n(define @t7 () (not (< 0 @t6)))\n(define @t8 () (+ @t4 1))\n(assume @p1 (forall (@list @t1) (= (List.Int.elems @t1) (ite (= @t1 List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl @t1)))))))\n(assume @p2 (forall (@list (@var \"$x\" Int) @t2) (= (+ 1 @t3) (+ @t3 1))))\n(assume @p3 (forall (@list @t2) (>= @t3 0)))\n(assume @p4 @t5)\n(assume @p5 @t7)\n(step @p6 :rule bool-double-not-elim :args (@t5))\n(step @p7 :rule arith_poly_norm :args ((= @t8 @t6)))\n(step @p8 :rule cong :premises (@p7) :args ((>= 0 @t8)))\n(step @p9 :rule arith-geq-tighten :args (@t4 0))\n(step @p10 :rule trans :premises (@p9 @p8))\n(step @p11 :rule symm :premises (@p10))\n(step @p12 :rule cong :premises (@p11) :args ((not (>= 0 @t6))))\n(step @p13 :rule trans :premises (@p12 @p6))\n(step @p14 :rule arith-elim-lt :args (0 @t6))\n(step @p15 :rule trans :premises (@p14 @p13))\n(step @p16 :rule cong :premises (@p15) :args (@t7))\n(step @p17 :rule eq_resolve :premises (@p5 @p16))\n(step @p18 false :rule contra :premises (@p4 @p17))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(declare-const $x Int)\n(declare-const $xs List.Int)\n; fact Laws::Core::List::cons-elems\n(assert (! (forall (($x Int) ($xs List.Int)) (= (+ 1 (List.Int.elems $xs)) (+ (List.Int.elems $xs) 1))) :named fact!0))\n; fact Laws::Core::List::elems-nonnegative\n(assert (! (forall (($xs List.Int)) (>= (List.Int.elems $xs) 0)) :named fact!1))\n; fact foundation::elems-nonnegative:Int\n(assert (! (>= (List.Int.elems $xs) 0) :named fact!2))\n(assert (not (< 0 (+ 1 (List.Int.elems $xs)))))\n(check-sat)",
+      "query-digest": "16c307cb4bb2c397e9ee55ad6bfb4ae3ecdfb62357564f4f75a78c3bad4d8673",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var x Int) (var xs |List[Int]|)) (holds (int.eq (|list.at:Int| (|list.cons:Int| (var x Int) (var xs |List[Int]|)) 0) (var x Int))))",
+  "proposition-digest": "b8261ebf608a4d7aa5350708c2290bb62e417d2d9cb3df2a526680c98fb7a59a",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "1499af5c6cd9344ffb670ee3cfac6a25769c8ad1e6a7c8d4e0f8c0d2d9ff7d69",
+  "digest": "c569a0f9da53a8ff17a3a6d5e82e975c4d8761556b0190fe9d01309ac8eea993",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Int::mod-range-negative",
   "kind": "law",
   "obligations": [
@@ -35,7 +35,7 @@
     {
       "assumes": [
       ],
-      "description": "int.mod at resources/laws/Laws/Core/Int.rakulaw:26:73: divisor must not be zero",
+      "description": "int.mod at resources/laws/Laws/Core/Int.rakulaw:27:73: divisor must not be zero",
       "id": "Laws::Core::Int::mod-range-negative#safety-2",
       "kind": "safety",
       "method": "smt",
@@ -56,7 +56,7 @@
     {
       "assumes": [
       ],
-      "description": "int.mod at resources/laws/Laws/Core/Int.rakulaw:26:73: divisor must not be zero",
+      "description": "int.mod at resources/laws/Laws/Core/Int.rakulaw:27:73: divisor must not be zero",
       "id": "Laws::Core::Int::mod-range-negative#safety-3",
       "kind": "safety",
       "method": "smt",

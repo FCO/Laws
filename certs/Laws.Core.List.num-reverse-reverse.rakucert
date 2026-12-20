@@ -1,0 +1,64 @@
+{
+  "assumes": [
+    "Laws::Core::List::num-append-assoc",
+    "Laws::Core::List::num-append-nil",
+    "Laws::Core::List::num-reverse-append"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "5cb02b20ff0b1fc9ce1a38466386f3ab1449e6b1a25d4548b190fd03e6aff3cc",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::num-reverse-reverse",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::num-reverse-reverse#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(define-fun-rec List.Num.reverse ((a List.Num)) List.Num (ite (= a List.Num.nil) List.Num.nil (List.Num.append (List.Num.reverse (List.Num.tl a)) (List.Num.cons (List.Num.hd a) List.Num.nil))))\n(assert (not (= (List.Num.reverse (List.Num.reverse List.Num.nil)) List.Num.nil)))\n(check-sat)",
+      "query-digest": "0226b80e856f05432c4b68223b904952951f457ba5e07886ced1ab492a3d5c7c",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+        "Laws::Core::List::num-reverse-append",
+        "Laws::Core::List::num-append-assoc",
+        "Laws::Core::List::num-append-nil"
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%105, |$xs_t%106)",
+      "id": "Laws::Core::List::num-reverse-reverse#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "cvc5 answered sat",
+        "status": "no-proof"
+      },
+      "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(define-fun-rec List.Num.reverse ((a List.Num)) List.Num (ite (= a List.Num.nil) List.Num.nil (List.Num.append (List.Num.reverse (List.Num.tl a)) (List.Num.cons (List.Num.hd a) List.Num.nil))))\n(declare-const $xs_h%105 Float64)\n(declare-const $xs_t%106 List.Num)\n; fact Laws::Core::List::num-reverse-append\n(assert (! (forall (($xs List.Num) ($ys List.Num)) (= (List.Num.reverse (List.Num.append $xs $ys)) (List.Num.append (List.Num.reverse $ys) (List.Num.reverse $xs)))) :named fact!0))\n; fact Laws::Core::List::num-append-assoc\n(assert (! (forall (($xs List.Num) ($ys List.Num) ($zs List.Num)) (= (List.Num.append (List.Num.append $xs $ys) $zs) (List.Num.append $xs (List.Num.append $ys $zs)))) :named fact!1))\n; fact Laws::Core::List::num-append-nil\n(assert (! (forall (($xs List.Num)) (= (List.Num.append $xs List.Num.nil) $xs)) :named fact!2))\n(assert (= (List.Num.reverse (List.Num.reverse $xs_t%106)) $xs_t%106))\n(assert (not (= (List.Num.reverse (List.Num.reverse (List.Num.cons $xs_h%105 $xs_t%106))) (List.Num.cons $xs_h%105 $xs_t%106))))\n(check-sat)",
+      "query-digest": "9a46d140bbb21a3b6f4be7186feb1d81cbfd4b18ada8955e20ba9dd0620ea051",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Num]|)) (holds (|list.eq:Num| (|list.seq-list:Num| (|list.reverse:Num| (|list.seq-list:Num| (|list.reverse:Num| (var xs |List[Num]|))))) (var xs |List[Num]|))))",
+  "proposition-digest": "dbe4e0423e82820fbc4a060b39a9c0324ad386711788530d5fd6f079c55df6fa",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "4fc046f432b46d61d512bbe4b4be59a7e54b97e82751f0a7d39dac86bda16081",
+  "digest": "4d5a2f78fabe8552511ca523e2ec490e2af7da51b9203e1e416a34b0410fddbf",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Int::divisible-mod",
   "kind": "law",
   "obligations": [
@@ -35,7 +35,7 @@
     {
       "assumes": [
       ],
-      "description": "int.divisible at resources/laws/Laws/Core/Int.rakulaw:30:64: divisor must not be zero",
+      "description": "int.divisible at resources/laws/Laws/Core/Int.rakulaw:31:64: divisor must not be zero",
       "id": "Laws::Core::Int::divisible-mod#safety-2",
       "kind": "safety",
       "method": "smt",
@@ -56,7 +56,7 @@
     {
       "assumes": [
       ],
-      "description": "int.mod at resources/laws/Laws/Core/Int.rakulaw:30:76: divisor must not be zero",
+      "description": "int.mod at resources/laws/Laws/Core/Int.rakulaw:31:76: divisor must not be zero",
       "id": "Laws::Core::Int::divisible-mod#safety-3",
       "kind": "safety",
       "method": "smt",
@@ -77,7 +77,7 @@
     {
       "assumes": [
       ],
-      "description": "int.divisible at resources/laws/Laws/Core/Int.rakulaw:30:64: divisor must not be zero",
+      "description": "int.divisible at resources/laws/Laws/Core/Int.rakulaw:31:64: divisor must not be zero",
       "id": "Laws::Core::Int::divisible-mod#safety-4",
       "kind": "safety",
       "method": "smt",
@@ -98,7 +98,7 @@
     {
       "assumes": [
       ],
-      "description": "int.mod at resources/laws/Laws/Core/Int.rakulaw:30:94: divisor must not be zero",
+      "description": "int.mod at resources/laws/Laws/Core/Int.rakulaw:31:94: divisor must not be zero",
       "id": "Laws::Core::Int::divisible-mod#safety-5",
       "kind": "safety",
       "method": "smt",

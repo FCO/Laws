@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "c040ec528035c9b2e90f6536cf82c3e58ea04262c55cfa3aabe2276640b77f69",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Array::unshift-elems",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Array::unshift-elems#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (+ 1 (List.Int.elems (List.Int.tl @t1))))\n(define @t3 () (ite (= @t1 List.Int.nil) 0 @t2))\n(define @t4 () (List.Int.elems @t1))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (@list @t1))\n(define @t7 () (forall @t6 @t5))\n(define @t8 () (List.Int.elems $xs))\n(define @t9 () (+ @t8 1))\n(define @t10 () (List.Int.cons $x $xs))\n(define @t11 () (List.Int.elems @t10))\n(define @t12 () (= @t11 @t9))\n(define @t13 () (not @t12))\n(define @t14 () (+ 1 @t8))\n(define @t15 () (List.Int.tl @t10))\n(define @t16 () (List.Int.elems @t15))\n(define @t17 () (+ 1 @t16))\n(define @t18 () (= List.Int.nil @t10))\n(define @t19 () (ite @t18 0 @t17))\n(define @t20 () (= @t11 @t19))\n(define @t21 () (forall @t6 (= @t4 (ite (= List.Int.nil @t1) 0 @t2))))\n(define @t22 () (= @t11 @t14))\n(assume @p1 @t7)\n(assume @p2 @t13)\n(step @p3 :rule refl :args (@t2))\n(step @p4 :rule refl :args (0))\n(step @p5 :rule eq-symm :args (@t1 List.Int.nil))\n(step @p6 :rule cong :premises (@p5 @p4 @p3) :args (@t3))\n(step @p7 :rule cong :premises (@p6) :args (@t5))\n(step @p8 :rule cong :premises (@p7) :args (@t7))\n(step @p9 :rule eq_resolve :premises (@p1 @p8))\n(step @p10 :rule arith_poly_norm :args ((= @t9 @t14)))\n(step @p11 :rule cong :premises (@p10) :args (@t12))\n(step @p12 :rule cong :premises (@p11) :args (@t13))\n(step @p13 :rule eq_resolve :premises (@p2 @p12))\n(step @p14 :rule ite-false-cond :args (0 @t14))\n(step @p15 :rule dt-collapse-selector :args ((= @t15 $xs)))\n(step @p16 :rule cong :premises (@p15) :args (@t16))\n(step @p17 :rule refl :args (1))\n(step @p18 :rule nary_cong :premises (@p17 @p16) :args (@t17))\n(step @p19 :rule dt-cons-eq-clash :args ((= @t18 false)))\n(step @p20 :rule cong :premises (@p19 @p4 @p18) :args (@t19))\n(step @p21 :rule trans :premises (@p20 @p14))\n(step @p22 :rule cong :premises (@p21) :args (@t20))\n(step @p23 :rule cong :premises (@p22) :args ((=> @t21 @t20)))\n(step @p24 :rule instantiate :premises (@p9) :args ((@list @t10)))\n(assume-push @p32 @t21)\n(step-pop @p33 :rule scope :premises (@p24))\n(step @p26 :rule process_scope :premises (@p33) :args (@t20))\n(step @p28 :rule eq_resolve :premises (@p26 @p23))\n(step @p29 :rule implies_elim :premises (@p28))\n(step @p30 :rule reordering :premises (@p29) :args ((or @t22 (not @t21))))\n(step @p31 false :rule chain_m_resolution :premises (@p30 @p13 @p9) :args (false (@list true false) (@list @t22 @t21)))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(declare-const $xs List.Int)\n(declare-const $x Int)\n(assert (not (= (List.Int.elems (List.Int.cons $x $xs)) (+ (List.Int.elems $xs) 1))))\n(check-sat)",
+      "query-digest": "0da4903438e06067afa9b17fecdc48ff67b93260db13fc4719f5ca0b92e6fae2",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|) (var x Int)) (holds (let (var a |Array[Int]|) (|list.to-array:Int| (var xs |List[Int]|)) (let (var a%1 |Array[Int]|) (|list.to-array:Int| (|list.cons:Int| (var x Int) (|list.array-list:Int| (var a |Array[Int]|)))) (int.eq (|list.elems:Int| (|list.array-list:Int| (var a%1 |Array[Int]|))) (int.add (|list.elems:Int| (var xs |List[Int]|)) 1))))))",
+  "proposition-digest": "a25624076a2c29697b0fb3acc0a731ff54e9fc4394fe345dc525856ed9bcacd6",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

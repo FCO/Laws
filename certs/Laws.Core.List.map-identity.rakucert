@@ -1,0 +1,64 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "f091327bc9af4e82bac1e97486dc93c6d38c90ccbeaec0d0b18d03896ff1b3a7",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::map-identity",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::map-identity#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (List.Int.cons (List.Int.hd @t1) (map.8d4f3ba11ebd (List.Int.tl @t1))))\n(define @t3 () (ite (= @t1 List.Int.nil) List.Int.nil @t2))\n(define @t4 () (map.8d4f3ba11ebd @t1))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (@list @t1))\n(define @t7 () (forall @t6 @t5))\n(define @t8 () (map.8d4f3ba11ebd List.Int.nil))\n(define @t9 () (List.Int.cons (List.Int.hd List.Int.nil) (map.8d4f3ba11ebd (List.Int.tl List.Int.nil))))\n(define @t10 () (ite (= List.Int.nil List.Int.nil) List.Int.nil @t9))\n(define @t11 () (= @t8 @t10))\n(define @t12 () (forall @t6 (= @t4 (ite (= List.Int.nil @t1) List.Int.nil @t2))))\n(define @t13 () (= List.Int.nil @t8))\n(assume @p1 @t7)\n(assume @p2 (not (= @t8 List.Int.nil)))\n(step @p3 :rule refl :args (@t2))\n(step @p4 :rule refl :args (List.Int.nil))\n(step @p5 :rule eq-symm :args (@t1 List.Int.nil))\n(step @p6 :rule cong :premises (@p5 @p4 @p3) :args (@t3))\n(step @p7 :rule cong :premises (@p6) :args (@t5))\n(step @p8 :rule cong :premises (@p7) :args (@t7))\n(step @p9 :rule eq_resolve :premises (@p1 @p8))\n(step @p10 :rule symm :premises (@p2))\n(step @p11 :rule eq-symm :args (@t8 List.Int.nil))\n(step @p12 :rule ite-true-cond :args (List.Int.nil @t9))\n(step @p13 :rule refl :args (@t9))\n(step @p14 :rule refl :args (List.Int.nil))\n(step @p15 :rule true_intro :premises (@p14))\n(step @p16 :rule cong :premises (@p15 @p4 @p13) :args (@t10))\n(step @p17 :rule trans :premises (@p16 @p12))\n(step @p18 :rule cong :premises (@p17) :args (@t11))\n(step @p19 :rule trans :premises (@p18 @p11))\n(step @p20 :rule cong :premises (@p19) :args ((=> @t12 @t11)))\n(step @p21 :rule instantiate :premises (@p9) :args ((@list List.Int.nil)))\n(assume-push @p29 @t12)\n(step-pop @p30 :rule scope :premises (@p21))\n(step @p23 :rule process_scope :premises (@p30) :args (@t11))\n(step @p25 :rule eq_resolve :premises (@p23 @p20))\n(step @p26 :rule implies_elim :premises (@p25))\n(step @p27 :rule reordering :premises (@p26) :args ((or @t13 (not @t12))))\n(step @p28 false :rule chain_m_resolution :premises (@p27 @p10 @p9) :args (false (@list true false) (@list @t13 @t12)))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec map.8d4f3ba11ebd ((a List.Int)) List.Int (ite (= a List.Int.nil) List.Int.nil (List.Int.cons (let (($_ (List.Int.hd a))) $_) (map.8d4f3ba11ebd (List.Int.tl a)))))\n(assert (not (= (map.8d4f3ba11ebd List.Int.nil) List.Int.nil)))\n(check-sat)",
+      "query-digest": "8f8078770623ce6e34118e58a275ad34f17c24ce1116315ba0ff8ab3d59a9e60",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%27, |$xs_t%28)",
+      "id": "Laws::Core::List::map-identity#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (List.Int.cons (List.Int.hd @t1) (map.8d4f3ba11ebd (List.Int.tl @t1))))\n(define @t3 () (ite (= @t1 List.Int.nil) List.Int.nil @t2))\n(define @t4 () (map.8d4f3ba11ebd @t1))\n(define @t5 () (= @t4 @t3))\n(define @t6 () (@list @t1))\n(define @t7 () (forall @t6 @t5))\n(define @t8 () (map.8d4f3ba11ebd $xs_t%28))\n(define @t9 () (List.Int.cons $xs_h%27 $xs_t%28))\n(define @t10 () (map.8d4f3ba11ebd @t9))\n(define @t11 () (List.Int.cons $xs_h%27 @t8))\n(define @t12 () (List.Int.tl @t9))\n(define @t13 () (map.8d4f3ba11ebd @t12))\n(define @t14 () (List.Int.hd @t9))\n(define @t15 () (List.Int.cons @t14 @t13))\n(define @t16 () (= List.Int.nil @t9))\n(define @t17 () (ite @t16 List.Int.nil @t15))\n(define @t18 () (= @t10 @t17))\n(define @t19 () (forall @t6 (= @t4 (ite (= List.Int.nil @t1) List.Int.nil @t2))))\n(define @t20 () (= @t10 @t11))\n(define @t21 () (not @t20))\n(define @t22 () (= @t9 @t10))\n(define @t23 () (= $xs_t%28 @t8))\n(define @t24 () (not @t23))\n(define @t25 () (not @t22))\n(define @t26 () (= @t11 @t10))\n(define @t27 () (and @t23 @t25))\n(assume @p1 @t7)\n(assume @p2 (= @t8 $xs_t%28))\n(assume @p3 (not (= @t10 @t9)))\n(step @p4 :rule refl :args (@t2))\n(step @p5 :rule refl :args (List.Int.nil))\n(step @p6 :rule eq-symm :args (@t1 List.Int.nil))\n(step @p7 :rule cong :premises (@p6 @p5 @p4) :args (@t3))\n(step @p8 :rule cong :premises (@p7) :args (@t5))\n(step @p9 :rule cong :premises (@p8) :args (@t7))\n(step @p10 :rule eq_resolve :premises (@p1 @p9))\n(step @p11 :rule ite-false-cond :args (List.Int.nil @t11))\n(step @p12 :rule dt-collapse-selector :args ((= @t12 $xs_t%28)))\n(step @p13 :rule cong :premises (@p12) :args (@t13))\n(step @p14 :rule dt-collapse-selector :args ((= @t14 $xs_h%27)))\n(step @p15 :rule cong :premises (@p14 @p13) :args (@t15))\n(step @p16 :rule dt-cons-eq-clash :args ((= @t16 false)))\n(step @p17 :rule cong :premises (@p16 @p5 @p15) :args (@t17))\n(step @p18 :rule trans :premises (@p17 @p11))\n(step @p19 :rule cong :premises (@p18) :args (@t18))\n(step @p20 :rule cong :premises (@p19) :args ((=> @t19 @t18)))\n(step @p21 :rule instantiate :premises (@p10) :args ((@list @t9)))\n(assume-push @p59 @t19)\n(step-pop @p60 :rule scope :premises (@p21))\n(step @p23 :rule process_scope :premises (@p60) :args (@t18))\n(step @p25 :rule eq_resolve :premises (@p23 @p20))\n(step @p26 :rule implies_elim :premises (@p25))\n(step @p27 :rule chain_m_resolution :premises (@p26 @p10) :args (@t20 (@list false) (@list @t19)))\n(step @p28 :rule symm :premises (@p2))\n(step @p29 :rule symm :premises (@p3))\n(step @p30 :rule refl :args (@t21))\n(step @p31 :rule bool-double-not-elim :args (@t22))\n(step @p32 :rule refl :args (@t24))\n(step @p33 :rule nary_cong :premises (@p32 @p31 @p30) :args ((or @t24 (not @t25) @t21)))\n(step @p34 :rule bool-eq-false :args (@t20))\n(step @p35 :rule symm :premises (@p34))\n(step @p36 :rule eq-symm :args (@t11 @t10))\n(step @p37 :rule cong :premises (@p36) :args ((not @t26)))\n(step @p38 :rule bool-eq-false :args (@t26))\n(step @p39 :rule trans :premises (@p38 @p37))\n(step @p40 :rule trans :premises (@p39 @p35))\n(step @p41 :rule false_intro :premises (@p29))\n(step @p42 :rule refl :args (@t10))\n(step @p43 :rule cong :premises (@p2) :args (@t11))\n(step @p44 :rule cong :premises (@p43 @p42) :args (@t26))\n(step @p45 :rule trans :premises (@p44 @p41))\n(step @p46 :rule eq_resolve :premises (@p45 @p40))\n(step @p47 :rule false_elim :premises (@p46))\n(assume-push @p61 @t23)\n(assume-push @p62 @t25)\n(step-pop @p63 :rule scope :premises (@p47))\n(step-pop @p64 :rule scope :premises (@p63))\n(step @p50 :rule process_scope :premises (@p64) :args (@t21))\n(step @p53 :rule implies_elim :premises (@p50))\n(step @p54 :rule cnf_and_neg :args (@t27))\n(step @p55 :rule resolution :premises (@p54 @p53) :args (true @t27))\n(step @p56 :rule eq_resolve :premises (@p55 @p33))\n(step @p57 :rule reordering :premises (@p56) :args ((or @t22 @t24 @t21)))\n(step @p58 false :rule chain_m_resolution :premises (@p57 @p29 @p28 @p27) :args (false (@list true false false) (@list @t22 @t23 @t20)))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec map.8d4f3ba11ebd ((a List.Int)) List.Int (ite (= a List.Int.nil) List.Int.nil (List.Int.cons (let (($_ (List.Int.hd a))) $_) (map.8d4f3ba11ebd (List.Int.tl a)))))\n(declare-const $xs_h%27 Int)\n(declare-const $xs_t%28 List.Int)\n(assert (= (map.8d4f3ba11ebd $xs_t%28) $xs_t%28))\n(assert (not (= (map.8d4f3ba11ebd (List.Int.cons $xs_h%27 $xs_t%28)) (List.Int.cons $xs_h%27 $xs_t%28))))\n(check-sat)",
+      "query-digest": "1a8e72b2ac1a50c03f49db10d32d928086801d14496dbcc1f0c3fce839cc6567",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|)) (holds (|list.eq:Int| (|list.seq-list:Int| (|list.map:Int:Int| (lambda ((var _ Int)) (var _ Int)) (var xs |List[Int]|))) (var xs |List[Int]|))))",
+  "proposition-digest": "341d606be23426063cfd84348707b11851a33e2f2eb427d4f78dd1f006e4d17c",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

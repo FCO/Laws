@@ -1,0 +1,58 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "39b3348bc2cbb9b65369d1c99f957ace97f18301c58a79fcad2abd5d26058fe8",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::List::num-append-assoc",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "base case $xs = ()",
+      "id": "Laws::Core::List::num-append-assoc#induction-base-xs",
+      "kind": "induction-base",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4318-163512E9/query.smt2:2.80: Could not find symbol Float64",
+        "status": "rejected"
+      },
+      "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(declare-const $ys List.Num)\n(declare-const $zs List.Num)\n(assert (not (= (List.Num.append $ys $zs) (List.Num.append $ys $zs))))\n(check-sat)",
+      "query-digest": "702b6643d0b3c9fb412c9569c66b44cd8ffc5c0c811aeee2c12cda22c03af80d",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "step case: from $xs.tail to $xs = ($xs_h%99, |$xs_t%100)",
+      "id": "Laws::Core::List::num-append-assoc#induction-step-xs",
+      "kind": "induction-step",
+      "method": "smt",
+      "proof-attempt": {
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4318-9E7352E7/query.smt2:2.80: Could not find symbol Float64",
+        "status": "rejected"
+      },
+      "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(declare-const $ys List.Num)\n(declare-const $zs List.Num)\n(declare-const $xs_h%99 Float64)\n(declare-const $xs_t%100 List.Num)\n(assert (= (List.Num.append (List.Num.append $xs_t%100 $ys) $zs) (List.Num.append $xs_t%100 (List.Num.append $ys $zs))))\n(assert (not (= (List.Num.cons $xs_h%99 (List.Num.append (List.Num.append $xs_t%100 $ys) $zs)) (List.Num.cons $xs_h%99 (List.Num.append $xs_t%100 (List.Num.append $ys $zs))))))\n(check-sat)",
+      "query-digest": "b4388164bcb3b508fb19dcbf36c120fb0412970e4894e2387eb2d11015ea30fc",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Num]|) (var ys |List[Num]|) (var zs |List[Num]|)) (holds (|list.eq:Num| (|list.append:Num| (|list.append:Num| (var xs |List[Num]|) (var ys |List[Num]|)) (var zs |List[Num]|)) (|list.append:Num| (var xs |List[Num]|) (|list.append:Num| (var ys |List[Num]|) (var zs |List[Num]|))))))",
+  "proposition-digest": "4231509fc2cc1e693d8eee5ff31babf302b4df156ba66b58afac7e594d066ceb",
+  "strategy": "induction on $xs (automatic)",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

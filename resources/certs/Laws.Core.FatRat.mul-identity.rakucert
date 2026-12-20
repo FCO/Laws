@@ -1,0 +1,49 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "4d3a8384893ec26a91b5331d2779a7bb83ee7f7746e042c27832a43338d6c486",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::FatRat::mul-identity",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::FatRat::mul-identity#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (to_real 1))\n(define @t2 () (/ @t1 @t1))\n(define @t3 () (* $a @t2))\n(define @t4 () (= @t3 $a))\n(define @t5 () (not @t4))\n(define @t6 () (/ @t1 1/1))\n(assume @p1 @t5)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($a))\n(step @p4 :rule refl :args ($a))\n(step @p5 :rule arith_poly_norm :args ((= (* $a 1/1) $a)))\n(step @p6 :rule evaluate :args (@t6))\n(step @p7 :rule evaluate :args (@t6))\n(step @p8 :rule symm :premises (@p7))\n(step @p9 :rule evaluate :args (@t2))\n(step @p10 :rule trans :premises (@p9 @p8))\n(step @p11 :rule trans :premises (@p10 @p6))\n(step @p12 :rule nary_cong :premises (@p4 @p11) :args (@t3))\n(step @p13 :rule trans :premises (@p12 @p5))\n(step @p14 :rule cong :premises (@p13 @p4) :args (@t4))\n(step @p15 :rule trans :premises (@p14 @p3))\n(step @p16 :rule cong :premises (@p15) :args (@t5))\n(step @p17 :rule trans :premises (@p16 @p2))\n(step @p18 false :rule eq_resolve :premises (@p1 @p17))\n"
+      },
+      "query": "(declare-const $a Real)\n(assert (not (= (* $a (/ (to_real 1) (to_real 1))) $a)))\n(check-sat)",
+      "query-digest": "0bf162bc14fcac3a3b75f756b6e151107ae519ff6d5e702f10e972ecce1cf25c",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "description": "rat.new at resources/laws/Laws/Core/FatRat.rakulaw:27:10: the denominator must not be zero (FatRat.new(n, 0) is not modelled)",
+      "id": "Laws::Core::FatRat::mul-identity#safety-1",
+      "kind": "safety",
+      "method": "normalization"
+    }
+  ],
+  "proposition": "(forall ((var a FatRat)) (holds (rat.eq (rat.mul (var a FatRat) (rat.new 1 1)) (var a FatRat))))",
+  "proposition-digest": "0f17aab0e951b180bdfcb656797617110408c375045de2cc65a7aeb3ec3de656",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

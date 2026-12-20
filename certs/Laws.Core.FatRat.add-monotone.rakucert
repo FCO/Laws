@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "88ae44e804389d8035c0bc11d7c46401048838b3ca2b038bcde303abad9a576c",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::FatRat::add-monotone",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::FatRat::add-monotone#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (>= $b $a))\n(define @t2 () (+ $b $c))\n(define @t3 () (+ $a $c))\n(define @t4 () (not (<= @t3 @t2)))\n(define @t5 () (+ (* -1/1 $a) $b))\n(define @t6 () (* -1/1 (- @t5 0/1)))\n(define @t7 () (>= @t5 0/1))\n(assume @p1 @t1)\n(assume @p2 @t4)\n(step @p3 :rule arith_poly_norm :args ((= (* -1/1 (- @t2 @t3)) @t6)))\n(step @p4 :rule arith_poly_norm_rel :premises (@p3) :args ((= (>= @t2 @t3) @t7)))\n(step @p5 :rule arith-elim-leq :args (@t3 @t2))\n(step @p6 :rule trans :premises (@p5 @p4))\n(step @p7 :rule cong :premises (@p6) :args (@t4))\n(step @p8 :rule eq_resolve :premises (@p2 @p7))\n(step @p9 :rule arith_poly_norm :args ((= (* -1/1 (- $b $a)) @t6)))\n(step @p10 :rule arith_poly_norm_rel :premises (@p9) :args ((= @t1 @t7)))\n(step @p11 :rule eq_resolve :premises (@p1 @p10))\n(step @p12 false :rule contra :premises (@p11 @p8))\n"
+      },
+      "query": "(declare-const $a Real)\n(declare-const $b Real)\n(declare-const $c Real)\n(assert (>= $b $a))\n(assert (not (<= (+ $a $c) (+ $b $c))))\n(check-sat)",
+      "query-digest": "9a29367f13fee6cb8aebe53b3bda1962310c7d9dae42c28f3037dc2876440ecd",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a FatRat) (var b FatRat) (var c FatRat)) (implies (holds (rat.ge (var b FatRat) (var a FatRat))) (holds (rat.le (rat.add (var a FatRat) (var c FatRat)) (rat.add (var b FatRat) (var c FatRat))))))",
+  "proposition-digest": "4b2e9c207f1eb00fa6939c12436f751516001178fcf3c783e1558defb79c59a2",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

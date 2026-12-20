@@ -3,9 +3,9 @@
     "foundation::hash-elems-nonnegative:Int",
     "foundation::hash-exists-set:Int"
   ],
-  "digest": "6d086c56fea27cc354f92252d25aa44f3088eb4678d76fe6e947783fadbb9318",
+  "digest": "57016327cfb4b68d122450e1873812f36cd8009ff17c9cb1f4053c8ca2798413",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "foundation::hash-elems-set:Int",
   "kind": "foundation",
   "obligations": [

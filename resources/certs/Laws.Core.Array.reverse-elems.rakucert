@@ -1,0 +1,45 @@
+{
+  "assumes": [
+    "Laws::Core::List::reverse-elems"
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "0622770c89e2c8af4960efc70181051a200d55ed428c29bde16f2fc9e4c540df",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Array::reverse-elems",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+        "Laws::Core::List::reverse-elems"
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Array::reverse-elems#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Int))\n(define @t2 () (List.Int.tl @t1))\n(define @t3 () (= @t1 List.Int.nil))\n(define @t4 () (@list @t1))\n(define @t5 () (@var \"b\" List.Int))\n(define @t6 () (List.Int.hd @t1))\n(define @t7 () (List.Int.reverse $a))\n(define @t8 () (List.Int.elems @t7))\n(define @t9 () (= @t8 (List.Int.elems $a)))\n(assume @p1 (forall @t4 (= (List.Int.elems @t1) (ite @t3 0 (+ 1 (List.Int.elems @t2))))))\n(assume @p2 (forall (@list @t1 @t5) (= (List.Int.append @t1 @t5) (ite @t3 @t5 (List.Int.cons @t6 (List.Int.append @t2 @t5))))))\n(assume @p3 (forall @t4 (= (List.Int.reverse @t1) (ite @t3 List.Int.nil (List.Int.append (List.Int.reverse @t2) (List.Int.cons @t6 List.Int.nil))))))\n(assume @p4 (and @t9 (= @t8 (List.Int.elems (List.Int.reverse @t7)))))\n(assume @p5 (not @t9))\n(step @p6 :rule and_elim :premises (@p4) :args (0))\n(step @p7 false :rule contra :premises (@p6 @p5))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(define-fun-rec List.Int.elems ((a List.Int)) Int (ite (= a List.Int.nil) 0 (+ 1 (List.Int.elems (List.Int.tl a)))))\n(define-fun-rec List.Int.append ((a List.Int) (b List.Int)) List.Int (ite (= a List.Int.nil) b (List.Int.cons (List.Int.hd a) (List.Int.append (List.Int.tl a) b))))\n(define-fun-rec List.Int.reverse ((a List.Int)) List.Int (ite (= a List.Int.nil) List.Int.nil (List.Int.append (List.Int.reverse (List.Int.tl a)) (List.Int.cons (List.Int.hd a) List.Int.nil))))\n(declare-const $a List.Int)\n; fact Laws::Core::List::reverse-elems\n(assert (! (and (= (List.Int.elems (List.Int.reverse $a)) (List.Int.elems $a)) (= (List.Int.elems (List.Int.reverse $a)) (List.Int.elems (List.Int.reverse (List.Int.reverse $a))))) :named fact!0))\n(assert (not (= (List.Int.elems (List.Int.reverse $a)) (List.Int.elems $a))))\n(check-sat)",
+      "query-digest": "5a21bd05db0271dabc49b4d1eeeab0030a273fe6c65a76ab2c00a6015116f46f",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a |Array[Int]|)) (holds (int.eq (|list.elems:Int| (|list.seq-list:Int| (|list.reverse:Int| (|list.array-list:Int| (var a |Array[Int]|))))) (|list.elems:Int| (|list.array-list:Int| (var a |Array[Int]|))))))",
+  "proposition-digest": "906ddeafb6f90b2713f6ce21b0cbbcb6fdadff6d7cd2179bb6369ea7d391b987",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

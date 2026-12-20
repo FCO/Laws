@@ -1,0 +1,49 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "395125fd99b8b0131d51c4a44f8caf4a1458289d5339501c1961d315b3a333bf",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::div-by-one",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::div-by-one#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (- 1))\n(define @t2 () (- $a))\n(define @t3 () (div @t2 @t1))\n(define @t4 () (> 1 0))\n(define @t5 () (ite @t4 (div $a 1) @t3))\n(define @t6 () (= @t5 $a))\n(define @t7 () (not @t6))\n(define @t8 () (* -1 $a))\n(define @t9 () (div_total @t8 1))\n(define @t10 () (* -1 @t9))\n(define @t11 () (- -1))\n(define @t12 () (div_total @t8 @t11))\n(assume @p1 @t7)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args ($a))\n(step @p4 :rule refl :args ($a))\n(step @p5 :rule ite-true-cond :args ($a $a))\n(step @p6 :rule arith_poly_norm :args ((= (* -1 @t8) $a)))\n(step @p7 :rule arith-int-div-total-one :args (@t8))\n(step @p8 :rule refl :args (-1))\n(step @p9 :rule nary_cong :premises (@p8 @p7) :args (@t10))\n(step @p10 :rule trans :premises (@p9 @p6))\n(step @p11 :rule arith_poly_norm :args ((= (- @t9) @t10)))\n(step @p12 :rule trans :premises (@p11 @p10))\n(step @p13 :rule evaluate :args (@t11))\n(step @p14 :rule cong :premises (@p13) :args (@t12))\n(step @p15 :rule cong :premises (@p14) :args ((- @t12)))\n(step @p16 :rule evaluate :args ((< -1 0)))\n(step @p17 :rule arith-int-div-total-neg :premises (@p16) :args (@t8 -1))\n(step @p18 :rule trans :premises (@p17 @p15))\n(step @p19 :rule trans :premises (@p18 @p12))\n(step @p20 :rule evaluate :args ((= -1 0)))\n(step @p21 :rule arith-int-div-total :premises (@p20) :args (@t8 -1))\n(step @p22 :rule trans :premises (@p21 @p19))\n(step @p23 :rule evaluate :args (@t1))\n(step @p24 :rule arith_poly_norm :args ((= @t2 @t8)))\n(step @p25 :rule cong :premises (@p24 @p23) :args (@t3))\n(step @p26 :rule trans :premises (@p25 @p22))\n(step @p27 :rule arith-int-div-total-one :args ($a))\n(step @p28 :rule evaluate :args ((= 1 0)))\n(step @p29 :rule arith-int-div-total :premises (@p28) :args ($a 1))\n(step @p30 :rule trans :premises (@p29 @p27))\n(step @p31 :rule evaluate :args (@t4))\n(step @p32 :rule cong :premises (@p31 @p30 @p26) :args (@t5))\n(step @p33 :rule trans :premises (@p32 @p5))\n(step @p34 :rule cong :premises (@p33 @p4) :args (@t6))\n(step @p35 :rule trans :premises (@p34 @p3))\n(step @p36 :rule cong :premises (@p35) :args (@t7))\n(step @p37 :rule trans :premises (@p36 @p2))\n(step @p38 false :rule eq_resolve :premises (@p1 @p37))\n"
+      },
+      "query": "(declare-const $a Int)\n(assert (not (= (ite (> 1 0) (div $a 1) (div (- $a) (- 1))) $a)))\n(check-sat)",
+      "query-digest": "84654360074ade80a5b142c7b654abc77691f711b369882d7dae8feabfc6566d",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "description": "int.div at resources/laws/Laws/Core/Int.rakulaw:141:5: divisor must not be zero",
+      "id": "Laws::Core::Int::div-by-one#safety-1",
+      "kind": "safety",
+      "method": "normalization"
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (holds (int.eq (int.div (var a Int) 1) (var a Int))))",
+  "proposition-digest": "76c23b680f3467bd8f8cb95fbedac9d3458021b620dcd27cfde38ee5095bcfe0",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

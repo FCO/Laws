@@ -1,0 +1,49 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "1c8f196fa1d2300fcc3157b7dfb7f0658397dd8cffccea59b5f4a80bdd35310f",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::FatRat::sub-self",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::FatRat::sub-self#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (to_real 0))\n(define @t2 () (/ @t1 (to_real 1)))\n(define @t3 () (- $a $a))\n(define @t4 () (= @t3 @t2))\n(define @t5 () (not @t4))\n(define @t6 () (/ @t1 1/1))\n(assume @p1 @t5)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule evaluate :args ((= 0/1 0/1)))\n(step @p4 :rule evaluate :args (@t6))\n(step @p5 :rule evaluate :args (@t6))\n(step @p6 :rule symm :premises (@p5))\n(step @p7 :rule evaluate :args (@t2))\n(step @p8 :rule trans :premises (@p7 @p6))\n(step @p9 :rule trans :premises (@p8 @p4))\n(step @p10 :rule arith_poly_norm :args ((= @t3 0/1)))\n(step @p11 :rule cong :premises (@p10 @p9) :args (@t4))\n(step @p12 :rule trans :premises (@p11 @p3))\n(step @p13 :rule cong :premises (@p12) :args (@t5))\n(step @p14 :rule trans :premises (@p13 @p2))\n(step @p15 false :rule eq_resolve :premises (@p1 @p14))\n"
+      },
+      "query": "(declare-const $a Real)\n(assert (not (= (- $a $a) (/ (to_real 0) (to_real 1)))))\n(check-sat)",
+      "query-digest": "6eee0ac4f76433a37296cf4ce8dce0aa0a5b74b5b9ee672962554d99cc951cfb",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "description": "rat.new at resources/laws/Laws/Core/FatRat.rakulaw:31:16: the denominator must not be zero (FatRat.new(n, 0) is not modelled)",
+      "id": "Laws::Core::FatRat::sub-self#safety-1",
+      "kind": "safety",
+      "method": "normalization"
+    }
+  ],
+  "proposition": "(forall ((var a FatRat)) (holds (rat.eq (rat.sub (var a FatRat) (var a FatRat)) (rat.new 0 1))))",
+  "proposition-digest": "0928b408e389cb9a6864550a51481b3f4f7d0095407efa21e0e5a89b1e8632d6",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

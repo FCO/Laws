@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "068f189708fa644526ac14b7f7e8477d1020616f14e11ed32199cda354ae337a",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::mul-associative",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::mul-associative#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (* $b $c))\n(define @t2 () (* $a @t1))\n(define @t3 () (* $a $b))\n(define @t4 () (* @t3 $c))\n(define @t5 () (= @t4 @t2))\n(define @t6 () (not @t5))\n(define @t7 () (* $a $b $c))\n(define @t8 () (* $b $c))\n(define @t9 () (* $a $b))\n(assume @p1 @t6)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args (@t7))\n(step @p4 :rule arith_poly_norm :args ((= (* $a @t8) @t7)))\n(step @p5 :rule arith_poly_norm :args ((= @t1 @t8)))\n(step @p6 :rule refl :args ($a))\n(step @p7 :rule nary_cong :premises (@p6 @p5) :args (@t2))\n(step @p8 :rule trans :premises (@p7 @p4))\n(step @p9 :rule arith_poly_norm :args ((= (* @t9 $c) @t7)))\n(step @p10 :rule refl :args ($c))\n(step @p11 :rule arith_poly_norm :args ((= @t3 @t9)))\n(step @p12 :rule nary_cong :premises (@p11 @p10) :args (@t4))\n(step @p13 :rule trans :premises (@p12 @p9))\n(step @p14 :rule cong :premises (@p13 @p8) :args (@t5))\n(step @p15 :rule trans :premises (@p14 @p3))\n(step @p16 :rule cong :premises (@p15) :args (@t6))\n(step @p17 :rule trans :premises (@p16 @p2))\n(step @p18 false :rule eq_resolve :premises (@p1 @p17))\n"
+      },
+      "query": "(declare-const $a Int)\n(declare-const $b Int)\n(declare-const $c Int)\n(assert (not (= (* (* $a $b) $c) (* $a (* $b $c)))))\n(check-sat)",
+      "query-digest": "d31d262d962667bd807d2cf78d1faff4aaf2ba81086045688c6aab22991391a2",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int) (var b Int) (var c Int)) (holds (int.eq (int.mul (int.mul (var a Int) (var b Int)) (var c Int)) (int.mul (var a Int) (int.mul (var b Int) (var c Int))))))",
+  "proposition-digest": "1c6a58473d8bbff513ec744f0d7688870d3787994f6dbc36ce67978215dc4eb5",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

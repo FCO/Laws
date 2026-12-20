@@ -1,0 +1,85 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "c9ae2efa22b1db18abe907e0e1e77ce16321dfac169098f6a5bf6ef83140f8e7",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Array::bool-list-index",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Array::bool-list-index#main-4",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"i\" Int))\n(define @t2 () (@var \"a\" List.Bool))\n(define @t3 () (List.Bool.tl @t2))\n(define @t4 () (List.Bool.at $a $i))\n(define @t5 () (not (= @t4 @t4)))\n(assume @p1 (forall (@list @t2 @t1) (= (List.Bool.at @t2 @t1) (ite (<= @t1 0) (List.Bool.hd @t2) (List.Bool.at @t3 (- @t1 1))))))\n(assume @p2 (forall (@list @t2) (= (List.Bool.elems @t2) (ite (= @t2 List.Bool.nil) 0 (+ 1 (List.Bool.elems @t3))))))\n(assume @p3 (and (<= 0 $i) (< $i (List.Bool.elems $a))))\n(assume @p4 @t5)\n(step @p5 :rule evaluate :args ((not true)))\n(step @p6 :rule eq-refl :args (@t4))\n(step @p7 :rule cong :premises (@p6) :args (@t5))\n(step @p8 :rule trans :premises (@p7 @p5))\n(step @p9 false :rule eq_resolve :premises (@p4 @p8))\n"
+      },
+      "query": "(declare-datatypes ((List.Bool 0)) (((List.Bool.nil) (List.Bool.cons (List.Bool.hd Bool) (List.Bool.tl List.Bool)))))\n(define-fun-rec List.Bool.at ((a List.Bool) (i Int)) Bool (ite (<= i 0) (List.Bool.hd a) (List.Bool.at (List.Bool.tl a) (- i 1))))\n(define-fun-rec List.Bool.elems ((a List.Bool)) Int (ite (= a List.Bool.nil) 0 (+ 1 (List.Bool.elems (List.Bool.tl a)))))\n(declare-const $a List.Bool)\n(declare-const $i Int)\n(assert (and (<= 0 $i) (< $i (List.Bool.elems $a))))\n(assert (not (= (List.Bool.at $a $i) (List.Bool.at $a $i))))\n(check-sat)",
+      "query-digest": "53a47ae69c66e9e1b84c4df6dd0694e328850a352981385dcca2a4b70f925097",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "list.at:Bool at resources/laws/Laws/Core/Array.rakulaw:34:5: the index must be in range (0 <= index < elems); otherwise Raku returns Any or an X::OutOfRange Failure",
+      "id": "Laws::Core::Array::bool-list-index#safety-2",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Bool))\n(define @t2 () (List.Bool.elems $a))\n(define @t3 () (and (<= 0 $i) (< $i @t2)))\n(define @t4 () (not @t3))\n(define @t5 () (+ $i (* -1 @t2)))\n(define @t6 () (>= $i @t2))\n(assume @p1 (forall (@list @t1) (= (List.Bool.elems @t1) (ite (= @t1 List.Bool.nil) 0 (+ 1 (List.Bool.elems (List.Bool.tl @t1)))))))\n(assume @p2 @t3)\n(assume @p3 @t4)\n(step @p4 :rule arith_poly_norm :args ((= (* 1 (- $i @t2)) (* 1 (- @t5 0)))))\n(step @p5 :rule arith_poly_norm_rel :premises (@p4) :args ((= @t6 (>= @t5 0))))\n(step @p6 :rule cong :premises (@p5) :args ((not @t6)))\n(step @p7 :rule arith-elim-lt :args ($i @t2))\n(step @p8 :rule trans :premises (@p7 @p6))\n(step @p9 :rule arith-elim-leq :args (0 $i))\n(step @p10 :rule nary_cong :premises (@p9 @p8) :args (@t3))\n(step @p11 :rule cong :premises (@p10) :args (@t4))\n(step @p12 :rule eq_resolve :premises (@p3 @p11))\n(step @p13 :rule and_elim :premises (@p2) :args (1))\n(step @p14 :rule eq_resolve :premises (@p13 @p8))\n(step @p15 :rule and_elim :premises (@p2) :args (0))\n(step @p16 :rule eq_resolve :premises (@p15 @p9))\n(step @p17 :rule and_intro :premises (@p16 @p14))\n(step @p18 false :rule contra :premises (@p17 @p12))\n"
+      },
+      "query": "(declare-datatypes ((List.Bool 0)) (((List.Bool.nil) (List.Bool.cons (List.Bool.hd Bool) (List.Bool.tl List.Bool)))))\n(define-fun-rec List.Bool.elems ((a List.Bool)) Int (ite (= a List.Bool.nil) 0 (+ 1 (List.Bool.elems (List.Bool.tl a)))))\n(declare-const $a List.Bool)\n(declare-const $i Int)\n(assert (and (<= 0 $i) (< $i (List.Bool.elems $a))))\n(assert (not (and (<= 0 $i) (< $i (List.Bool.elems $a)))))\n(check-sat)",
+      "query-digest": "edecda827c24cd616d66ab0e35b502cce144a1535341cc5e01ae592eebdced68",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    },
+    {
+      "assumes": [
+      ],
+      "description": "list.at:Bool at resources/laws/Laws/Core/Array.rakulaw:34:20: the index must be in range (0 <= index < elems); otherwise Raku returns Any or an X::OutOfRange Failure",
+      "id": "Laws::Core::Array::bool-list-index#safety-3",
+      "kind": "safety",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (@var \"a\" List.Bool))\n(define @t2 () (List.Bool.elems $a))\n(define @t3 () (and (<= 0 $i) (< $i @t2)))\n(define @t4 () (not @t3))\n(define @t5 () (+ $i (* -1 @t2)))\n(define @t6 () (>= $i @t2))\n(assume @p1 (forall (@list @t1) (= (List.Bool.elems @t1) (ite (= @t1 List.Bool.nil) 0 (+ 1 (List.Bool.elems (List.Bool.tl @t1)))))))\n(assume @p2 @t3)\n(assume @p3 @t4)\n(step @p4 :rule arith_poly_norm :args ((= (* 1 (- $i @t2)) (* 1 (- @t5 0)))))\n(step @p5 :rule arith_poly_norm_rel :premises (@p4) :args ((= @t6 (>= @t5 0))))\n(step @p6 :rule cong :premises (@p5) :args ((not @t6)))\n(step @p7 :rule arith-elim-lt :args ($i @t2))\n(step @p8 :rule trans :premises (@p7 @p6))\n(step @p9 :rule arith-elim-leq :args (0 $i))\n(step @p10 :rule nary_cong :premises (@p9 @p8) :args (@t3))\n(step @p11 :rule cong :premises (@p10) :args (@t4))\n(step @p12 :rule eq_resolve :premises (@p3 @p11))\n(step @p13 :rule and_elim :premises (@p2) :args (1))\n(step @p14 :rule eq_resolve :premises (@p13 @p8))\n(step @p15 :rule and_elim :premises (@p2) :args (0))\n(step @p16 :rule eq_resolve :premises (@p15 @p9))\n(step @p17 :rule and_intro :premises (@p16 @p14))\n(step @p18 false :rule contra :premises (@p17 @p12))\n"
+      },
+      "query": "(declare-datatypes ((List.Bool 0)) (((List.Bool.nil) (List.Bool.cons (List.Bool.hd Bool) (List.Bool.tl List.Bool)))))\n(define-fun-rec List.Bool.elems ((a List.Bool)) Int (ite (= a List.Bool.nil) 0 (+ 1 (List.Bool.elems (List.Bool.tl a)))))\n(declare-const $a List.Bool)\n(declare-const $i Int)\n(assert (and (<= 0 $i) (< $i (List.Bool.elems $a))))\n(assert (not (and (<= 0 $i) (< $i (List.Bool.elems $a)))))\n(check-sat)",
+      "query-digest": "edecda827c24cd616d66ab0e35b502cce144a1535341cc5e01ae592eebdced68",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a |Array[Bool]|) (var i Int)) (implies (holds (bool.and (int.le 0 (var i Int)) (int.lt (var i Int) (|list.elems:Bool| (|list.array-list:Bool| (var a |Array[Bool]|)))))) (holds (bool.eq (|list.at:Bool| (|list.array-list:Bool| (var a |Array[Bool]|)) (var i Int)) (|list.at:Bool| (|list.array-list:Bool| (var a |Array[Bool]|)) (var i Int))))))",
+  "proposition-digest": "09594b8fd89dfb6ba78822a93a65a5fb7fd77e272209c0a6df733e3626542b48",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

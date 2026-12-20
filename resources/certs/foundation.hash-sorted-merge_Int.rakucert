@@ -3,9 +3,9 @@
     "foundation::hash-set-set:Int",
     "foundation::hash-sorted-set:Int"
   ],
-  "digest": "002ad7e6e8bcca3d9a740a38ff15b2e0081852b23942f7e07054ac0caef48ef6",
+  "digest": "0c70680334d31bd7c4c7073afc9c5737712e1d396411ec82c975e24fb0cb2de8",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "foundation::hash-sorted-merge:Int",
   "kind": "foundation",
   "obligations": [

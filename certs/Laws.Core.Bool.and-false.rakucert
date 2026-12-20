@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "f0096cb5110f8d34fffa1a9bbddd81fed8addb3797993400c36c2a904ecca42e",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Bool::and-false",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Bool::and-false#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (and $a false))\n(define @t2 () (= @t1 false))\n(define @t3 () (not @t2))\n(assume @p1 @t3)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule evaluate :args ((not false)))\n(step @p4 :rule absorb :args (@t2))\n(step @p5 :rule cong :premises (@p4) :args ((not @t1)))\n(step @p6 :rule trans :premises (@p5 @p3))\n(step @p7 :rule bool-eq-false :args (@t1))\n(step @p8 :rule trans :premises (@p7 @p6))\n(step @p9 :rule cong :premises (@p8) :args (@t3))\n(step @p10 :rule trans :premises (@p9 @p2))\n(step @p11 false :rule eq_resolve :premises (@p1 @p10))\n"
+      },
+      "query": "(declare-const $a Bool)\n(assert (not (= (and $a false) false)))\n(check-sat)",
+      "query-digest": "c13865ce478b4203e3ce0665b41d64454901d25b26438d06a10225e9ae768270",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Bool)) (holds (bool.eq (bool.and (var a Bool) False) False)))",
+  "proposition-digest": "6dfec838bba76e9af7ab2b4124c7a713a7f77a529838af086ad5b3286c0f730c",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

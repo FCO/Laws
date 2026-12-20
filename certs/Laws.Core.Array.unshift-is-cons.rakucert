@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "af9fcca28358564623f78942a01bf1ac35557d4745c60c717d4d53182d6629f7",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Array::unshift-is-cons",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Array::unshift-is-cons#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (List.Int.cons $x $xs))\n(define @t2 () (not (= @t1 @t1)))\n(assume @p1 @t2)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args (@t1))\n(step @p4 :rule cong :premises (@p3) :args (@t2))\n(step @p5 :rule trans :premises (@p4 @p2))\n(step @p6 false :rule eq_resolve :premises (@p1 @p5))\n"
+      },
+      "query": "(declare-datatypes ((List.Int 0)) (((List.Int.nil) (List.Int.cons (List.Int.hd Int) (List.Int.tl List.Int)))))\n(declare-const $xs List.Int)\n(declare-const $x Int)\n(assert (not (= (List.Int.cons $x $xs) (List.Int.cons $x $xs))))\n(check-sat)",
+      "query-digest": "21addc8366fdfec477efa72c1f48dc3263513513534dd029726cc5ef7512e38a",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var xs |List[Int]|) (var x Int)) (holds (let (var a |Array[Int]|) (|list.to-array:Int| (var xs |List[Int]|)) (let (var a%1 |Array[Int]|) (|list.to-array:Int| (|list.cons:Int| (var x Int) (|list.array-list:Int| (var a |Array[Int]|)))) (|list.eq:Int| (|list.array-list:Int| (var a%1 |Array[Int]|)) (|list.cons:Int| (var x Int) (var xs |List[Int]|)))))))",
+  "proposition-digest": "9650ebb88921d493a1eee18fa1920dd3a5f30126daaf3b49c6af1ff0045e040e",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

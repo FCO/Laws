@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "b4c178c94f7b7719059989d1d89136ab76bad6b57fd814a75173b3b9c410effb",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::le-antisymmetric",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::le-antisymmetric#main-2",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= $a $b))\n(define @t2 () (not @t1))\n(define @t3 () (+ $a (* -1 $b)))\n(define @t4 () (= (* 1 (- $a $b)) (* 1 (- @t3 0))))\n(define @t5 () (+ $b 1))\n(define @t6 () (>= $a @t5))\n(assume @p1 (and (<= $a $b) (<= $b $a)))\n(assume @p2 @t2)\n(step @p3 :rule arith_poly_norm :args (@t4))\n(step @p4 :rule arith_poly_norm_rel :premises (@p3) :args ((= @t1 (= @t3 0))))\n(step @p5 :rule cong :premises (@p4) :args (@t2))\n(step @p6 :rule eq_resolve :premises (@p2 @p5))\n(step @p7 :rule arith_poly_norm :args (@t4))\n(step @p8 :rule arith_poly_norm_rel :premises (@p7) :args ((= (>= $a $b) (>= @t3 0))))\n(step @p9 :rule arith-elim-leq :args ($b $a))\n(step @p10 :rule trans :premises (@p9 @p8))\n(step @p11 :rule and_elim :premises (@p1) :args (1))\n(step @p12 :rule eq_resolve :premises (@p11 @p10))\n(step @p13 :rule arith-elim-lt :args (@t3 1))\n(step @p14 :rule symm :premises (@p13))\n(step @p15 :rule arith_poly_norm :args ((= (* -1 (- $a @t5)) (* -1 (- @t3 1)))))\n(step @p16 :rule arith_poly_norm_rel :premises (@p15) :args ((= @t6 (>= @t3 1))))\n(step @p17 :rule cong :premises (@p16) :args ((not @t6)))\n(step @p18 :rule arith-leq-norm :args ($a $b))\n(step @p19 :rule trans :premises (@p18 @p17))\n(step @p20 :rule and_elim :premises (@p1) :args (0))\n(step @p21 :rule eq_resolve :premises (@p20 @p19))\n(step @p22 :rule eq_resolve :premises (@p21 @p14))\n(step @p23 :rule int_tight_ub :premises (@p22))\n(step @p24 :rule arith_trichotomy :premises (@p23 @p12))\n(step @p25 false :rule contra :premises (@p24 @p6))\n"
+      },
+      "query": "(declare-const $a Int)\n(declare-const $b Int)\n(assert (and (<= $a $b) (<= $b $a)))\n(assert (not (= $a $b)))\n(check-sat)",
+      "query-digest": "0e192dd4ae4dd1b2a34c532ede9199e698615cabc310d83e443919d0f69df070",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int) (var b Int)) (implies (holds (bool.and (int.le (var a Int) (var b Int)) (int.le (var b Int) (var a Int)))) (holds (int.eq (var a Int) (var b Int)))))",
+  "proposition-digest": "56964d80d762a8611ce222026ccd1f1ccce121fd9b1bf10fb7a2fd54421adda8",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

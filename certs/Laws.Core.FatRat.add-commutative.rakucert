@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "13f62340dce34745e0c2a5a491f53e46b66a285e8eace040526ba70b37f8a309",
+  "digest": "a46c1c93e7a6057416b4bf2bd7879434ea0607a767c7431f725397a69b9872c2",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::FatRat::add-commutative",
   "kind": "law",
   "obligations": [

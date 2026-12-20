@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "175228b89ec0b8ab60fb16afd0137d7277d974381e93d05497244c9aca6add81",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::pow-two",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::pow-two#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (* $a $a))\n(define @t2 () (not (= @t1 @t1)))\n(assume @p1 @t2)\n(step @p2 :rule evaluate :args ((not true)))\n(step @p3 :rule eq-refl :args (@t1))\n(step @p4 :rule cong :premises (@p3) :args (@t2))\n(step @p5 :rule trans :premises (@p4 @p2))\n(step @p6 false :rule eq_resolve :premises (@p1 @p5))\n"
+      },
+      "query": "(declare-const $a Int)\n(assert (not (= (* $a $a) (* $a $a))))\n(check-sat)",
+      "query-digest": "6af886f08ce4d93f4d586fcb017edab8ea0c405e5893633253b6963953d91a94",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (holds (int.eq (int.mul (var a Int) (var a Int)) (int.mul (var a Int) (var a Int)))))",
+  "proposition-digest": "049a916373aa9b062905fb0f1f7a0e37a7ee509c1df4dce48c87e2f6ae1c0b0c",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

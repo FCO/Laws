@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "284ed7f4b010792e180c49b570101ae987f339421d05551c97390214a4d004c0",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::trichotomy",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::trichotomy#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (= $a $b))\n(define @t2 () (or (< $a $b) @t1 (> $a $b)))\n(define @t3 () (not @t2))\n(define @t4 () (+ $a (* -1 $b)))\n(define @t5 () (>= @t4 1))\n(define @t6 () (+ 0 1))\n(define @t7 () (>= @t4 @t6))\n(define @t8 () (+ $b 1))\n(define @t9 () (>= $a @t8))\n(define @t10 () (= (* 1 (- $a $b)) (* 1 (- @t4 0))))\n(define @t11 () (>= $a $b))\n(assume @p1 @t3)\n(step @p2 :rule bool-double-not-elim :args (@t5))\n(step @p3 :rule evaluate :args (@t6))\n(step @p4 :rule cong :premises (@p3) :args (@t7))\n(step @p5 :rule cong :premises (@p4) :args ((not @t7)))\n(step @p6 :rule arith-leq-norm :args (@t4 0))\n(step @p7 :rule trans :premises (@p6 @p5))\n(step @p8 :rule cong :premises (@p7) :args ((not (<= @t4 0))))\n(step @p9 :rule trans :premises (@p8 @p2))\n(step @p10 :rule arith-elim-leq :args (@t4 0))\n(step @p11 :rule symm :premises (@p10))\n(step @p12 :rule cong :premises (@p11) :args ((not (>= 0 @t4))))\n(step @p13 :rule arith-elim-gt :args (@t4 0))\n(step @p14 :rule trans :premises (@p13 @p12))\n(step @p15 :rule trans :premises (@p14 @p9))\n(step @p16 :rule cong :premises (@p15) :args ((not (> @t4 0))))\n(step @p17 :rule symm :premises (@p16))\n(step @p18 :rule trans :premises (@p7 @p17))\n(step @p19 :rule arith-elim-lt :args (@t4 1))\n(step @p20 :rule symm :premises (@p19))\n(step @p21 :rule arith_poly_norm :args ((= (* -1 (- $a @t8)) (* -1 (- @t4 1)))))\n(step @p22 :rule arith_poly_norm_rel :premises (@p21) :args ((= @t9 @t5)))\n(step @p23 :rule cong :premises (@p22) :args ((not @t9)))\n(step @p24 :rule arith-leq-norm :args ($a $b))\n(step @p25 :rule trans :premises (@p24 @p23))\n(step @p26 :rule cong :premises (@p25) :args ((not (<= $a $b))))\n(step @p27 :rule trans :premises (@p26 @p2))\n(step @p28 :rule arith-elim-leq :args ($a $b))\n(step @p29 :rule symm :premises (@p28))\n(step @p30 :rule cong :premises (@p29) :args ((not (>= $b $a))))\n(step @p31 :rule arith-elim-gt :args ($a $b))\n(step @p32 :rule trans :premises (@p31 @p30))\n(step @p33 :rule trans :premises (@p32 @p27))\n(step @p34 :rule refl :args (@t1))\n(step @p35 :rule arith_poly_norm :args (@t10))\n(step @p36 :rule arith_poly_norm_rel :premises (@p35) :args ((= @t11 (>= @t4 0))))\n(step @p37 :rule cong :premises (@p36) :args ((not @t11)))\n(step @p38 :rule arith-elim-lt :args ($a $b))\n(step @p39 :rule trans :premises (@p38 @p37))\n(step @p40 :rule nary_cong :premises (@p39 @p34 @p33) :args (@t2))\n(step @p41 :rule cong :premises (@p40) :args (@t3))\n(step @p42 :rule eq_resolve :premises (@p1 @p41))\n(step @p43 :rule not_or_elim :premises (@p42) :args (2))\n(step @p44 :rule eq_resolve :premises (@p43 @p20))\n(step @p45 :rule int_tight_ub :premises (@p44))\n(step @p46 :rule eq_resolve :premises (@p45 @p18))\n(step @p47 :rule arith_poly_norm :args (@t10))\n(step @p48 :rule arith_poly_norm_rel :premises (@p47) :args ((= @t1 (= @t4 0))))\n(step @p49 :rule cong :premises (@p48) :args ((not @t1)))\n(step @p50 :rule not_or_elim :premises (@p42) :args (1))\n(step @p51 :rule eq_resolve :premises (@p50 @p49))\n(step @p52 :rule not_or_elim :premises (@p42) :args (0))\n(step @p53 :rule not_not_elim :premises (@p52))\n(step @p54 :rule arith_trichotomy :premises (@p53 @p51))\n(step @p55 false :rule contra :premises (@p54 @p46))\n"
+      },
+      "query": "(declare-const $a Int)\n(declare-const $b Int)\n(assert (not (or (< $a $b) (= $a $b) (> $a $b))))\n(check-sat)",
+      "query-digest": "4ae4e6243cc92f445654496e38dc840f9cb6415639aebf117993aa6c64f6fc53",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int) (var b Int)) (or (holds (int.lt (var a Int) (var b Int))) (holds (int.eq (var a Int) (var b Int))) (holds (int.gt (var a Int) (var b Int)))))",
+  "proposition-digest": "86dbad8d5bedc2b9f95ac8d52db310f03288a4bc3f77de59430da294c7df72b2",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

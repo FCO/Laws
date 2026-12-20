@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "9914d0f7087d848d49701a4f76cc816aecd3ade89736cbe7aebff307a790a968",
+  "digest": "7cf5a409859272b827159f3018712e64abfcd402f083b56f0157610cb8cf017d",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Bool::or-associative",
   "kind": "law",
   "obligations": [

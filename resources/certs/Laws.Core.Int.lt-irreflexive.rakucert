@@ -1,0 +1,43 @@
+{
+  "assumes": [
+  ],
+  "classes": {
+  },
+  "definitions": {
+  },
+  "digest": "f918f20dfe1991f80b90b7991da88b13070aad78fc65ee6d7d506055c55967dc",
+  "format": "laws-cert/1",
+  "foundation": "laws-foundation-0.7.0",
+  "identity": "Laws::Core::Int::lt-irreflexive",
+  "kind": "law",
+  "obligations": [
+    {
+      "assumes": [
+      ],
+      "description": "premises imply the conclusion",
+      "id": "Laws::Core::Int::lt-irreflexive#main-1",
+      "kind": "main",
+      "method": "smt",
+      "proof": {
+        "checker": "ethos version 0.3.0",
+        "format": "cpc",
+        "premises": "all assertions",
+        "signature-digest": "261924172e241f0fa87edbd640bb908e68cc54e0850a7049b240da6e8be706e9",
+        "text": "(define @t1 () (< $a $a))\n(define @t2 () (+ $a 1))\n(define @t3 () (- $a @t2))\n(assume @p1 (not (not @t1)))\n(step @p2 :rule evaluate :args ((>= -1 0)))\n(step @p3 :rule refl :args (0))\n(step @p4 :rule arith_poly_norm :args ((= @t3 -1)))\n(step @p5 :rule cong :premises (@p4 @p3) :args ((>= @t3 0)))\n(step @p6 :rule trans :premises (@p5 @p2))\n(step @p7 :rule arith-geq-norm1-int :args ($a @t2))\n(step @p8 :rule trans :premises (@p7 @p6))\n(step @p9 :rule arith-elim-int-lt :args ($a $a))\n(step @p10 :rule trans :premises (@p9 @p8))\n(step @p11 :rule bool-double-not-elim :args (@t1))\n(step @p12 :rule trans :premises (@p11 @p10))\n(step @p13 false :rule eq_resolve :premises (@p1 @p12))\n"
+      },
+      "query": "(declare-const $a Int)\n(assert (not (not (< $a $a))))\n(check-sat)",
+      "query-digest": "41673909d6532b1690ea8e0ba28d7864223d3e9fbe9561a102fff476b6ad74c8",
+      "results": {
+        "cvc5": "unsat",
+        "z3": "unsat"
+      }
+    }
+  ],
+  "proposition": "(forall ((var a Int)) (not (holds (int.lt (var a Int) (var a Int)))))",
+  "proposition-digest": "e23d9d26a39f64fac5ba3723a80a98e749caa107424ab4ffb34f097df59d6c34",
+  "strategy": "automatic",
+  "verifier": {
+    "name": "laws",
+    "rakudo": "2026.11"
+  }
+}

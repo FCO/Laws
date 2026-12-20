@@ -5,9 +5,9 @@
   },
   "definitions": {
   },
-  "digest": "dd905fe920b5ae11ca8c420862559fd1b4f46e69fa0b9bd73e215c4491f2095a",
+  "digest": "83b5e831cff6a9c5c34856b5bde97ad2c9306fb7dde29adeaee95dc3efdae841",
   "format": "laws-cert/1",
-  "foundation": "laws-foundation-0.5.0",
+  "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Int::divisible-by-one",
   "kind": "law",
   "obligations": [
@@ -33,7 +33,7 @@
       }
     },
     {
-      "description": "int.divisible at resources/laws/Laws/Core/Int.rakulaw:31:44: divisor must not be zero",
+      "description": "int.divisible at resources/laws/Laws/Core/Int.rakulaw:32:44: divisor must not be zero",
       "id": "Laws::Core::Int::divisible-by-one#safety-1",
       "kind": "safety",
       "method": "normalization"
