@@ -5,9 +5,11 @@
 #|   macOS: sandbox-exec with a profile that denies network access, process
 #|          creation outside the Rakudo installation and file writes outside
 #|          a fresh temporary directory;
-#|   Linux: bwrap (bubblewrap) with a read-only root, no network and a
-#|          private writable temporary directory (implemented but not yet
-#|          tested on Linux).
+#|   Linux: bwrap (bubblewrap) with a minimal file system: only the
+#|          interpreter's installation and the shared libraries it links
+#|          (read-only), a private writable directory, /dev and /proc;
+#|          no network.  No other program exists inside, so none can be
+#|          started (tested in CI, .github/workflows/linux-sandbox.yml).
 #| The environment is scrubbed, the working directory is the temporary
 #| directory and a wall-clock limit applies.  Without such a sandbox the
 #| caller is told that isolation is unavailable and nothing is executed.
@@ -17,6 +19,33 @@ our sub isolation-method(--> Str) is export {
     return 'sandbox-exec' if $*DISTRO.name eq 'macos' && '/usr/bin/sandbox-exec'.IO.x;
     for %*ENV<PATH>.split(':') -> $d { return 'bwrap' if $d.IO.add('bwrap').x }
     'none'
+}
+
+#| The bwrap command line for running @argv (argv[0] an absolute path)
+#| with a minimal file system: the directories in @ro (read-only), the
+#| shared libraries the executables in @exec link to (ldd, read-only), a
+#| private writable directory $rw, a fresh /dev, /proc and /tmp; every
+#| namespace unshared (no network).  Only what is bound exists inside: a
+#| program outside @ro cannot be started because it is not there.
+our sub bwrap-command(@argv, IO::Path $rw, :@ro = (), :@exec = () --> List) is export {
+    my %libs;
+    for @exec -> $x {
+        my $p = run('ldd', $x.Str, :out, :err);
+        for $p.out.slurp(:close).lines -> $l {
+            # "libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x...)" or "/lib64/ld-linux-x86-64.so.2 (0x...)"
+            with $l ~~ / ('/' \S+) \s+ '(' / { %libs{~$0} = True }
+        }
+    }
+    my @bind;
+    for %libs.keys.sort -> $l {
+        # bind the file at its own path, and at the path its symlink resolves to
+        @bind.append: '--ro-bind', $l.IO.resolve.Str, $l;
+        @bind.append: '--ro-bind', $l.IO.resolve.Str, $l.IO.resolve.Str if $l.IO.resolve.Str ne $l;
+    }
+    @bind.append: |('--ro-bind', .IO.resolve.Str, .IO.resolve.Str) for @ro;
+    ('bwrap', '--unshare-all', '--die-with-parent', '--new-session',
+     '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
+     |@bind, '--bind', $rw.resolve.Str, $rw.resolve.Str, '--chdir', $rw.resolve.Str, |@argv).List
 }
 
 class Result is export {
@@ -65,14 +94,9 @@ our sub run-isolated(Str:D $program, :%files = {}, Real :$timeout = 15 --> Resul
         $real.add("profile.sb").spurt($profile);
         @cmd = '/usr/bin/sandbox-exec', '-f', $real.add('profile.sb').absolute, $raku.absolute, 'main.raku';
     } else {
-        # NOT TESTED on this development machine (no bwrap available):
-        # read-only root, empty /home, /root and /etc/ssh, the Rakudo
-        # installation re-bound read-only, private writable directory, all
-        # namespaces unshared (no network).
-        @cmd = 'bwrap', '--ro-bind', '/', '/', '--tmpfs', '/home', '--tmpfs', '/root', '--tmpfs', '/tmp',
-               '--ro-bind', $prefix.absolute, $prefix.absolute, '--bind', $real.absolute, $real.absolute,
-               '--unshare-all', '--die-with-parent', '--new-session', '--chdir', $real.absolute,
-               $raku.absolute, 'main.raku';
+        # only the Rakudo installation (and its shared libraries) exists inside
+        @cmd = bwrap-command(($raku.absolute, 'main.raku'), $real, :ro($prefix,),
+            :exec($raku, |$prefix.add('bin').dir.grep(*.basename eq 'moar'), |$prefix.add('lib').dir.grep(*.basename.starts-with('libmoar'))));
     }
     my $proc = Proc::Async.new(|@cmd);
     my $out = ''; my $err = '';

@@ -153,11 +153,8 @@ our sub run-lean-sandboxed(@args, IO::Path $out, @reads, Str :$lean-path = '', R
         $pf.spurt($profile);
         @cmd = '/usr/bin/sandbox-exec', '-f', $pf.Str, $tc.add('bin/lean').Str, |@args;
     } else {
-        # bwrap: NOT TESTED on the development machine (see Laws::Isolation)
-        @cmd = 'bwrap', '--ro-bind', '/', '/', '--tmpfs', '/home', '--tmpfs', '/root', '--tmpfs', '/tmp',
-               '--ro-bind', $tc.Str, $tc.Str, |@reads.map({ |('--ro-bind', .IO.resolve.Str, .IO.resolve.Str) }),
-               '--bind', $real.Str, $real.Str,
-               '--unshare-all', '--die-with-parent', '--new-session', '--chdir', $real.Str, $tc.add('bin/lean').Str, |@args;
+        # only the Lean toolchain (and its shared libraries) exists inside
+        @cmd = bwrap-command(($tc.add('bin/lean').Str, |@args), $real, :ro(($tc, |@reads)), :exec($tc.add('bin/lean'),));
     }
     my $p = Proc::Async.new(|@cmd);
     my $text = '';
