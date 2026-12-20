@@ -126,8 +126,10 @@ our sub certify($session, @ids --> Hash) is export {
             my $fo = $session.engine.foundation-outcomes{$id} // next;
             %out{$id} = finish(%( format => FORMAT, identity => $id, kind => 'foundation',
                 foundation => Laws::Semantics::VERSION,
+                # a case closed by normalization (e.g. elems(()) >= 0) has no query
                 obligations => $fo.map({ %( id => .goal.id, kind => .goal.kind, description => 'foundation lemma: ' ~ .goal.id,
-                    method => 'smt', query => .smt, query-digest => sha256-hex(.smt), assumes => facts-of(.smt) ) }).List ), @solvers);
+                    |(.smt ?? (method => 'smt', query => .smt, query-digest => sha256-hex(.smt), assumes => facts-of(.smt))
+                           !! (method => 'normalization',)) ) }).List ), @solvers);
             next;
         }
         my $r = $session.verifier.results{$id};
@@ -216,7 +218,8 @@ our sub validate($session, %c, :%certs = {}, :%seen = {} --> Hash) is export {
             // return reject("$id is not a foundation lemma of this verifier");
         my %now = $fo.map({ .goal.id => .smt }).Hash;
         for %c<obligations>.list -> %o {
-            return reject("foundation query {%o<id>} differs from the verifier's") unless (%now{%o<id>} // '') eq %o<query>;
+            return reject("foundation query {%o<id>} differs from the verifier's")
+                unless (%now{%o<id>} // '') eq (%o<method> eq 'normalization' ?? '' !! %o<query>);
         }
         return reject('missing foundation obligations') unless %now.keys.sort eqv %c<obligations>.map(*.<id>).sort;
     } else {

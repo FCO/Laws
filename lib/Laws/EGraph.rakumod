@@ -93,7 +93,7 @@ class EGraph is export {
             my %seen;
             my $merged = False;
             %!memo = ();
-            for %!nodes.keys.map(*.Int) -> $c {
+            for %!nodes.keys.map(*.Int).sort -> $c {
                 next unless %!nodes{$c}:exists;
                 for %!nodes{$c}.list -> [$h, @kids] {
                     my $key = "$h {@kids.map({ self.find($_) }).join(' ')}";
@@ -109,7 +109,7 @@ class EGraph is export {
         }
     }
 
-    method classes() { %!nodes.keys.map(*.Int).grep({ self.find($_) == $_ }).List }
+    method classes() { %!nodes.keys.map(*.Int).sort.grep({ self.find($_) == $_ }).List }   # sorted: deterministic saturation
 
     #| All substitutions (var name => class id) under which $pat matches class $c.
     method match($pat, Int $c, %vars, %sub = {} --> List) {
@@ -179,5 +179,6 @@ our sub saturate($lhs, $rhs, @rules, :@hyps = (), Int :$iterations = 6, Int :$ma
         last unless $changed;
     }
     return Nil unless $g.find($l) == $g.find($r);
-    %inst.map({ .key => .value.values.List }).Hash
+    # in a fixed order: the query (and so certificates) must not depend on hash order
+    %inst.map({ .key => .value.sort(*.key).map(*.value).List }).Hash
 }
