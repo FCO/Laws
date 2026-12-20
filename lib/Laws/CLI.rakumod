@@ -312,9 +312,10 @@ our sub cmd-verify(Session $s, @files, :$format = 'human' --> Int) is export {
     unless @f { note "no certificates found (run: laws certify)"; return 2 }
     my %certs = @f.map({ my %c = (try from-json(.slurp)) // %(); (%c<identity> // .basename) => %c });
     my @out;
+    my %memo;
     for @f -> $file {
         my %c = (try from-json($file.slurp)) // %();
-        my %v = %c ?? validate($s, %c, :%certs) !! %( status => 'REJECTED', trust => 'none', reasons => ['not a JSON certificate'] );
+        my %v = %c ?? validate($s, %c, :%certs, :%memo) !! %( status => 'REJECTED', trust => 'none', reasons => ['not a JSON certificate'] );
         @out.push: %( file => $file.relative($s.root), identity => %c<identity> // '?', |%v );
     }
     if $format eq 'json' {

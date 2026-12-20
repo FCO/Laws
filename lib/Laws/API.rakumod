@@ -46,9 +46,10 @@ our sub verify-certificates(IO() $root, @files = (), Real :$timeout --> Hash) is
     LEAVE { $s.close if $s }
     my @f = @files ?? @files.map(*.IO) !! ($root.add('certs').e ?? $root.add('certs').dir(:test(*.ends-with('.rakucert'))).sort !! ());
     my %certs = @f.map({ my %c = (try from-json(.slurp)) // %(); (%c<identity> // .basename) => %c });
+    my %memo;
     my @out = @f.map: -> $file {
         my %c = (try from-json($file.slurp)) // %();
-        my %v = %c ?? validate($s, %c, :%certs) !! %( status => 'REJECTED', trust => 'none', reasons => ['not a JSON certificate'] );
+        my %v = %c ?? validate($s, %c, :%certs, :%memo) !! %( status => 'REJECTED', trust => 'none', reasons => ['not a JSON certificate'] );
         %( file => $file.relative($root), identity => %c<identity> // '?', |%v )
     };
     %( schema => 'laws-verify/1', certificates => @out, solvers => available-solvers().map(*.value).List,

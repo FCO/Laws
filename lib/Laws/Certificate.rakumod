@@ -202,7 +202,18 @@ our sub certificate-hints(IO::Path $root --> Hash) is export {
     %h
 }
 
-our sub validate($session, %c, :%certs = {}, :%seen = {} --> Hash) is export {
+#| Validate a certificate.  %memo (identity and digest => result) is
+#| shared by the certificates of one run, so that each dependency is
+#| validated once rather than once per certificate that assumes it.
+our sub validate($session, %c, :%certs = {}, :%seen = {}, :%memo = {} --> Hash) is export {
+    my $mkey = "{%c<identity> // ''} {%c<digest> // ''}";
+    return %memo{$mkey} if %memo{$mkey}:exists && !%seen{%c<identity> // ''};
+    my %v = validate-one($session, %c, :%certs, :%seen, :%memo);
+    %memo{$mkey} = %v;
+    %v
+}
+
+sub validate-one($session, %c, :%certs, :%seen, :%memo --> Hash) {
     my @why;
     my sub reject(Str $m) { %( status => 'REJECTED', trust => 'none', reasons => [|@why, $m] ) }
     return reject("unknown certificate format {%c<format> // '(none)'}") unless (%c<format> // '') eq FORMAT;
@@ -287,7 +298,7 @@ our sub validate($session, %c, :%certs = {}, :%seen = {} --> Hash) is export {
             $f.e ?? (try from-json($f.slurp)) // %() !! %()
         };
         return reject("depends on $dep, which has no certificate") unless %d;
-        my %v = validate($session, %d, :%certs, :seen(%seen2));
+        my %v = validate($session, %d, :%certs, :seen(%seen2), :%memo);
         return reject("depends on $dep, whose certificate is rejected: {%v<reasons>[*-1]}") unless %v<status> eq 'VALID';
         @levels.push: %v<trust>;
     }
