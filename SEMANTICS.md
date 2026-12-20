@@ -87,6 +87,9 @@ same holds for `Bool`, `FatRat` and `Num`. Such a parameter's value is
 * `$x.defined` is `some?`. This requires that the receiver's class does
   not override `Mu.defined`.
 * `$x // e` is `$x.defined ?? $x !! e`.
+* `$x ~~ Int:D` is `$x.defined`, and `$x ~~ Int:U` is its negation. This
+  applies only to the parameter's own type: `~~` against another type
+  (`Bool:U`, a subclass) is UNSUPPORTED.
 * Every other use of `$x` is its value, which requires `$x` to be
   defined. This is a safety obligation, so `$x.defined ?? $x + 1 !! 0` is
   fine. Raku only warns on `Int + 1` and computes 1, which the model
@@ -100,8 +103,10 @@ same holds for `Bool`, `FatRat` and `Num`. Such a parameter's value is
 There is **one** type object per type in the model. `Int $x` also admits
 the type objects `Bool`, `IntStr` and user subclasses of Int. The
 interpreted operations (`.defined`, `//`) cannot tell them apart, so the
-operations that can (`.WHAT`, `===`, `~~`, `.^name`, `with`/`without`)
-are UNSUPPORTED. `Str` and collection types without `:D` remain
+operations that can (`.WHAT`, `===`, `~~` against another type,
+`.^name`) are UNSUPPORTED. `with`/`without` are statements, and routine
+bodies have no statement-level conditionals. Write
+`$x.defined ?? … !! …` instead. `Str` and collection types without `:D` remain
 UNSUPPORTED.
 
 `Int:D` also accepts instances of `Int` subclasses: `Bool`,

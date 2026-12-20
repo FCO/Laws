@@ -34,6 +34,9 @@ is st('what-it'), 'UNSUPPORTED', '.WHAT tells type objects of subclasses apart: 
 is st('str-empty'), 'UNSUPPORTED', 'Str without :D is not supported';
 is st('ret-undef'), 'UNSUPPORTED', '--> Int:U returning a defined value always dies';
 isnt st('with-zero'), 'PROVEN', 'with / else is not modelled';
+is st('smart-d'), 'PROVEN', '$x ~~ Int:D is $x.defined';
+is st('smart-u'), 'PROVEN', '$x ~~ Int:U on an Int:U parameter';
+is st('smart-other'), 'UNSUPPORTED', '~~ Bool:U would tell type objects apart: not modelled';
 nok %r.values.grep({ .status eq 'PROVEN' && .identity eq any(<Opt::bad Opt::inc-wrong Opt::num Opt::what-it Opt::ret-undef>) }),
     'nothing false or outside the subset is PROVEN';
 done-testing;

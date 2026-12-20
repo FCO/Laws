@@ -17,3 +17,6 @@ law with-zero(Int $x) { with-it($x) >= 0 || $x.defined }
 law str-empty(Str $s) { str-any($s).chars >= 0 }
 law ret-undef(Int:D $x) { !ret-u($x).defined }
 law bool-or(Bool $b) { ($b // False) || !($b // False) }
+law smart-d(Int $x) { ($x ~~ Int:D) == $x.defined }
+law smart-u(Int:U $x) { $x ~~ Int:U }
+law smart-other(Int $x) { !($x ~~ Bool:U) || True }

@@ -478,6 +478,24 @@ our sub extract-expr(Mu $n, Context $ctx, :$whatever, Laws::IR::Var :$topic --> 
                 my $cmp = binary($n, $infix, $op, $mid, $right, $ctx);
                 return Laws::IR::Prim.new(:op<bool.and>, :type(B), :args($left, $cmp), :$loc, :provenance($prov));
             }
+            # $x ~~ Int:D / Int:U on a parameter that admits a type object
+            # (Int $x): its definedness.  Only the parameter's own type: a
+            # match against another type (Bool:U, a subclass) could tell
+            # type objects apart, which the model does not.
+            if $op eq '~~' && $n.right ~~ RakuAST::Type::Definedness {
+                my $decl = resolved($infix);
+                $ctx.unsupported($n, 'smartmatch', 'the ~~ operator does not resolve to CORE')
+                    unless $decl.defined && is-setting($decl) && ctv($decl) === &CORE::infix:<~~>;
+                my $raw = maybe-raw(rec($n.left));
+                $ctx.unsupported($n, 'smartmatch', 'only $x ~~ T:D / T:U on a parameter declared T $x, T:_ $x or T:U $x is supported')
+                    unless $raw;
+                my $base = $raw.type.params[0].name;
+                my $t = try ctv(resolved($n.right.base-type));
+                $ctx.unsupported($n, 'smartmatch', "~~ against a type other than the parameter's own ($base) is not modelled")
+                    unless $t.defined.not && $t.^name eq $base && $t === ::($base);
+                my $d = Laws::IR::Prim.new(:op("maybe.defined:$base"), :type(B), :args($raw), :$loc, :provenance($prov));
+                return $n.right.definite ?? $d !! Laws::IR::Prim.new(:op<bool.not>, :type(B), :args($d), :$loc, :provenance($prov));
+            }
             my $l = rec($n.left);
             my $r = rec($n.right);
             if $op eq '//' {

@@ -432,7 +432,11 @@ possible violation is an unmodelled failure: the law is UNKNOWN with the
 reason, never PROVEN, and never REFUTED. One undef per type is enough
 because no interpreted operation can distinguish `Int` from `Bool` (both
 are type objects accepted by `Int $x`). `.WHAT`, `===`, smartmatch and
-`with` can, so they stay UNSUPPORTED. Rejected alternatives: treating
+smartmatch against another type can, so they stay UNSUPPORTED
+(`$x ~~ Int:D` on an `Int $x` is its definedness). `with`/`without` are
+statement forms. Routine bodies have no statement-level conditionals,
+and the ternary on `.defined` says the same thing, so they are not added
+for this alone. Rejected alternatives: treating
 `Int $x` as `Int:D` (unsound: the law would be stated for fewer values
 than Raku passes), and modelling the warning value 0 (it makes laws about
 buggy code PROVEN). Tests: `t/laws/93-maybe.rakutest`.
