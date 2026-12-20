@@ -316,17 +316,19 @@ our sub cmd-verify(Session $s, @files, :$format = 'human' --> Int) is export {
     for @f -> $file {
         my %c = (try from-json($file.slurp)) // %();
         my %v = %c ?? validate($s, %c, :%certs, :%memo) !! %( status => 'REJECTED', trust => 'none', reasons => ['not a JSON certificate'] );
-        @out.push: %( file => $file.relative($s.root), identity => %c<identity> // '?', |%v );
+        my %r = file => $file.relative($s.root), identity => %c<identity> // '?', |%v;
+        @out.push: %r;
+        # human format: each result as soon as it is known (a long run shows its progress)
+        if $format ne 'json' {
+            say "{%r<status>.fmt('%-8s')} {%r<identity>}  trust: {%r<trust>}";
+            say "    $_" for %r<reasons>.list;
+        }
     }
     if $format eq 'json' {
         say to-json(%( schema => 'laws-verify/1', certificates => @out,
             solvers => available-solvers().map({ .value }).List,
             checkers => available-checkers().map({ %( format => .key, identity => .value ) }).List ), :sorted-keys);
     } else {
-        for @out -> %r {
-            say "{%r<status>.fmt('%-8s')} {%r<identity>}  trust: {%r<trust>}";
-            say "    $_" for %r<reasons>.list;
-        }
         say "solvers: {available-solvers().map(*.value).join(', ')}; independent proof checkers: {available-checkers().map({ "{.value} ({.key} proofs)" }).join(', ') || 'none available'}";
     }
     @out.first(*.<status> ne 'VALID') ?? 1 !! 0
