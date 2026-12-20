@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "fe378340445f68276c7c9c34a04b7c4b9ed4a94335ee8373f046d4d282fdc543",
+  "digest": "7e08105583a238fe22c24d180dcd3afb931c377922c4daf8d92e408fb9c5e47a",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::lt-irreflexive",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4318-BD2589D4/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2511-4B10DE4B/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (not (not (fp.lt $x $x))))\n(check-sat)",

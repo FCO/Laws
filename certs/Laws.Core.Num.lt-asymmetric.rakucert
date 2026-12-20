@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "ce1698685194fbee59d373cf46dca11651dea1e62dea2e541c93b9dfc23f1fc3",
+  "digest": "2f72203fe4acb0240fc0e2590576c63e4f0e87149b1566e71ffa68f350645386",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::lt-asymmetric",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4318-95B448DA/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2511-F50118F4/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(declare-const $y Float64)\n(assert (fp.gt $y $x))\n(assert (not (not (fp.lt $y $x))))\n(check-sat)",
