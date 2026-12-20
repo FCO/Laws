@@ -1,0 +1,38 @@
+# The Linux sandbox (bwrap) for untrusted code: the denials of the
+# reproduction sandbox, counterexample reproduction against the
+# implementation, and user-written Lean proofs compiled under bwrap.
+# (The main test workflow runs on macOS, where sandbox-exec is used.)
+name: linux-sandbox
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  bwrap:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Raku/setup-raku@v1
+      - name: bubblewrap (unprivileged user namespaces are restricted by AppArmor on Ubuntu 24.04)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / --unshare-all true && echo "bwrap works"
+      - name: z3 5.1.0
+        run: |
+          T=${{ github.workspace }}/../tools; mkdir -p $T/dl
+          gh release download z3-5.1.0 -R Z3Prover/z3 -p z3-5.1.0-x64-glibc-2.39.zip -D $T/dl
+          unzip -q $T/dl/z3-5.1.0-x64-glibc-2.39.zip -d $T/dl
+          cp $T/dl/z3-5.1.0-x64-glibc-2.39/bin/z3 $T/z3 && chmod +x $T/z3
+          echo "$T" >> $GITHUB_PATH
+      - name: Lean 4
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.1
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - run: zef install --deps-only --/test .
+      - run: zef install --/test App::Prove6
+      - run: raku -Ilib -e 'use Laws::Isolation; say isolation-method(); exit isolation-method() eq "bwrap" ?? 0 !! 1'
+      - run: prove6 -Ilib -j1 -v t/laws/99b-sandbox-denials.rakutest t/laws/10-reference-example.rakutest t/laws/9c-lean-proofs.rakutest

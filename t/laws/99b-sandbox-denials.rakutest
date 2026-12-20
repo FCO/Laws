@@ -1,0 +1,45 @@
+#| The sandbox for running untrusted code (counterexample reproduction,
+#| Laws::Isolation::run-isolated): whichever OS mechanism is available
+#| (sandbox-exec on macOS, bwrap on Linux), a probe program must be unable
+#| to write outside its private directory, reach the network, start other
+#| programs, or read the user's home directory; and able to write in the
+#| private directory.  Skipped when no sandbox is available (then nothing
+#| untrusted is ever run).
+use Test;
+use Laws::Isolation;
+
+my $method = isolation-method();
+plan :skip-all('no OS sandbox (sandbox-exec or bwrap) on this machine') if $method eq 'none';
+
+my $home = $*HOME.resolve.Str;
+# outside the private directory: next to this test (under bwrap /tmp is a private tmpfs, so a /tmp path would prove nothing)
+my $outside = $?FILE.IO.parent.resolve.add("laws-denial-{$*PID}").Str;
+END { try $outside.IO.unlink }
+# an existing file in the home directory to try to read
+my $secret = $*HOME.add(".laws-denial-probe-{$*PID}");
+$secret.spurt('secret');
+END { try $secret.unlink }
+
+my $probe = q:to/P/.subst('OUTSIDE', $outside, :g).subst('HOME', $home, :g).subst('SECRET', $secret.Str, :g).subst('PID', ~$*PID, :g);
+    my %r;
+    %r<write-outside> = (try { 'OUTSIDE'.IO.spurt('x'); True }) // False;
+    %r<write-home>    = (try { 'HOME/laws-evil-PID.txt'.IO.spurt('x'); True }) // False;
+    %r<read-home>     = (try { 'SECRET'.IO.slurp eq 'secret' }) // False;
+    %r<network>       = (try { IO::Socket::INET.new(:host<1.1.1.1>, :port(80)); True }) // False;
+    %r<spawn>         = (try { run('/bin/sh', '-c', 'true').exitcode == 0 }) // False;
+    %r<write-private> = (try { 'here.txt'.IO.spurt('x'); 'here.txt'.IO.slurp eq 'x' }) // False;
+    say %r.sort.map({ "{.key}={.value ?? 1 !! 0}" }).join(' ');
+    P
+
+my $r = run-isolated($probe, :timeout(60));
+is $r.status, 'ok', "the probe runs under $method" or diag $r.err;
+my %got = $r.out.words.map({ my ($k, $v) = .split('='); $k => $v eq '1' });
+ok %got<write-private>, 'it can write in its private directory';
+nok %got<write-outside>, 'it cannot write outside it';
+nok %got<write-home>, 'it cannot write in the home directory';
+nok %got<read-home>, 'it cannot read files in the home directory';
+nok %got<network>, 'it has no network';
+nok %got<spawn>, 'it cannot start other programs';
+nok "{$home}/laws-evil-{$*PID}.txt".IO.e, '... and indeed no file appeared in the home directory';
+nok $outside.IO.e, '... or outside the private directory';
+done-testing;
