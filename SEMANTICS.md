@@ -104,9 +104,10 @@ There is **one** type object per type in the model. `Int $x` also admits
 the type objects `Bool`, `IntStr` and user subclasses of Int. The
 interpreted operations (`.defined`, `//`) cannot tell them apart, so the
 operations that can (`.WHAT`, `===`, `~~` against another type,
-`.^name`) are UNSUPPORTED. `with`/`without` are statements, and routine
-bodies have no statement-level conditionals. Write
-`$x.defined ?? … !! …` instead. `Str` and collection types without `:D` remain
+`.^name`) are UNSUPPORTED. `with $x { … $_ … } else { … }` as a routine's
+result is `$x.defined ?? (… $x …) !! …`. The first branch's `$_` is
+the value; the else branch has no usable topic. `without` takes no else,
+so its value is Empty on a defined argument and it is not a result. `Str` and collection types without `:D` remain
 UNSUPPORTED.
 
 `Int:D` also accepts instances of `Int` subclasses: `Bool`,
@@ -148,8 +149,13 @@ Notes:
 
 * `sub name(params --> Ret) { … }` in a `unit module`, with positional
   scalar parameters of the types above, and at most the trait `is export`.
-* The body is a sequence of statements followed by an expression (or
-  `return`). The statements may be:
+* The body is a sequence of statements followed by a result: an
+  expression, `return EXPR`, or a conditional whose branches are results.
+  The conditional is `if c { … } elsif d { … } else { … }` (Bool
+  conditions), or `with $x { … $_ … } else { … }` on a parameter that
+  admits a type object. It is the corresponding `?? !!` (D-044). An `else`
+  is required: without one the value is Empty when no branch runs. So
+  `unless` and `without` are not results. The statements may be:
   * `my $x = EXPR;` (an untyped scalar local);
   * an assignment to such a local declared earlier in the same body:
     `$x = EXPR;`, `$x op= EXPR;` (op a supported, non-short-circuit

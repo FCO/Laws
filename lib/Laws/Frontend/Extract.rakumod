@@ -1302,20 +1302,86 @@ our sub extract-body(Mu $sub, Context $ctx --> Laws::IR::Expr) is export {
         %fresh{$d.WHICH} = True if $value ~~ Laws::IR::Prim && $value.op.starts-with('obj.new:');
         @lets.push: [$var, $value];
     }
-    my $last = @st[*-1];
-    $ctx.unsupported($last, $last.^name.subst('RakuAST::', ''), 'the result must be an expression', :capability('statement-level control flow'))
-        unless plain-stmt($last);
-    my $e = $last.expression;
-    if $e ~~ RakuAST::Call::Name && $e.name.canonicalize eq 'return' && is-setting(resolved($e) // Any) && ctv(resolved($e)) === &CORE::return {
-        my @a = $e.args.args;
-        $ctx.unsupported($e, 'return', 'return needs exactly one value') unless @a == 1;
-        $e = @a[0];
-    }
-    my $body = extract-expr($e, $ctx);
+    my $body = result-statement(@st[*-1], $ctx);
     for @lets.reverse -> [$var, $value] {
         $body = Laws::IR::Let.new(:$var, :$value, :$body, :type($body.type), :loc($var.loc), :provenance($ctx.provenance));
     }
     $body
+}
+
+#| The value of a routine body's last statement: an expression (or
+#| `return EXPR`), or a conditional whose every branch is one: `if` /
+#| `elsif` / `else`, and `with` / `else` on a parameter that admits a
+#| type object (Int $x), whose topic $_ in the first branch is the
+#| parameter's value.  An `else` is required: without one the statement's
+#| value is Empty when no branch runs, which is not modelled (so `unless`
+#| and `without`, which take no else, are not results).
+sub result-statement(Mu $s, Context $ctx, Laws::IR::Var :$topic --> Laws::IR::Expr) {
+    my %t = $topic.defined ?? (:$topic) !! ();
+    if plain-stmt($s) {
+        my $e = $s.expression;
+        if $e ~~ RakuAST::Call::Name && $e.name.canonicalize eq 'return' && is-setting(resolved($e) // Any) && ctv(resolved($e)) === &CORE::return {
+            my @a = $e.args.args;
+            $ctx.unsupported($e, 'return', 'return needs exactly one value') unless @a == 1;
+            $e = @a[0];
+        }
+        return extract-expr($e, $ctx, |%t);
+    }
+    my $kind = $s.^name.subst('RakuAST::Statement::', '');
+    $ctx.unsupported($s, $s.^name.subst('RakuAST::', ''), 'the result must be an expression or an if / with / without with an else',
+        :capability('statement-level control flow'))
+        unless $s ~~ RakuAST::Statement::If | RakuAST::Statement::With;
+    $ctx.unsupported($s, $kind, 'a labelled conditional is not supported') if $s.labels;
+    my $loc  = $ctx.loc($s);
+    my $prov = $ctx.provenance;
+    # one branch: a block without a signature holding one result statement
+    my &branch = -> Mu $blk, :$topic {
+        $ctx.unsupported($blk, 'block', 'a pointy block (-> $v { }) as a branch is not supported') if $blk.signature.defined;
+        my @b = $blk.body.statement-list.statements;
+        $ctx.unsupported($blk, 'block', 'each branch must hold exactly one result expression') unless @b == 1;
+        result-statement(@b[0], $ctx, |($topic.defined ?? (:$topic) !! %t))
+    };
+    # the definedness of a with subject, and the topic it binds
+    my $counter = 0;
+    my &subject = -> Mu $cond {
+        my $raw = maybe-raw(extract-expr($cond, $ctx, |%t));
+        $ctx.unsupported($cond, $kind, 'with is supported on a parameter declared T $x, T:_ $x or T:U $x (Int, Bool, FatRat, Num)')
+            unless $raw;
+        my $base = $raw.type.params[0];
+        my $v = Laws::IR::Var.new(:name('%topic' ~ $raw.name ~ ++$counter), :type($base), :$loc, :provenance($prov));
+        (Laws::IR::Prim.new(:op("maybe.defined:{$base.name}"), :type(B), :args($raw), :$loc, :provenance($prov)),
+         $v, Laws::IR::Prim.new(:op("maybe.val:{$base.name}"), :type($base), :args($raw), :$loc, :provenance($prov)))
+    };
+    my &bind = -> $v, $value, $body { Laws::IR::Let.new(:var($v), :$value, :$body, :type($body.type), :$loc, :provenance($prov)) };
+    my &bool-cond = -> Mu $c {
+        my $x = extract-expr($c, $ctx, |%t);
+        $ctx.unsupported($c, 'condition', "an if condition must be Bool (truthiness of {$x.type} is not modelled)") unless $x.type.same(B);
+        $x
+    };
+    $ctx.unsupported($s, $kind, 'an else branch is required (without one the value is Empty when no branch runs)')
+        unless $s.else.defined;
+    my ($c, $then, $else);
+    if $s ~~ RakuAST::Statement::If {
+        $c = bool-cond($s.condition);
+        $then = branch($s.then);
+        $else = branch($s.else);
+    } else {
+        # with: the first branch gets the value as $_; the others see a
+        # type object as $_, which is not usable
+        my ($d, $v, $val) = subject($s.condition);
+        $c = $d;
+        $then = bind($v, $val, branch($s.then, :topic($v)));
+        $else = branch($s.else);
+    }
+    for $s.elsifs.reverse -> $ei {
+        $ctx.unsupported($ei, 'orwith', 'orwith is not supported') unless $ei.^name eq 'RakuAST::Statement::Elsif';
+        my $ec = bool-cond($ei.condition);
+        my $et = branch($ei.then);
+        $ctx.unsupported($ei, 'conditional', "branches have different types ({$et.type} / {$else.type})") unless $et.type.same($else.type);
+        $else = Laws::IR::If.new(:cond($ec), :then($et), :$else, :type($et.type), :$loc, :provenance($prov));
+    }
+    $ctx.unsupported($s, 'conditional', "branches have different types ({$then.type} / {$else.type})") unless $then.type.same($else.type);
+    Laws::IR::If.new(:cond($c), :$then, :$else, :type($then.type), :$loc, :provenance($prov))
 }
 
 #| The variable assigned by a statement-level `$x = e`, `$x op= e`,

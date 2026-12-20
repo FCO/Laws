@@ -11,3 +11,9 @@ sub what(Int $x --> Bool:D) is export { $x.WHAT === Int }
 sub with-it(Int $x --> Int:D) is export { with $x { $_ } else { 0 } }
 sub str-any(Str $s --> Str:D) is export { $s // '' }
 sub ret-u(Int:D $x --> Int:U) is export { $x }
+sub sign(Int:D $x --> Int:D) is export { if $x > 0 { 1 } elsif $x < 0 { -1 } else { 0 } }
+sub or-default(Int $x, Int:D $d --> Int:D) is export { with $x { $_ } else { $d } }
+sub no-default(Int $x --> Int:D) is export { without $x { 0 } }
+sub succ-or-zero(Int $x --> Int:D) is export { with $x { return $_ + 1 } else { 0 } }
+sub no-else(Int:D $x --> Int:D) is export { if $x > 0 { 1 } }
+sub pointy(Int $x --> Int:D) is export { with $x -> $v { $v } else { 0 } }

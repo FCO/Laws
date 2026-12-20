@@ -20,3 +20,11 @@ law bool-or(Bool $b) { ($b // False) || !($b // False) }
 law smart-d(Int $x) { ($x ~~ Int:D) == $x.defined }
 law smart-u(Int:U $x) { $x ~~ Int:U }
 law smart-other(Int $x) { !($x ~~ Bool:U) || True }
+law sign-cube(Int:D $x) { sign($x) * sign($x) * sign($x) == sign($x) }
+law sign-wrong(Int:D $x) { sign($x) != 0 }
+law or-default-defined(Int:D $x, Int:D $d) { or-default($x, $d) == $x }
+law or-default-undef(Int:U $x, Int:D $d) { or-default($x, $d) == $d }
+law succ-or-zero-pos(Int $x) { !$x.defined || $x < 0 || succ-or-zero($x) > 0 }
+law no-else-law(Int:D $x) { no-else($x) == 1 }
+law pointy-law(Int $x) { pointy($x) == pointy($x) }
+law without-law(Int:U $x) { no-default($x) == 0 }

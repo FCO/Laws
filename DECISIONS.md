@@ -433,10 +433,9 @@ reason, never PROVEN, and never REFUTED. One undef per type is enough
 because no interpreted operation can distinguish `Int` from `Bool` (both
 are type objects accepted by `Int $x`). `.WHAT`, `===`, smartmatch and
 smartmatch against another type can, so they stay UNSUPPORTED
-(`$x ~~ Int:D` on an `Int $x` is its definedness). `with`/`without` are
-statement forms. Routine bodies have no statement-level conditionals,
-and the ternary on `.defined` says the same thing, so they are not added
-for this alone. Rejected alternatives: treating
+(`$x ~~ Int:D` on an `Int $x` is its definedness). `with … else` is
+supported as a routine's result (D-044). `without` is not, because it
+takes no else. Rejected alternatives: treating
 `Int $x` as `Int:D` (unsound: the law would be stated for fewer values
 than Raku passes), and modelling the warning value 0 (it makes laws about
 buggy code PROVEN). Tests: `t/laws/93-maybe.rakutest`.
@@ -464,3 +463,23 @@ certificates refuse it. The alternatives were rejected:
   (skipKernelTC).
 * Letting the user restate the law in Lean would need checking that the
   statement means the law.
+
+## D-044 — Conditional statements as a routine's result
+
+A routine body's last statement may be `if` / `elsif` / `else` (the
+conditions are Bool, as for `?? !!`) or `with $x { … } else { … }` on a
+parameter that admits a type object. Each branch is a block without a
+signature that holds one result: an expression, `return EXPR`, or
+another such conditional. These are exactly ternaries, and they are
+extracted as `If` nodes. The first branch of `with` binds its value as
+`$_` (a `Let` of `maybe.val`, used only under `maybe.defined`).
+
+An `else` is required. Without one, the statement's value is Empty
+(`()`) when no branch runs, which is not a value of the declared return
+type and is not modelled. For the same reason `unless` and `without`
+(which take no else) are not results. Rejected alternatives: modelling
+Empty as a type error (it is a valid runtime value for `-->` checks
+that only fail later), and pointy branches `-> $v { }` (an extra binding
+form for no new expressiveness). Statement-level conditionals before
+the last statement (side effects on locals in branches) stay
+UNSUPPORTED; they need a join of SSA versions.

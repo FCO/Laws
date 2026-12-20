@@ -40,7 +40,9 @@ lemma name(SIGNATURE) [is export] { PROPOSITION }
   precedence and name resolution. It may be preceded by the statements a
   routine body allows (local bindings, accumulating `for` loops, and
   mutations of local containers and fresh objects; SEMANTICS.md,
-  "Routines"):
+  "Routines"). In routines and methods, the result may also be an
+  `if`/`elsif`/`else` or a `with`/`else` (D-044). A law with
+  statements:
 
   ```raku
   law push-pop(IntList $xs, Int:D $x) {
