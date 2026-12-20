@@ -53,7 +53,9 @@ our sub bwrap-command(@argv, IO::Path $rw, :@ro = (), :@exec = (), :@dlopen = ('
     @bind.append: |('--ro-bind', .IO.resolve.Str, .IO.resolve.Str) for @ro;
     ('bwrap', '--unshare-all', '--die-with-parent', '--new-session',
      '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
-     |@bind, '--bind', $rw.resolve.Str, $rw.resolve.Str, '--chdir', $rw.resolve.Str, |@argv).List
+     # the sandbox's own root (where bwrap creates mount points) read-only
+     # too: only $rw, /tmp and /dev are writable
+     |@bind, '--bind', $rw.resolve.Str, $rw.resolve.Str, '--remount-ro', '/', '--chdir', $rw.resolve.Str, |@argv).List
 }
 
 class Result is export {
