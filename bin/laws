@@ -23,7 +23,7 @@ multi MAIN('check', Str $unit?, Str :$law, Str :$root = '.', Str :$format = 'hum
         my @inc = $*REPO.repo-chain.grep(CompUnit::Repository::FileSystem).map(*.prefix);
         my @repos = $*REPO.repo-chain.grep({ .can('prefix') }).map(*.prefix).grep(*.e);
         my ($cmd, $env, $tmp) = isolated-command(@argv.List, $root.IO, (|@repos, $*PROGRAM.resolve.parent)) // do {
-            note "laws: --isolated needs an OS sandbox (sandbox-exec); none is available, nothing was run";
+            note "laws: --isolated needs an OS sandbox (sandbox-exec or bwrap); none is available, nothing was run";
             exit 2;
         };
         my %env = $env.Hash;

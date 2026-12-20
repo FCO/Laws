@@ -35,4 +35,4 @@ jobs:
       - run: zef install --deps-only --/test .
       - run: zef install --/test App::Prove6
       - run: raku -Ilib -e 'use Laws::Isolation; say isolation-method(); exit isolation-method() eq "bwrap" ?? 0 !! 1'
-      - run: prove6 -Ilib -j1 -v t/laws/99b-sandbox-denials.rakutest t/laws/10-reference-example.rakutest t/laws/9c-lean-proofs.rakutest
+      - run: prove6 -Ilib -j1 -v t/laws/99b-sandbox-denials.rakutest t/laws/99-isolated.rakutest t/laws/10-reference-example.rakutest t/laws/9c-lean-proofs.rakutest

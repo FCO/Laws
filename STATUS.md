@@ -228,8 +228,8 @@ reported accurately. See [docs/objects.md](docs/objects.md) and
 * The pre-screen is a denylist (SECURITY.md T1). Analysis runs in-process
   after it, so the verifier is not advertised as safe for hostile code.
 * Linux `bwrap` isolation is tested in CI (Ubuntu 24.04) for
-  reproduction and Lean proofs. `laws check --isolated` (the whole
-  verifier under the sandbox) is still macOS-only.
+  reproduction, Lean proofs and `laws check --isolated` (the whole
+  verifier under the sandbox).
 * Rakudo precompilation can fail with "duplicate definition of symbol"
   when the same modules are compiled under different repository chains
   (e.g. with a different `HOME`). Clearing `lib/.precomp` fixes it.

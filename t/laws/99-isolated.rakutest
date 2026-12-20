@@ -7,8 +7,8 @@ use JSON::Fast;
 use LawsTest;
 use Laws::Isolation;
 
-if isolation-method() ne 'sandbox-exec' {
-    plan :skip-all('--isolated is implemented with sandbox-exec (macOS); none here');
+if isolation-method() eq 'none' {
+    plan :skip-all('--isolated needs sandbox-exec (macOS) or bwrap (Linux); none here');
 }
 
 my $top = $?FILE.IO.parent.parent.parent;

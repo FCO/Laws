@@ -75,7 +75,7 @@ Therefore:
   so analyses do not share global symbols.
 * Analysed code is **never run** during verification. The one exception is
   counterexample reproduction (T4), which happens in an OS sandbox.
-* **Defence in depth: `laws check --isolated`** (macOS `sandbox-exec`).
+* **Defence in depth: `laws check --isolated`** (macOS `sandbox-exec`; Linux `bwrap` with the minimal file system of T4).
   The whole verifier, including the compilation of analysed sources, runs
   under a profile that denies network access, starting programs other
   than Rakudo and the solvers, writes outside a private temporary

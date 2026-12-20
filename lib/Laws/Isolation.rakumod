@@ -134,7 +134,8 @@ our sub run-isolated(Str:D $program, :%files = {}, Real :$timeout = 15 --> Resul
 #| Returns (command, environment, temporary directory), or Nil when no
 #| sandbox is available.
 our sub isolated-command(@argv, IO::Path $root, @read-dirs = () --> List) is export {
-    return Nil unless isolation-method() eq 'sandbox-exec';
+    my $method = isolation-method();
+    return Nil if $method eq 'none';
     my $dir = $*TMPDIR.add("laws-run-{$*PID}-{(^1_000_000_000).pick}");
     $dir.mkdir;
     my $real = $dir.resolve;
@@ -146,6 +147,18 @@ our sub isolated-command(@argv, IO::Path $root, @read-dirs = () --> List) is exp
     my @bins = <z3 cvc5>.map(-> $b { %*ENV<PATH>.split(':').map(*.IO.add($b)).first(*.x) }).grep(*.defined).map(*.resolve.parent).unique(:as(*.Str));
     my @exec = ($prefix, |@bins.map({ .basename eq 'bin' ?? .parent !! $_ })).unique(:as(*.Str));
     my @reads = ($prefix, $root.resolve, $real, |@exec, |@read-dirs.map(*.IO.resolve));
+    my %env = PATH => ($prefix.add('bin').Str, |@bins.map(*.Str), '/usr/bin', '/bin').unique.join(':'), HOME => $real.Str, TMPDIR => $real.Str ~ '/',
+              LAWS_IN_SANDBOX => '1', RAKUDO_NO_PRECOMPILATION_WRITE => '1',
+              |(%*ENV<RAKULIB>:exists ?? (RAKULIB => %*ENV<RAKULIB>) !! ()), |(%*ENV<LAWS_Z3>:exists ?? (LAWS_Z3 => %*ENV<LAWS_Z3>) !! ()),
+              |(%*ENV<LAWS_CVC5>:exists ?? (LAWS_CVC5 => %*ENV<LAWS_CVC5>) !! ());
+    if $method eq 'bwrap' {
+        # a minimal file system: Rakudo, the solvers, the project and the
+        # library directories (read-only), the private directory; nothing
+        # else exists inside (no other program can be started)
+        my @solvers = <z3 cvc5>.map(-> $b { %*ENV<PATH>.split(':').map(*.IO.add($b)).first(*.x) }).grep(*.defined).map(*.resolve);
+        my @x = $raku, |$prefix.add('bin').dir.grep(*.basename eq 'moar'), |$prefix.add('lib').dir.grep(*.basename.starts-with('libmoar')), |@solvers;
+        return (bwrap-command(($raku.Str, |@argv), $real, :ro(@reads.unique(:as(*.Str))), :exec(@x)), %env, $real);
+    }
     my $q = -> $p { '"' ~ $p.Str.subst('\\', '\\\\', :g).subst('"', '\\"', :g) ~ '"' };
     my $profile = qq:to/SB/;
         (version 1)
@@ -160,9 +173,5 @@ our sub isolated-command(@argv, IO::Path $root, @read-dirs = () --> List) is exp
         (allow file-read-metadata)
         SB
     $real.add('profile.sb').spurt($profile);
-    my %env = PATH => ($prefix.add('bin').Str, |@bins.map(*.Str), '/usr/bin', '/bin').unique.join(':'), HOME => $real.Str, TMPDIR => $real.Str ~ '/',
-              LAWS_IN_SANDBOX => '1', RAKUDO_NO_PRECOMPILATION_WRITE => '1',
-              |(%*ENV<RAKULIB>:exists ?? (RAKULIB => %*ENV<RAKULIB>) !! ()), |(%*ENV<LAWS_Z3>:exists ?? (LAWS_Z3 => %*ENV<LAWS_Z3>) !! ()),
-              |(%*ENV<LAWS_CVC5>:exists ?? (LAWS_CVC5 => %*ENV<LAWS_CVC5>) !! ());
     (['/usr/bin/sandbox-exec', '-f', $real.add('profile.sb').Str, $raku.Str, |@argv], %env, $real)
 }
