@@ -27,8 +27,16 @@ our sub isolation-method(--> Str) is export {
 #| private writable directory $rw, a fresh /dev, /proc and /tmp; every
 #| namespace unshared (no network).  Only what is bound exists inside: a
 #| program outside @ro cannot be started because it is not there.
-our sub bwrap-command(@argv, IO::Path $rw, :@ro = (), :@exec = () --> List) is export {
+our sub bwrap-command(@argv, IO::Path $rw, :@ro = (), :@exec = (), :@dlopen = ('libgcc_s.so.1',) --> List) is export {
     my %libs;
+    # libraries loaded with dlopen (not listed by ldd): glibc loads
+    # libgcc_s for pthread_exit / unwinding
+    my $cache = (try run('ldconfig', '-p', :out, :err).out.slurp(:close)) // (try run('/sbin/ldconfig', '-p', :out, :err).out.slurp(:close)) // '';
+    for @dlopen -> $name {
+        with $cache.lines.first(*.contains("$name ")) -> $l {
+            with $l ~~ / '=>' \s* ('/' \S+) / { %libs{~$0} = True }
+        }
+    }
     for @exec -> $x {
         my $p = run('ldd', $x.Str, :out, :err);
         for $p.out.slurp(:close).lines -> $l {
