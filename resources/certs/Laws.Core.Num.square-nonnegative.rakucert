@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "f6406561e807868a940ae067b134a7717ee4ace8cf9b32463462fee590c0c31c",
+  "digest": "136d78d860148d33f967ae21a50f3e24bd694f16d4bad8948978050e491b5078",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::square-nonnegative",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2511-A68BD5D2/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2414-647F3D54/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (not (fp.isNaN $x)))\n(assert (not (fp.geq (fp.mul RNE $x $x) (fp #b0 #b00000000000 #b0000000000000000000000000000000000000000000000000000))))\n(check-sat)",

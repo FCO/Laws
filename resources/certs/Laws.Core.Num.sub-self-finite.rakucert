@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "0247447e4396d8041d09c79839e9e5362e4c7854a1e45abe757a2de238dbe12a",
+  "digest": "f1f135d1941aedbda0686bf3b8a78d0a7361c25441f93493b5575e40ec6a243a",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::sub-self-finite",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2511-A43EC1F5/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2414-99F813AA/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (and (fp.leq (fp.neg (fp #b0 #b11111100011 #b0111111001000011110010001000000000000111010110011100)) $x) (fp.leq $x (fp #b0 #b11111100011 #b0111111001000011110010001000000000000111010110011100))))\n(assert (not (fp.eq (fp.sub RNE $x $x) (fp #b0 #b00000000000 #b0000000000000000000000000000000000000000000000000000))))\n(check-sat)",
