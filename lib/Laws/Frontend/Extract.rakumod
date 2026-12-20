@@ -1238,7 +1238,12 @@ our sub extract-body(Mu $sub, Context $ctx --> Laws::IR::Expr) is export {
             @lets.push: [$var, $value];
             next;
         }
-        $ctx.unsupported($s, 'statement', 'only `my $name = EXPR;` bindings, assignments to them and accumulating `for` loops may precede the result expression', :capability('statement sequencing'))
+        if $s ~~ RakuAST::Statement::If | RakuAST::Statement::Unless {
+            @lets.append: conditional-assignments($s, $ctx, %locals, %fresh, @early);
+            next;
+        }
+        $ctx.unsupported($s, 'statement', 'only `my $name = EXPR;` bindings, assignments to them, accumulating `for` loops and '
+            ~ '`if` statements assigning to them may precede the result expression', :capability('statement sequencing'))
             unless $s ~~ RakuAST::Statement::Expression;
         my $d = $s.expression;
         # controlled mutable state (M9): reassignment of this body's own
@@ -1520,6 +1525,68 @@ sub assignment-guard(Mu $s, Context $ctx, :$topic) {
         !! $c
 }
 
+#| An `if` / `elsif` / `else` (or `unless`) statement before the result,
+#| whose branches only assign to earlier scalar locals: each assignment
+#| becomes a binding guarded by "this branch runs" (`$x = c ?? v !! $x`),
+#| so an untaken branch leaves every variable as it was (an SSA join).
+#| The conditions are bound to Bool variables once, in order: a later
+#| condition is evaluated only when the earlier ones are False, and then
+#| no earlier branch has changed anything.  Branches may nest.
+sub conditional-assignments(Mu $s, Context $ctx, %locals, %fresh, @early, :$outer --> List) {
+    $ctx.unsupported($s, 'conditional', 'a labelled conditional is not supported') if $s.labels;
+    my $loc  = $ctx.loc($s);
+    my $prov = $ctx.provenance;
+    my $false = Laws::IR::Const.new(:value(False), :type(B), :$loc, :provenance($prov));
+    my &and  = -> $a, $b { $a.defined ?? Laws::IR::If.new(:cond($a), :then($b), :else($false), :type(B), :$loc, :provenance($prov)) !! $b };
+    my &not  = -> $a { Laws::IR::Prim.new(:op<bool.not>, :type(B), :args($a), :$loc, :provenance($prov)) };
+    my @lets;
+    my &bind = -> $value {
+        my $v = $ctx.fresh-var('%cond', B, $value, $loc);
+        @lets.push: [$v, $value];
+        $v
+    };
+    my $rest = $outer;            # no branch has run yet (Nil: True)
+    for conditional-parts($s) -> ($cond, $blk) {
+        $ctx.unsupported($blk, 'block', 'a pointy block (-> $v { }) as a branch is not supported') if $blk.signature.defined;
+        my $g;
+        if $cond.defined {
+            my $c = extract-expr($cond, $ctx);
+            $ctx.unsupported($cond, 'condition', "an if condition must be Bool (truthiness of {$c.type} is not modelled)") unless $c.type.same(B);
+            $c = not($c) if $s ~~ RakuAST::Statement::Unless;
+            $g = bind(and($rest, $c));
+            $rest = bind(and($rest, not($g)));
+        } else {
+            $g = $rest // Laws::IR::Const.new(:value(True), :type(B), :$loc, :provenance($prov));
+        }
+        for $blk.body.statement-list.statements -> $b {
+            if $b ~~ RakuAST::Statement::If | RakuAST::Statement::Unless {
+                @lets.append: conditional-assignments($b, $ctx, %locals, %fresh, @early, :outer($g));
+                next;
+            }
+            my $target = $b ~~ RakuAST::Statement::Expression ?? assignment-target($b.expression) !! Nil;
+            $ctx.unsupported($b, 'statement', 'a branch of an if statement before the result may only assign to `my` scalars declared '
+                ~ 'earlier in this body (no declarations, loops or container mutations)', :capability('statement sequencing'))
+                unless $target.defined;
+            my $decl = resolved($target);
+            $ctx.unsupported($b, 'assignment', 'only local `my` scalars declared earlier in this routine body may be assigned '
+                ~ '(parameters are read-only; outer, dynamic and attribute variables are not modelled)',
+                :capability('mutable state')) unless $decl.defined && %locals{$decl.WHICH};
+            my $cur = $ctx.vars{$decl.WHICH};
+            my $inner = assignment-guard($b, $ctx);
+            my $guard = $inner.defined ?? and($g, $inner) !! $g;
+            my $value = assigned-value($b.expression, $cur, $ctx);
+            no-alias($b, $value, @early, $ctx);
+            %fresh{$decl.WHICH}:delete;
+            $ctx.unsupported($b, 'conditional assignment', "the assignment would change the variable's type (from {$cur.type} to {$value.type}) only when the branch runs")
+                unless $value.type.same($cur.type);
+            $value = guarded($value, $guard, $cur);
+            my $var = $ctx.fresh-var($target.name.substr(1), $value.type, $decl, $ctx.loc($b));
+            @lets.push: [$var, $value];
+        }
+    }
+    @lets.List
+}
+
 #| Wrap an assigned value in its guard: `x = v if c` is `x = c ?? v !! x`.
 sub guarded(Laws::IR::Expr $v, $guard, Laws::IR::Expr $cur --> Laws::IR::Expr) {
     return $v without $guard;
@@ -1677,10 +1744,26 @@ sub reassigned-locals(@st --> Hash) {
             %a{.key} = True for reassigned-locals($s.body.body.statement-list.statements).pairs;
             next;
         }
+        if $s ~~ RakuAST::Statement::If | RakuAST::Statement::With | RakuAST::Statement::Unless {
+            for conditional-parts($s) -> ($, $blk) {
+                %a{.key} = True for reassigned-locals($blk.body.statement-list.statements).pairs;
+            }
+            next;
+        }
         next unless $s ~~ RakuAST::Statement::Expression;
         with assignment-target($s.expression) { with resolved($_) { %a{.WHICH} = True } }
     }
     %a
+}
+
+#| The (condition, block) pairs of an if / with / unless statement, in
+#| order; the else block has no condition.
+sub conditional-parts(Mu $s --> List) {
+    return (($s.condition, $s.body),) if $s ~~ RakuAST::Statement::Unless;
+    my @p = ($s.condition, $s.then),;
+    @p.push: ($_.condition, $_.then) for $s.elsifs;
+    @p.push: (Nil, $s.else) if $s.else.defined;
+    @p.List
 }
 
 #| Every variable reference inside a closure (block, pointy block, or an
@@ -1696,6 +1779,14 @@ sub closure-references(Mu $node --> List) {
         if $n ~~ RakuAST::Statement::For {
             walk($n.source);
             $n.body.body.visit-children(&walk);
+            return;
+        }
+        # nor do the branches of a conditional statement (without a signature)
+        if $n ~~ RakuAST::Statement::If | RakuAST::Statement::With | RakuAST::Statement::Unless {
+            for conditional-parts($n) -> ($cond, $blk) {
+                walk($cond) if $cond.defined;
+                if $blk.signature.defined { $blk.visit-children(&vars-in) } else { $blk.body.visit-children(&walk) }
+            }
             return;
         }
         if $n ~~ RakuAST::Block | RakuAST::PointyBlock || ($n ~~ RakuAST::Expression && count-whatever($n)) {

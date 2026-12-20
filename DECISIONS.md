@@ -481,5 +481,29 @@ type and is not modelled. For the same reason `unless` and `without`
 Empty as a type error (it is a valid runtime value for `-->` checks
 that only fail later), and pointy branches `-> $v { }` (an extra binding
 form for no new expressiveness). Statement-level conditionals before
-the last statement (side effects on locals in branches) stay
-UNSUPPORTED; they need a join of SSA versions.
+the last statement are D-045.
+
+## D-045 — `if` statements before the result
+
+An `if` / `elsif` / `else` or `unless` statement before a body's result
+may assign to the body's earlier scalar locals. It is desugared into
+guarded assignments: each branch's guard is bound to a fresh Bool
+variable, `g_k = rest_{k-1} && c_k` and `rest_k = rest_{k-1} && !g_k`
+(an `If`, so `c_k` is evaluated only under `rest_{k-1}`). The else
+branch's guard is the final `rest`. Every assignment `$x = v` in branch
+k becomes `$x = g_k ?? v !! $x`, which is exactly the SSA join. When a
+branch does not run, every assignment in it is the identity. So a later
+condition, evaluated only when no earlier branch ran, sees the values
+from before the statement, as in Raku. Partial operations in an untaken
+branch generate no obligation, because they sit under the guard's
+`If`.
+
+Restrictions: inside branches only assignments to earlier `my` scalars,
+which may carry `if`/`unless` modifiers, and nested `if`/`unless`. A
+declaration (`my` inside a block is scoped to the block), a loop or a
+container mutation is UNSUPPORTED. An assignment must keep the
+variable's type. The closure check (`experiments/m9/02`) treats branch
+blocks as run in place, not as closures. A variable assigned in a
+branch therefore counts as reassigned and must not appear in any
+closure. `with` before the result is UNSUPPORTED: its topic is a second
+binding form, and `if $x.defined` does the same.

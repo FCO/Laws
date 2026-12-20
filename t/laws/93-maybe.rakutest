@@ -42,6 +42,13 @@ is st('without-law'), 'UNSUPPORTED', 'without (no else: Empty on a defined value
 is st('succ-or-zero-pos'), 'PROVEN', 'return inside a branch';
 is st('no-else-law'), 'UNSUPPORTED', 'a conditional without else (Empty when no branch runs) is not modelled';
 is st('pointy-law'), 'UNSUPPORTED', 'a pointy block as a branch is not supported';
+is st('clamp-in'), 'PROVEN', 'if / elsif assigning to a local before the result';
+is st('clamp-wrong'), 'REFUTED', '... and a false law about it is REFUTED';
+is st('swap-order-law'), 'UNSUPPORTED', 'a declaration inside a branch is not supported';
+is st('abs-steps-nonneg'), 'PROVEN', 'unless and nested if statements';
+is st('reorder-nonneg'), 'PROVEN', 'a branch with several assignments runs them in order';
+is st('safe-div-zero'), 'PROVEN', 'an assignment in an untaken branch is not evaluated (no division by zero)';
+is st('closure-sees-law'), 'UNSUPPORTED', 'a variable assigned in a branch must not be seen by a closure';
 is st('smart-d'), 'PROVEN', '$x ~~ Int:D is $x.defined';
 is st('smart-u'), 'PROVEN', '$x ~~ Int:U on an Int:U parameter';
 is st('smart-other'), 'UNSUPPORTED', '~~ Bool:U would tell type objects apart: not modelled';

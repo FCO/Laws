@@ -165,6 +165,14 @@ Notes:
     binding (SSA). A reassigned variable must not appear in any closure,
     because a closure captures the container, not the value
     (`experiments/m9/02`);
+  * `if c { … } elsif d { … } else { … }` or `unless c { … }` whose
+    branches only assign to such locals (possibly with modifiers, or
+    with nested `if`s). Each assignment is guarded by "its branch runs",
+    `$x = g ?? v !! $x`. The conditions are bound once, in order, and a
+    later one is evaluated only when the earlier ones are False. An
+    untaken branch therefore changes nothing and evaluates nothing
+    (D-045). No declarations, loops or container mutations are allowed
+    inside branches;
   * `for SOURCE -> $e { … }` (or using `$_`), serial, where SOURCE is
     certainly not an item (`$xs.List`, `|$xs`, a list literal) and the body
     consists only of assignments, possibly guarded, to **one** earlier

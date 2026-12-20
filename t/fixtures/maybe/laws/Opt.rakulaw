@@ -28,3 +28,10 @@ law succ-or-zero-pos(Int $x) { !$x.defined || $x < 0 || succ-or-zero($x) > 0 }
 law no-else-law(Int:D $x) { no-else($x) == 1 }
 law pointy-law(Int $x) { pointy($x) == pointy($x) }
 law without-law(Int:U $x) { no-default($x) == 0 }
+law clamp-in(Int:D $x, Int:D $lo, Int:D $hi) { $lo > $hi || ($lo <= clamp($x, $lo, $hi) && clamp($x, $lo, $hi) <= $hi) }
+law clamp-wrong(Int:D $x, Int:D $lo, Int:D $hi) { clamp($x, $lo, $hi) == $x }
+law swap-order-law(Int:D $a, Int:D $b) { swap-order($a, $b) == $a }
+law abs-steps-nonneg(Int:D $x) { abs-steps($x) >= 0 }
+law reorder-nonneg(Int:D $a, Int:D $b) { reorder($a, $b) >= 0 }
+law safe-div-zero(Int:D $a) { branch-safe-div($a, 0) == 0 }
+law closure-sees-law(Int:D $x) { closure-sees($x) >= 3 }
