@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "e5e0d8a27ed4a9925f20bc8af64e8558ed487183ddd56a79b8f772100a790122",
+  "digest": "dff1b7603ea46040380eeb1494ec6e89e3a194864dbba187da9da5c4722ec269",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::List::num-append-nil",
@@ -19,7 +19,7 @@
       "kind": "induction-base",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2414-A1E39104/query.smt2:2.80: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4454-D72D6394/query.smt2:2.80: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(assert (not (= List.Num.nil List.Num.nil)))\n(check-sat)",
@@ -37,7 +37,7 @@
       "kind": "induction-step",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2414-53BF6A8E/query.smt2:2.80: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4454-DB27F720/query.smt2:2.80: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(declare-const $xs_h%95 Float64)\n(declare-const $xs_t%96 List.Num)\n(assert (= (List.Num.append $xs_t%96 List.Num.nil) $xs_t%96))\n(assert (not (= (List.Num.cons $xs_h%95 (List.Num.append $xs_t%96 List.Num.nil)) (List.Num.cons $xs_h%95 $xs_t%96))))\n(check-sat)",

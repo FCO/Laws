@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "3c13f63c27036e36bba35f32b4182e3f1823157f4860a4dbb3f610f1a9ba1c30",
+  "digest": "cd629fe7fd9b864cbc654aba1044ed6f9c1ef182022f95685913b23990777a2b",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::List::num-append-assoc",
@@ -19,7 +19,7 @@
       "kind": "induction-base",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2414-9D56FDDB/query.smt2:2.80: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4454-A186E597/query.smt2:2.80: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(declare-const $ys List.Num)\n(declare-const $zs List.Num)\n(assert (not (= (List.Num.append $ys $zs) (List.Num.append $ys $zs))))\n(check-sat)",
@@ -37,7 +37,7 @@
       "kind": "induction-step",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2414-161ABE3D/query.smt2:2.80: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4454-1F73CEF3/query.smt2:2.80: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-datatypes ((List.Num 0)) (((List.Num.nil) (List.Num.cons (List.Num.hd Float64) (List.Num.tl List.Num)))))\n(define-fun-rec List.Num.append ((a List.Num) (b List.Num)) List.Num (ite (= a List.Num.nil) b (List.Num.cons (List.Num.hd a) (List.Num.append (List.Num.tl a) b))))\n(declare-const $ys List.Num)\n(declare-const $zs List.Num)\n(declare-const $xs_h%99 Float64)\n(declare-const $xs_t%100 List.Num)\n(assert (= (List.Num.append (List.Num.append $xs_t%100 $ys) $zs) (List.Num.append $xs_t%100 (List.Num.append $ys $zs))))\n(assert (not (= (List.Num.cons $xs_h%99 (List.Num.append (List.Num.append $xs_t%100 $ys) $zs)) (List.Num.cons $xs_h%99 (List.Num.append $xs_t%100 (List.Num.append $ys $zs))))))\n(check-sat)",

@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "9aa92699a191d951184ad8d379d04ffebb7174bcd28bd6c051743f0e0ff1f386",
+  "digest": "2df54be05d21968574b4f281b0361d406e1a5528106403e368f0a450eea5161a",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::mul-commutative",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2414-4BFA9818/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4454-AEE95D12/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $a Float64)\n(declare-const $b Float64)\n(assert (not (or (fp.eq (fp.mul RNE $a $b) (fp.mul RNE $b $a)) (fp.isNaN (fp.mul RNE $a $b)))))\n(check-sat)",
