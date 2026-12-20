@@ -66,4 +66,7 @@ jobs:
           git add certs resources/certs META6.json
           if git diff --cached --quiet; then echo 'certificates unchanged'; exit 0; fi
           git commit -m 'Update certificates of the standard library'
+          # main may have moved on while the certificates were made (a commit
+          # that does not touch lib/ or resources/laws/ does not supersede them)
+          git pull --rebase origin main
           git push
