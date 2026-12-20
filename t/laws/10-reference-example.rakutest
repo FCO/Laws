@@ -3,6 +3,7 @@ use lib $?FILE.IO.parent.add('lib');
 use Test;
 use LawsTest;
 use Laws::Cache;
+use Laws::Isolation;
 
 my @first = <Example::double-is-correct Example::double-is-even Example::double-is-additive>;
 
@@ -52,8 +53,12 @@ subtest 'mutation: $x + $x + 1', {
         is $r.status, 'REFUTED', "$id REFUTED after mutation";
         nok $r.cached, "$id not served from the cache";
         ok $r.counterexample<confirmed>, "$id counterexample confirmed by exact evaluation";
-        like $r.counterexample<reproduction>, /^ 'confirmed against implementation' | ^ 'not attempted: no OS sandbox' /,
-            "$id counterexample reproduced against the real implementation (when a sandbox exists)";
+        if Laws::Isolation::isolation-method() eq 'none' {
+            like $r.counterexample<reproduction>, /^ 'not attempted: no OS sandbox' /, "$id: no sandbox, so not reproduced (and said so)";
+        } else {
+            like $r.counterexample<reproduction>, /^ 'confirmed against implementation'/,
+                "$id counterexample reproduced against the real implementation under the sandbox";
+        }
         ok $r.counterexample<values>:exists, "$id counterexample has concrete values";
     }
     is %m<Example::sum-formula>.status, 'PROVEN', 'sum-formula unaffected';

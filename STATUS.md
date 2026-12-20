@@ -1,7 +1,7 @@
 # Status
 
 Last updated 2026-12-18. Environment: Rakudo v2026.09-198 (MoarVM 2026.09),
-Z3 5.1.0, cvc5 1.5.0, macOS (`sandbox-exec` available; no `bwrap`).
+Z3 5.1.0, cvc5 1.5.0, macOS (`sandbox-exec`); Linux `bwrap` in CI.
 
 Test suite: `prove6 -Ilib -j1 t xt` (zef runs only `t/`; the six slowest files are in `xt/`). 41 files, 1056 tests, all passing, all
 end-to-end tests run against real Z3. Run serially (`-j1`): parallel runs
@@ -227,7 +227,9 @@ reported accurately. See [docs/objects.md](docs/objects.md) and
 
 * The pre-screen is a denylist (SECURITY.md T1). Analysis runs in-process
   after it, so the verifier is not advertised as safe for hostile code.
-* Linux `bwrap` isolation is implemented but untested.
+* Linux `bwrap` isolation is tested in CI (Ubuntu 24.04) for
+  reproduction and Lean proofs. `laws check --isolated` (the whole
+  verifier under the sandbox) is still macOS-only.
 * Rakudo precompilation can fail with "duplicate definition of symbol"
   when the same modules are compiled under different repository chains
   (e.g. with a different `HOME`). Clearing `lib/.precomp` fixes it.

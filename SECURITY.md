@@ -159,8 +159,18 @@ considered sufficient isolation.**
   (whether a file exists) remains visible. The environment is scrubbed and
   a wall-clock limit applies. Verified on this machine: home and `/etc`
   reads, network, exec and writes are denied.
-* **Linux:** `bwrap` with namespaces unshared and a read-only root with
-  `/home`, `/root` and `/tmp` replaced. **Implemented but not tested.**
+* **Linux:** `bwrap` with every namespace unshared (no network) and a
+  minimal file system: only the Rakudo installation and the shared
+  libraries it links are present, read-only. Inside there is also a
+  private writable directory, a fresh `/dev`, `/proc` and a private
+  `/tmp`. No other program exists inside, so none can be started. Tested
+  in CI on Ubuntu 24.04 (`.github/workflows/linux-sandbox.yml`,
+  `t/laws/99b-sandbox-denials.rakutest`): writes outside the private
+  directory, home reads, network and exec are denied, and
+  counterexamples are reproduced under it. Ubuntu 24.04 needs
+  `kernel.apparmor_restrict_unprivileged_userns=0` for bwrap to work.
+  Lean proofs use the same mechanism with the Lean toolchain instead of
+  Rakudo.
 * **Otherwise:** reproduction is reported as "not attempted: no OS sandbox
   is available".
 
