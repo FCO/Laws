@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "3bd44a285b4e3cd871822c359cfd417c692b2e92a8862948360411ee6e87d244",
+  "digest": "bc75ff15805c71cb5f6f2f3f548d193d42baff3611181d506313e66a152b8834",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::sqrt-negative-nan",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4454-A458BD1A/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2168-1C52E413/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (fp.lt $x (fp #b0 #b00000000000 #b0000000000000000000000000000000000000000000000000000)))\n(assert (not (fp.isNaN (fp.sqrt RNE $x))))\n(check-sat)",

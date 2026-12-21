@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "2fdf6fc7ed3f223000754f3bf12da24dbc1817199ccf304217aed89d584594df",
+  "digest": "0c0e0545b36abc092dfbbf86c0f364af6d0314b08348b839568c5840e96cbc1d",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::zero-signs-equal",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4454-3729C1B8/query.smt2:2.15: Could not find symbol fp.eq",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2168-6F57E1D5/query.smt2:2.15: Could not find symbol fp.eq",
         "status": "rejected"
       },
       "query": "(assert (not (fp.eq (fp.neg (fp #b0 #b00000000000 #b0000000000000000000000000000000000000000000000000000)) (fp #b0 #b00000000000 #b0000000000000000000000000000000000000000000000000000))))\n(check-sat)",

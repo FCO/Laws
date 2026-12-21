@@ -5,7 +5,7 @@
   },
   "definitions": {
   },
-  "digest": "a7b1e92e6b883aeda3bd8b2896ea371d9c3c0294925288499c3dd1912ff43b63",
+  "digest": "3f79ab0964dcc87fd51ff5d119056e8acbfe9035df34b25b64fc917069c75783",
   "format": "laws-cert/1",
   "foundation": "laws-foundation-0.7.0",
   "identity": "Laws::Core::Num::div-one",
@@ -19,7 +19,7 @@
       "kind": "main",
       "method": "smt",
       "proof-attempt": {
-        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-4454-18D54B8/query.smt2:2.19: Could not find symbol Float64",
+        "detail": "ethos version 0.3.0: Error: /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/laws-proof-2168-BEE1F883/query.smt2:2.19: Could not find symbol Float64",
         "status": "rejected"
       },
       "query": "(declare-const $x Float64)\n(assert (fp.eq $x $x))\n(assert (not (fp.eq (fp.div RNE $x (fp #b0 #b01111111111 #b0000000000000000000000000000000000000000000000000000)) $x)))\n(check-sat)",
