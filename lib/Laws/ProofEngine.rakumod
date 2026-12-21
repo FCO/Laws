@@ -536,21 +536,27 @@ class Engine is export {
     #| query time out.  If that attempt does not prove the goal, it is
     #| tried again with the selected facts.  A fact is a proved theorem, so
     #| adding facts never turns a true goal false; it can only help.
-    method discharge(Goal $g --> Outcome) {
+    #| &confirm, when given, tells whether a REFUTED outcome's model is a
+    #| genuine counterexample (the verifier evaluates the law exactly at
+    #| it).  A confirmed model ends the search: no set of facts can prove
+    #| a law that is false at concrete values.  It only saves time: the
+    #| caller confirms the outcome it gets back in any case.
+    method discharge(Goal $g, :&confirm --> Outcome) {
         with %!hints{$g.id} -> $q {
             with self!replay($g, $q) { $!replayed++; return $_ }
         }
-        my $o = self!discharge($g);
+        my $o = self!discharge($g, :&confirm);
         # a model refuting the goal under the weaker hypotheses refutes
         # nothing about the law (it may violate the stronger ones), so a
         # REFUTED answer is not final when stronger hypotheses exist
         return $o if $o.status eq 'PROVEN' || !$g.strong-hyps || $g.satisfiability;
         # stronger (still valid) hypotheses, e.g. a generalized induction
         # hypothesis: they can help, but also distract the solver
-        my $s = self!discharge($g.clone(:hyps(|$g.hyps, |$g.strong-hyps), :strong-hyps(())));
+        return $o if $o.status eq 'REFUTED' && &confirm && confirm($o);
+        my $s = self!discharge($g.clone(:hyps(|$g.hyps, |$g.strong-hyps), :strong-hyps(())), :&confirm);
         $s.status eq 'PROVEN' ?? $s !! $o
     }
-    method !discharge(Goal $g --> Outcome) {
+    method !discharge(Goal $g, :&confirm --> Outcome) {
         unless $g.kind eq 'foundation' {
             my $gs = set (|$g.hyps, $g.goal).map({ |symbols-of($_).keys });
             { my $rs = $gs ∪ set(self!reachable($gs)); self!ensure-hash-lemmas($rs); self!ensure-array-lemmas($rs) }
@@ -569,6 +575,9 @@ class Engine is export {
         my $fnd = $found ?? 'ground' !! 'none';
         my $plain = self!attempt($g.clone(:timeout($short)), :auto(()), :foundation<none>);
         return $plain if $plain.status eq 'PROVEN';
+        # a model of the weaker query (no facts) may be spurious; when the
+        # law is false at it, no tier below can prove it
+        return $plain if $plain.status eq 'REFUTED' && &confirm && confirm($plain);
         # Theorem selection is tried in tiers, cheap ones first.  Some
         # combinations of individually harmless facts make the solver loop
         # (reverse-append with append-assoc keeps creating new append and

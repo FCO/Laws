@@ -398,7 +398,7 @@ class Verifier is export {
         my $refuted;
         for |@safety-goals, |@goals -> $g {
             last if @outcomes >= $!engine.limits.max-obligations;
-            my $o = $!engine.discharge($g);
+            my $o = $!engine.discharge($g, :confirm(-> $x { so self!validate($ti, $x, $g, :!reproduce)<confirmed> }));
             if $o.status eq 'REFUTED' {
                 my $cx = self!validate($ti, $o, $g);
                 if $cx<confirmed> {
@@ -528,7 +528,7 @@ class Verifier is export {
 
     #| Validate a solver model by exact evaluation of the law; only a
     #| confirmed evaluation makes a counterexample.
-    method !validate(TheoremInfo $ti, Outcome $o, Goal $g --> Hash) {
+    method !validate(TheoremInfo $ti, Outcome $o, Goal $g, Bool :$reproduce = True --> Hash) {
         my $th = $ti.theorem;
         my %m = $o.model;
         my @names = $th.vars.map(*.name);
@@ -558,7 +558,7 @@ class Verifier is export {
         }
         %cx<confirmed> = True;
         %cx<confirmation> = 'exact evaluation under foundation ' ~ Laws::Semantics::VERSION;
-        %cx<reproduction> = &!reproduce ?? &!reproduce($ti, %vals) !! 'not attempted';
+        %cx<reproduction> = !$reproduce ?? 'not attempted' !! &!reproduce ?? &!reproduce($ti, %vals) !! 'not attempted';
         %cx
     }
 

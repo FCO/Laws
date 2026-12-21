@@ -162,11 +162,12 @@ our sub cmd-explain(Session $s, Str $name --> Int) is export {
 
 our sub cmd-graph(Session $s, Str $name, :$format = 'text' --> Int) is export {
     my $ti = find-theorem($s, $name);
-    $s.verifier.verify-all;
+    # only this law and what its graph reaches is verified (verify
+    # verifies a theorem's dependencies first), not the whole project
     my %seen;
     my sub show(Str $id, Int $depth) {
-        my $r = $s.verifier.results{$id};
-        say ('  ' x $depth) ~ "$id [{$r ?? $r.status !! '?'}]";
+        my $r = $s.project.theorems{$id}:exists ?? $s.verifier.verify($id) !! $s.verifier.results{$id};
+        say ('  ' x $depth) ~ "$id [{$r ?? $r.status !! $id.starts-with('foundation::') ?? 'foundation' !! '?'}]";
         return if %seen{$id}++;
         return unless $r;
         for $r.theorems -> $t { show($t, $depth + 1) }

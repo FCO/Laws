@@ -68,7 +68,15 @@ class Cache is export {
         $k
     }
 
-    method digest(Str $id) { %!digest{$id} }
+    #| A theorem's digest: for a project theorem, its own key (computed
+    #| this run); for a foundation lemma, the foundation version with its
+    #| identity.  A foundation lemma is fixed by the version, and a
+    #| generated one (fold-bound:…, accumulator:…) names a hash of its
+    #| content; it was proved under the same solver and limits, which are
+    #| part of every key.
+    method digest(Str $id) {
+        $id.starts-with('foundation::') ?? sha256-hex("foundation {Laws::Semantics::VERSION} $id") !! %!digest{$id}
+    }
 
     method lookup(Str $id, Str $key) {
         my $f = self!file($id);
@@ -84,6 +92,10 @@ class Cache is export {
         }
         # every theorem it relied on must still be established, unchanged
         for %p<dependencies>.kv -> $dep, $digest {
+            if $dep.starts-with('foundation::') {
+                unless self.digest($dep) eq $digest { $!misses++; return Nil }
+                next;
+            }
             my $r = $!verifier.verify($dep);
             unless $r.established && (self.digest($dep) // '') eq $digest {
                 $!misses++; return Nil;
