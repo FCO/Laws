@@ -14,7 +14,7 @@ foundation. Current state: [STATUS.md](STATUS.md).
 | 6 | Ecosystem integration | done |
 | 7 | Object-oriented verification | done |
 | 8 | Independent verification evidence | done, including `proof-checked` (Ethos 0.3.0 on cvc5 CPC proofs) |
-| 9 | Advanced verification | done for the items below; the rest investigated with decisions recorded |
+| 9 | Advanced verification | done; concurrency and type-object identity are out of scope by decision (below) |
 
 ## M9 items
 
@@ -31,7 +31,8 @@ foundation. Current state: [STATUS.md](STATUS.md).
 | NativeCall Z3 | done, opt-in: `--backend=z3-native` (D-035); the process stays the default |
 | E-graphs | done: `Laws::EGraph` chooses ground instances of equational facts; the solver proves from them (D-033) |
 | Lean feasibility | done: `laws export-lean` (D-039, docs/lean.md). Int, Bool and lists of them; Lean checks the definitions (termination included) and the statement, and its automation proves some laws. Outside the trusted path. User-written Lean proofs in `proofs/*.lean`, kernel-replayed, trust level `lean` (D-043) |
-| Concurrency | **not supported**: no formal semantics. Having a solver backend is not a reason to claim it |
+| Type objects | `Int $x`, `Int:U`, `Int:_` (D-042); `.defined`, `//`, `~~ T:D`/`T:U`, `with`/`else` (D-044). Out of scope by decision: `.WHAT`, `===` and `.^name`, which would tell apart type objects the model treats as one |
+| Concurrency | **out of scope by decision**: no formal semantics. Having a solver backend is not a reason to claim it |
 
 ## Next steps
 
